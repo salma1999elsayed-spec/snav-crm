@@ -1,0 +1,10 @@
+version: '3.4'
+
+services:
+  snav-crm-remote:
+    image: ${REGISTRY:-demo-gnav}/snav-crm-remote:${PLATFORM:-linux}-${TAG:-prod}
+    build:
+      context: .
+      dockerfile: Dockerfile.prod-v5
+      args:
+        - BRANCH_NG_ENV=${TAG:-prod}

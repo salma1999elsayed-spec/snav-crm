@@ -1,0 +1,303 @@
+<p-dialog [(visible)]="visible" (visibleChange)="visibleChange.emit($event)" [modal]="true"
+  [style]="{width: '900px'}" [breakpoints]="{'960px': '95vw'}" styleClass="sf-dialog-modern"
+  appendTo="body" [closable]="!importing" [header]="'Import ' + schema.entity">
+
+  <!-- Step rail -->
+  <div class="diw-steps mb-4">
+    <div class="diw-step" *ngFor="let label of stepLabels; let i = index" [class.active]="step === i + 1" [class.done]="step > i + 1">
+      <span class="diw-step-dot">
+        <i class="pi pi-check" *ngIf="step > i + 1"></i>
+        <span *ngIf="step <= i + 1">{{ i + 1 }}</span>
+      </span>
+      <span class="diw-step-label">{{ label }}</span>
+    </div>
+  </div>
+
+  <!-- ── STEP 1: UPLOAD ─────────────────────────────────────────────────── -->
+  <div *ngIf="step === 1">
+    <div class="diw-dropzone" (drop)="onFileDrop($event)" (dragover)="onDragOver($event)">
+      <i class="pi pi-cloud-upload d-block mb-2"></i>
+      <p class="mb-1 fw-semibold">Drag a CSV or Excel file here</p>
+      <p class="text-muted small mb-3">or</p>
+      <label class="sf-btn-outline px-3 py-2 mb-0" style="cursor:pointer;">
+        Choose a file
+        <input type="file" accept=".csv,.xlsx,.xls" hidden (change)="onFileSelected($event)">
+      </label>
+      <p class="text-muted extra-small mt-3 mb-0">
+        The first row must be column headers. .csv, .xlsx and .xls are accepted.
+      </p>
+    </div>
+
+    <small class="field-error-msg mt-2" *ngIf="parseError">{{ parseError }}</small>
+
+    <div *ngIf="rawRows.length" class="mt-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="fw-semibold small">
+          <i class="pi pi-file me-1"></i>{{ fileName }}
+        </span>
+        <span class="text-muted small">{{ rawRows.length }} row{{ rawRows.length === 1 ? '' : 's' }}
+          · {{ headers.length }} column{{ headers.length === 1 ? '' : 's' }}</span>
+      </div>
+
+      <div class="diw-table-wrap">
+        <table class="table table-sm mb-0 diw-preview">
+          <thead>
+            <tr>
+              <th *ngFor="let h of headers">{{ h }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of previewRows">
+              <td *ngFor="let h of headers">{{ r[h] }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-muted extra-small mt-1 mb-0" *ngIf="rawRows.length > 5">
+        Showing the first 5 rows of {{ rawRows.length }}.
+      </p>
+
+      <p class="text-muted small mt-3 mb-0" *ngIf="schema.matchRules.length">
+        <i class="pi pi-info-circle me-1"></i>
+        Before anything is imported, each row is matched to existing {{ schema.entity | lowercase }} by
+        <strong>{{ matchRulesText }}</strong>. You choose whether to add, update or both after that check.
+      </p>
+    </div>
+  </div>
+
+  <!-- ── STEP 2: MAPPING ────────────────────────────────────────────────── -->
+  <div *ngIf="step === 2">
+    <p class="text-muted small mb-3">
+      Columns were matched to fields where the names lined up and the values fit the field. Change
+      anything that looks wrong, and set columns you do not want to <em>Do not import</em>.
+    </p>
+
+    <div class="diw-table-wrap">
+      <table class="table table-sm mb-0 diw-mapping">
+        <thead>
+          <tr>
+            <th style="width:38%">Column in your file</th>
+            <th style="width:10%">Sample</th>
+            <th style="width:52%">Import as</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of mappings">
+            <td class="fw-semibold">{{ m.csvColumn }}</td>
+            <td class="text-muted text-truncate" style="max-width:120px;">{{ sampleValue(m.csvColumn) }}</td>
+            <td>
+              <p-dropdown [options]="targetOptions" [(ngModel)]="m.targetKey" styleClass="w-100"
+                appendTo="body" [class.field-error]="isDuplicate(m.targetKey)"></p-dropdown>
+              <small class="field-error-msg" *ngIf="isDuplicate(m.targetKey)">
+                Mapped by more than one column.
+              </small>
+              <small class="diw-warn-msg d-block" *ngIf="!m.targetKey && m.note">
+                <i class="pi pi-info-circle me-1"></i>{{ m.note }}
+              </small>
+              <small class="diw-warn-msg d-block" *ngIf="mappingWarning(m)">
+                <i class="pi pi-exclamation-triangle me-1"></i>{{ mappingWarning(m) }}
+              </small>
+              <small class="diw-warn-msg d-block" *ngIf="field(m.targetKey)?.notPersisted">
+                <i class="pi pi-exclamation-triangle me-1"></i>Will not be saved
+              </small>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="diw-alert diw-alert-error mt-3" *ngIf="unmappedRequired.length">
+      <i class="pi pi-times-circle me-2"></i>
+      <span>
+        Map a column to
+        <strong>{{ unmappedRequired[0].label }}</strong><span *ngIf="unmappedRequired.length > 1">
+          and {{ unmappedRequired.length - 1 }} other required field<span
+            *ngIf="unmappedRequired.length > 2">s</span></span>
+        before continuing.
+      </span>
+    </div>
+
+    <div class="diw-alert diw-alert-warn mt-3" *ngIf="mappedNotPersisted.length">
+      <i class="pi pi-exclamation-triangle me-2"></i>
+      <div>
+        <div class="fw-semibold mb-1">
+          {{ mappedNotPersisted.length }} mapped column<span *ngIf="mappedNotPersisted.length > 1">s</span>
+          cannot be saved yet
+        </div>
+        <div *ngFor="let f of mappedNotPersisted" class="extra-small">
+          <strong>{{ f.label }}</strong> — {{ f.notPersisted }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STEP 3: VALIDATE & MATCH ───────────────────────────────────────── -->
+  <div *ngIf="step === 3">
+    <div class="d-flex gap-2 mb-3 flex-wrap">
+      <span class="diw-badge diw-badge-ok">{{ validCount }} valid row{{ validCount === 1 ? '' : 's' }}</span>
+      <span class="diw-badge diw-badge-bad" *ngIf="invalidCount">
+        {{ invalidCount }} invalid row{{ invalidCount === 1 ? '' : 's' }}
+      </span>
+    </div>
+
+    <div class="diw-alert diw-alert-error" *ngIf="!validCount">
+      <i class="pi pi-times-circle me-2"></i>
+      <span>No row passed validation, so there is nothing to import. Fix the problems below and upload again.</span>
+    </div>
+
+    <div class="diw-alert diw-alert-warn" *ngIf="validCount && invalidCount">
+      <i class="pi pi-exclamation-triangle me-2"></i>
+      <span>Only the {{ validCount }} valid row<span *ngIf="validCount > 1">s</span> can be imported.
+        The other {{ invalidCount }} will be skipped.</span>
+    </div>
+
+    <div class="diw-match mt-3" *ngIf="validCount">
+      <div class="fw-semibold small mb-1">Matching existing {{ schema.entity | lowercase }}</div>
+      <p class="text-muted extra-small mb-2" *ngIf="schema.matchRules.length">
+        A row matches an existing {{ schema.singular }} with the same {{ matchRulesText }}, tried in that order.
+      </p>
+
+      <div class="small text-muted mb-2" *ngIf="matching">
+        <i class="pi pi-spin pi-spinner me-2"></i>Checking for existing {{ schema.entity | lowercase }}...
+      </div>
+
+      <div class="diw-alert diw-alert-warn mb-2" *ngIf="matchError">
+        <i class="pi pi-exclamation-triangle me-2"></i><span>{{ matchError }}</span>
+      </div>
+
+      <div class="d-flex gap-2 mb-3 flex-wrap" *ngIf="!matching">
+        <span class="diw-badge diw-badge-info">{{ matchedCount }} match existing {{ schema.entity | lowercase }}</span>
+        <span class="diw-badge diw-badge-ok">{{ newCount }} new</span>
+        <span class="diw-badge diw-badge-muted" *ngIf="repeatedCount">{{ repeatedCount }} repeated in the file</span>
+        <span class="diw-badge diw-badge-bad" *ngIf="ambiguousCount">{{ ambiguousCount }} match more than one record</span>
+      </div>
+
+      <div class="fw-semibold small mb-2">What should this import do?</div>
+      <div class="d-flex align-items-start gap-2 mb-2" *ngFor="let a of actions">
+        <p-radioButton name="diw-action" [value]="a.value" [(ngModel)]="action" [inputId]="'diw-action-' + a.value"
+          [disabled]="importing"></p-radioButton>
+        <label [for]="'diw-action-' + a.value" class="mb-0" style="cursor:pointer;">
+          <span class="small fw-semibold d-block">{{ a.label }}</span>
+          <span class="extra-small text-muted">{{ a.hint }}</span>
+        </label>
+      </div>
+
+      <div class="diw-alert diw-alert-info mt-2" *ngIf="!matching">
+        <i class="pi pi-info-circle me-2"></i>
+        <span>
+          This import will add <strong>{{ plan.add }}</strong>, update <strong>{{ plan.update }}</strong>
+          and skip <strong>{{ plan.skip }}</strong> of the valid rows.
+          <span *ngIf="!importCount">Choose another action to import anything.</span>
+        </span>
+      </div>
+
+      <!-- Preview of Mapped Records -->
+      <div class="mt-3" *ngIf="validRows.length">
+        <div class="fw-semibold small mb-1"><i class="pi pi-eye me-1"></i>Preview of records to import</div>
+        <p class="text-muted extra-small mb-2">Showing how fields and names were parsed and extracted:</p>
+        <div class="diw-table-wrap">
+          <table class="table table-sm mb-0 diw-preview">
+            <thead>
+              <tr>
+                <th *ngIf="schema.entity === 'Leads'">Company</th>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>City</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let r of previewValidRows">
+                <td *ngIf="schema.entity === 'Leads'" class="fw-semibold">{{ r.company || '—' }}</td>
+                <td>{{ ((r.firstName || '') + ' ' + (r.lastName || '')) | slice:0:50 }}</td>
+                <td class="text-muted">{{ r.phone || '—' }}</td>
+                <td class="text-muted">{{ r.email || '—' }}</td>
+                <td>{{ r.city || r.mailingCity || r.billingCity || '—' }}</td>
+                <td><span class="badge bg-light text-dark border">{{ r.leadStatus || 'New' }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-muted extra-small mt-1 mb-0" *ngIf="validRows.length > 5">
+          Showing first 5 of {{ validRows.length }} records.
+        </p>
+      </div>
+    </div>
+
+    <div *ngIf="rowErrors.length" class="mt-3">
+      <div class="fw-semibold small mb-2">Problems found</div>
+      <div class="diw-table-wrap">
+        <table class="table table-sm mb-0 diw-errors">
+          <thead>
+            <tr>
+              <th style="width:90px;">Row</th>
+              <th style="width:180px;">Field</th>
+              <th>Problem</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let e of shownErrors">
+              <td class="text-muted">{{ e.row }}</td>
+              <td class="fw-semibold">{{ e.field }}</td>
+              <td>{{ e.message }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-muted extra-small mt-1 mb-0" *ngIf="rowErrors.length > shownErrors.length">
+        Showing the first {{ shownErrors.length }} of {{ rowErrors.length }} problems.
+      </p>
+    </div>
+  </div>
+
+  <!-- ── STEP 4: RESULT ─────────────────────────────────────────────────── -->
+  <div *ngIf="step === 4 && result" class="text-center py-3">
+    <i class="pi mb-3 d-block"
+      [ngClass]="result.failed ? 'pi-exclamation-circle text-warning' : 'pi-check-circle text-success'"
+      style="font-size:2.5rem;"></i>
+    <h5 class="fw-bold mb-3">Import finished</h5>
+
+    <div class="d-flex justify-content-center gap-2 flex-wrap mb-3">
+      <span class="diw-badge diw-badge-ok">{{ result.imported }} added</span>
+      <span class="diw-badge diw-badge-info" *ngIf="result.updated">{{ result.updated }} updated</span>
+      <span class="diw-badge diw-badge-muted" *ngIf="result.skipped">{{ result.skipped }} skipped</span>
+      <span class="diw-badge diw-badge-bad" *ngIf="result.failed">{{ result.failed }} failed</span>
+    </div>
+
+    <div *ngIf="result.errors.length" class="text-start mt-3">
+      <div class="fw-semibold small mb-2">What went wrong</div>
+      <div class="diw-table-wrap">
+        <ul class="mb-0 ps-3 py-2">
+          <li *ngFor="let e of result.errors" class="small text-muted">{{ e }}</li>
+        </ul>
+      </div>
+    </div>
+
+    <div *ngIf="result.notes?.length" class="text-start mt-3">
+      <div class="fw-semibold small mb-2">Skipped rows</div>
+      <div class="diw-table-wrap">
+        <ul class="mb-0 ps-3 py-2">
+          <li *ngFor="let n of result.notes" class="small text-muted">{{ n }}</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Back" class="p-button-text p-button-secondary"
+      *ngIf="step > 1 && step < 4" [disabled]="importing" (click)="back()"></button>
+    <button pButton type="button" label="Cancel" class="p-button-text p-button-secondary"
+      *ngIf="step < 4" [disabled]="importing" (click)="close()"></button>
+
+    <button pButton type="button" class="p-button-primary" *ngIf="step === 1"
+      label="Next" [disabled]="!rawRows.length" (click)="next()"></button>
+    <button pButton type="button" class="p-button-primary" *ngIf="step === 2"
+      label="Next" [disabled]="!canLeaveMapping" (click)="next()"></button>
+    <button pButton type="button" class="p-button-primary" *ngIf="step === 3"
+      [label]="importing ? 'Importing...' : 'Import ' + importCount + ' row' + (importCount === 1 ? '' : 's')"
+      [disabled]="!importCount || importing || matching" (click)="next()"></button>
+    <button pButton type="button" class="p-button-primary" *ngIf="step === 4"
+      label="Done" (click)="close()"></button>
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,292 @@
+<div class="act-page">
+
+  <!-- ══ Standard List View Header ══ -->
+  <div class="act-header">
+    <div class="act-header-top">
+      <h4 class="act-title">Activities</h4>
+      <div class="act-header-actions">
+        <span class="p-input-icon-left act-search">
+          <i class="pi pi-search"></i>
+          <input pInputText type="text" placeholder="Search activities..." [(ngModel)]="searchText" (input)="onSearch()"/>
+        </span>
+        <button *ngIf="pagePermissions?.canAdd" pButton label="+ Log a Call" class="act-btn-outline" (click)="openLogCallDialog()"></button>
+        <button *ngIf="pagePermissions?.canAddTask" pButton label="+ New Task" class="act-btn-outline" (click)="openNewTaskDialog()"></button>
+        <button *ngIf="pagePermissions?.canAdd" pButton label="+ New Event" class="act-btn-primary" (click)="openNewEventDialog()"></button>
+      </div>
+    </div>
+
+    <!-- Quick Filters -->
+    <div class="act-filters">
+      <button class="act-filter-chip" [class.active]="activeFilter==='all'" (click)="setFilter('all')">My Tasks</button>
+      <button class="act-filter-chip" [class.active]="activeFilter==='today'" (click)="setFilter('today')">Due Today</button>
+      <button class="act-filter-chip" [class.active]="activeFilter==='overdue'" (click)="setFilter('overdue')">Overdue</button>
+      <button class="act-filter-chip" [class.active]="activeFilter==='completed'" (click)="setFilter('completed')">Completed</button>
+    </div>
+
+    <!-- Advanced Filters: Type / Related Entity / Assigned To / Date range -->
+    <div class="act-adv-filters">
+      <p-dropdown [options]="typeOptions" [(ngModel)]="typeFilterValue" (onChange)="applyFilter()"
+        [showClear]="true" placeholder="Type" styleClass="act-adv-dropdown" appendTo="body"></p-dropdown>
+      <crm-record-picker entity="Accounts" [(ngModel)]="accountFilterValue" (ngModelChange)="applyFilter()" placeholder="Related To"></crm-record-picker>
+      <input pInputText type="text" placeholder="Assigned To..." class="act-adv-text"
+        [(ngModel)]="assignedToFilterText" (input)="applyFilter()"/>
+      <p-calendar [(ngModel)]="dateFrom" (onSelect)="applyFilter()" [showIcon]="true" placeholder="From" styleClass="act-adv-date" appendTo="body"></p-calendar>
+      <p-calendar [(ngModel)]="dateTo" (onSelect)="applyFilter()" [showIcon]="true" placeholder="To" styleClass="act-adv-date" appendTo="body"></p-calendar>
+      <button type="button" class="act-adv-clear" (click)="clearAdvancedFilters()">Clear</button>
+    </div>
+  </div>
+
+  <!-- ══ Master List Table ══ -->
+  <div class="act-table-card">
+    <p-table [value]="filteredRows" [rows]="tableRows" [paginator]="true" [rowsPerPageOptions]="[25,50,100]"
+      [lazy]="true" [totalRecords]="totalRecords" (onLazyLoad)="onLazyLoad($event)" [first]="tableFirst"
+      [loading]="loading" styleClass="act-table" [tableStyle]="{ 'min-width': '60rem' }"
+      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries">
+
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width:32px;"></th>
+          <th>Subject</th>
+          <th>Activity Type</th>
+          <th>Related To</th>
+          <th>Due Date</th>
+          <th>Status</th>
+          <th>Priority</th>
+          <th style="width:48px;" *ngIf="pagePermissions?.canDelete"></th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-row>
+        <tr>
+          <td>
+            <input type="checkbox" class="act-complete-checkbox" [checked]="isCompleted(row)"
+                   pTooltip="Mark as complete" tooltipPosition="top" (click)="toggleComplete(row)"/>
+          </td>
+          <td>
+            <a class="act-subject-link" (click)="openDrawer(row)">{{ row.subject || '—' }}</a>
+          </td>
+          <td>{{ row.activityType || '—' }}</td>
+          <td>
+            <a *ngIf="row.accountId; else relatedPlain" class="act-related-link" [routerLink]="['/crm/leads/account-detail', row.accountId]">{{ row.account || '—' }}</a>
+            <ng-template #relatedPlain>{{ row.account || '—' }}</ng-template>
+          </td>
+          <td [class.act-overdue]="isOverdue(row)">
+            {{ dueDateOf(row) ? (dueDateOf(row) | crmDate:'M/d/yyyy') : '—' }}
+          </td>
+          <td>
+            <span class="act-status-badge" [class.act-status-done]="isCompleted(row)">{{ row.activityState || '—' }}</span>
+          </td>
+          <td>
+            <span class="act-priority-chip" [ngStyle]="priorityStyle(row.activityPriority)">{{ row.activityPriority || '—' }}</span>
+          </td>
+          <td *ngIf="pagePermissions?.canDelete">
+            <button *ngIf="canManageRow(row)" pButton icon="pi pi-trash" class="p-button-text p-button-rounded p-button-sm p-button-danger" (click)="confirmDelete(row)"></button>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td [attr.colspan]="pagePermissions?.canDelete ? 8 : 7">
+            <div class="act-empty-card act-empty-auth" *ngIf="isUnauthorized">
+              <i class="pi pi-lock"></i>
+              <p class="act-empty-title">Session expired or invalid token</p>
+              <p class="act-empty-sub">Please sign in to view activities.</p>
+              <button pButton label="Go to Login" icon="pi pi-sign-in" class="act-btn-primary" (click)="goToLogin()"></button>
+            </div>
+            <div class="act-empty-card act-empty-error" *ngIf="loadError && !isUnauthorized">
+              <i class="pi pi-exclamation-triangle"></i>
+              <p class="act-empty-title">Couldn't load activities</p>
+              <p class="act-empty-sub">Something went wrong reaching the server. Check your connection and try again.</p>
+              <button pButton label="Retry" icon="pi pi-refresh" class="act-btn-outline" (click)="loadActivities()"></button>
+            </div>
+            <div class="act-empty-card" *ngIf="!loadError && !isUnauthorized">
+              <i class="pi pi-inbox"></i>
+              <p class="act-empty-title">No activities found</p>
+              <p class="act-empty-sub">
+                {{ rows.length === 0 ? 'Nothing here yet — log a call, or create a task or event to get started.' : 'No activities match the current filters.' }}
+              </p>
+              <button *ngIf="rows.length > 0" pButton label="Clear Filters" class="act-btn-outline" (click)="clearAdvancedFilters(); setFilter('all')"></button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- ══ Drawer / Side-Panel Details View ══ -->
+  <p-sidebar [(visible)]="drawerOpen" position="right" styleClass="act-drawer" [style]="{width:'420px'}" (onHide)="closeDrawer()">
+    <ng-template pTemplate="header">
+      <div class="act-drawer-header">
+        <button class="act-back-link" (click)="closeDrawer()"><i class="pi pi-arrow-left me-1"></i>Back to List</button>
+      </div>
+    </ng-template>
+
+    <div *ngIf="drawerLoading" class="act-drawer-loading">
+      <p-progressSpinner styleClass="act-spinner"></p-progressSpinner>
+    </div>
+
+    <div *ngIf="!drawerLoading && drawerForm" class="act-drawer-body">
+      <h5 class="act-drawer-title">{{ drawerForm.subject || 'Activity Details' }}</h5>
+
+      <div class="act-field">
+        <label><span class="text-danger">*</span> Subject</label>
+        <input pInputText [(ngModel)]="drawerForm.subject" class="w-100"/>
+      </div>
+
+      <div class="act-field-row">
+        <div class="act-field">
+          <label>Type</label>
+          <p-dropdown [options]="typeOptions" [(ngModel)]="drawerForm.activityTypeId" styleClass="w-100" appendTo="body"></p-dropdown>
+        </div>
+        <div class="act-field">
+          <label>Priority</label>
+          <p-dropdown [options]="priorityOptions" [(ngModel)]="drawerForm.activityPriorityId" styleClass="w-100" appendTo="body"></p-dropdown>
+        </div>
+      </div>
+
+      <div class="act-field-row">
+        <div class="act-field">
+          <label>Status</label>
+          <p-dropdown [options]="statusOptions" [(ngModel)]="drawerForm.activityStateId" styleClass="w-100" appendTo="body"></p-dropdown>
+        </div>
+        <div class="act-field">
+          <label>Due Date</label>
+          <p-calendar [(ngModel)]="drawerForm.nextIntermediateDate" [showIcon]="true" styleClass="w-100" appendTo="body"></p-calendar>
+        </div>
+      </div>
+
+      <div class="act-field">
+        <label>Related Account</label>
+        <crm-record-picker entity="Accounts" [(ngModel)]="drawerForm.accountId" placeholder="Related To"></crm-record-picker>
+      </div>
+
+      <div class="act-field">
+        <label>Description</label>
+        <textarea pInputTextarea [(ngModel)]="drawerForm.description" rows="4" class="w-100"></textarea>
+      </div>
+
+      <div class="act-drawer-footer">
+        <button pButton label="Back to List" class="act-btn-outline" (click)="closeDrawer()"></button>
+        <button pButton label="Save" class="act-btn-primary" [disabled]="drawerSaving || !drawerCanEdit" (click)="saveDrawer()"
+          [pTooltip]="drawerCanEdit ? '' : 'Only the assignee, whoever logged it, or a CRM administrator can change it.'" tooltipPosition="top"></button>
+      </div>
+    </div>
+  </p-sidebar>
+
+  <!-- ══ + New Task Dialog ══ -->
+  <p-dialog header="New Task" [(visible)]="showNewTaskDialog" [modal]="true" [style]="{width:'480px'}" [draggable]="false">
+    <div class="p-3">
+      <div class="act-field">
+        <label><span class="text-danger">*</span> Subject</label>
+        <input pInputText [(ngModel)]="newTask.subject" class="w-100" placeholder="Task subject"/>
+      </div>
+      <div class="act-field-row">
+        <div class="act-field">
+          <label>Due Date</label>
+          <p-calendar [(ngModel)]="newTask.dueDate" [showIcon]="true" styleClass="w-100" appendTo="body"></p-calendar>
+        </div>
+        <div class="act-field">
+          <label>Priority</label>
+          <p-dropdown [options]="taskPriorityOptions" [(ngModel)]="newTask.priority" [showClear]="true" placeholder="None" styleClass="w-100" appendTo="body"></p-dropdown>
+        </div>
+      </div>
+      <div class="act-field-row">
+        <div class="act-field">
+          <label>Type</label>
+          <p-dropdown [options]="taskKindOptions" [(ngModel)]="newTask.kind" optionLabel="label" optionValue="value"
+            styleClass="w-100" appendTo="body"></p-dropdown>
+        </div>
+        <div class="act-field">
+          <label>Status</label>
+          <!-- A new task is still to do: a call that took place is Log a Call. -->
+          <div class="act-readonly"><span class="act-status-badge">Not Started</span></div>
+        </div>
+      </div>
+      <div class="act-field">
+        <label>Assigned To</label>
+        <p-dropdown [options]="users" [(ngModel)]="newTask.assignedTo" optionLabel="name" optionValue="id"
+          [filter]="true" filterBy="name,email" [showClear]="true" placeholder="Unassigned" styleClass="w-100" appendTo="body"></p-dropdown>
+      </div>
+      <div class="act-field">
+        <label>Related To</label>
+        <crm-record-picker entity="Accounts" [(ngModel)]="newTask.accountId" placeholder="Related To"></crm-record-picker>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="showNewTaskDialog = false"></button>
+      <button pButton label="Save" class="act-btn-primary" [disabled]="savingTask" (click)="saveNewTask()"></button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ══ + New Event Dialog ══ -->
+  <p-dialog header="New Event" [(visible)]="showNewEventDialog" [modal]="true" [style]="{width:'480px'}" [draggable]="false">
+    <div class="p-3">
+      <div class="act-field">
+        <label><span class="text-danger">*</span> Subject</label>
+        <input pInputText [(ngModel)]="newEvent.subject" class="w-100" placeholder="Event subject"/>
+      </div>
+      <div class="act-field-row">
+        <div class="act-field">
+          <label>Start Date</label>
+          <p-calendar [(ngModel)]="newEvent.startDateTime" [showIcon]="true" [showTime]="true" styleClass="w-100" appendTo="body"></p-calendar>
+        </div>
+        <div class="act-field">
+          <label>Type</label>
+          <p-dropdown [options]="eventTypeOptions" [(ngModel)]="newEvent.activityType" styleClass="w-100" appendTo="body"></p-dropdown>
+        </div>
+      </div>
+      <small class="text-muted d-block mb-2">For a call, use Log a Call (made) or New Task with Type Call (to make).</small>
+      <div class="act-field-row">
+        <div class="act-field">
+          <label>Priority</label>
+          <p-dropdown [options]="priorityOptions" [(ngModel)]="newEvent.activityPriority" styleClass="w-100" appendTo="body"></p-dropdown>
+        </div>
+        <div class="act-field">
+          <label>Account</label>
+          <crm-record-picker entity="Accounts" [(ngModel)]="newEvent.accountId" placeholder="Related To"></crm-record-picker>
+        </div>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="showNewEventDialog = false"></button>
+      <button pButton label="Save" class="act-btn-primary" [disabled]="savingEvent" (click)="saveNewEvent()"></button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ══ + Log a Call Dialog ══ -->
+  <p-dialog header="Log a Call" [(visible)]="showLogCallDialog" [modal]="true" [style]="{width:'480px'}" [draggable]="false">
+    <div class="p-3">
+      <div class="act-field">
+        <label><span class="text-danger">*</span> Subject</label>
+        <input pInputText [(ngModel)]="newCall.subject" class="w-100" placeholder="Call subject"/>
+      </div>
+      <!-- Logging a call records one that took place: Completed, dated now. Neither is chosen. -->
+      <div class="act-field-row">
+        <div class="act-field">
+          <label>Status</label>
+          <div class="act-readonly"><span class="act-status-badge act-status-done">Completed</span></div>
+        </div>
+        <div class="act-field">
+          <label>Date</label>
+          <div class="act-readonly">{{ callLoggedAt | crmDate:'MMM d, y, h:mm a' }}</div>
+        </div>
+      </div>
+      <div class="act-field">
+        <label>Related To</label>
+        <crm-record-picker entity="Accounts" [(ngModel)]="newCall.accountId" placeholder="Related To"></crm-record-picker>
+      </div>
+      <div class="act-field">
+        <label>Comments</label>
+        <textarea pInputTextarea [(ngModel)]="newCall.comments" rows="4" class="w-100" placeholder="Call notes..."></textarea>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="showLogCallDialog = false"></button>
+      <button pButton label="Log Call" class="act-btn-primary" [disabled]="savingCall" (click)="saveNewCall()"></button>
+    </ng-template>
+  </p-dialog>
+
+  <p-confirmDialog></p-confirmDialog>
+  <p-toast></p-toast>
+</div>

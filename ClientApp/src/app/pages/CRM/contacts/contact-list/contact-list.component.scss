@@ -1,0 +1,599 @@
+@use '../../shared/crm-list-toolbar';
+
+.path-step {
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  position: relative;
+  z-index: 5;
+  .path-content {
+    pointer-events: none;
+    user-select: none;
+  }
+  .step-arrow {
+    pointer-events: none;
+  }
+}
+.bg-contacts {
+  background-color: var(--brand-secondary) !important;
+}
+.sf-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  th {
+    background: var(--brand-surface-subtle);
+    color: var(--brand-text);
+    font-size: 0.8rem;
+    padding: 12px;
+    border-bottom: 1px solid var(--brand-border);
+    text-transform: uppercase;
+    letter-spacing: 0.0625rem;
+  }
+  td {
+    padding: 12px;
+    border-bottom: 1px solid var(--brand-surface-subtle);
+    font-size: 0.85rem;
+    color: var(--brand-text);
+  }
+  tr:hover { background-color: var(--brand-surface-hover); }
+}
+.sf-status-badge {
+  background: var(--brand-surface-subtle);
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--brand-border);
+  color: var(--brand-text);
+}
+.sf-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--brand-text);
+  margin-bottom: 6px;
+  display: block;
+  &.required::before { content: "*"; margin-right: 3px; color: var(--brand-danger); font-size: 0.95rem; font-weight: 700; line-height: 1; }
+}
+/* Inputs only: p-dropdown is a block-level host element, so painting a border on it
+   draws a stray bar above and below the control. The ::ng-deep rule below reaches the
+   dropdown's own bordered element instead. */
+input.field-error,
+textarea.field-error {
+  border: 1px solid var(--brand-danger) !important;
+  background-color: var(--brand-danger-tint) !important;
+  color: var(--brand-danger) !important;
+
+  &:focus {
+    box-shadow: 0 0 0 0.2rem rgba(234, 0, 30, 0.15) !important;
+  }
+}
+
+/* p-dropdown puts the visible border on an inner element, so the class on the host
+   has to reach through to it. */
+::ng-deep p-dropdown.field-error .p-dropdown {
+  border-color: var(--brand-danger) !important;
+  background-color: var(--brand-danger-tint);
+}
+
+.field-error-msg {
+  color: var(--brand-danger);
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+
+  i { font-size: 11px; }
+}
+
+.sf-avatar-small {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e0e5f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  color: var(--brand-primary);
+  flex-shrink: 0;
+}
+
+.sf-form-section-head {
+  background: var(--brand-surface-subtle);
+  border: 1px solid var(--brand-border);
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin: 20px 0 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--brand-text);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* "Name" in the reference: a heading over Salutation/First/Last, not a field of its own. */
+.sf-field-group-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--brand-text);
+  margin-bottom: 2px;
+  display: block;
+  &.required::before { content: "*"; margin-right: 3px; color: var(--brand-danger); font-size: 0.95rem; font-weight: 700; line-height: 1; }
+}
+
+/* The required-fields note at the top of the New/Edit Contact form. Sticky, so it stays in
+   view while the long form scrolls beneath it. */
+.sf-required-legend {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  background: var(--brand-danger-tint);
+  border: 1px solid #f9c4bb;
+  border-left: 4px solid var(--brand-danger);
+  border-radius: 6px;
+  color: var(--brand-text);
+  font-size: 0.8125rem;
+}
+.sf-required-legend__mark {
+  color: var(--brand-danger);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  &--inline { font-size: 0.95rem; }
+}
+
+.contact-link {
+  color: var(--brand-primary);
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+}
+// Old .search-box / .utility-icons toolbar styles removed — the header/toolbar now uses
+// the shared crm-list-toolbar partial (@use at top of this file).
+
+// "Show Left Company contacts" sat in .toolbar-left next to the search box, and the width of the
+// two together pushed .toolbar-right onto a second line, where the icons and action buttons then
+// lined up under the search instead of at the right edge the way every other list page has them.
+// Moved up beside the record count, which is also where it belongs: it decides which rows the
+// list holds, not what is done to them — and it reads as a qualifier of "11 items".
+// .record-count supplies the size and colour; only the row layout is added here.
+.record-count-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.list-scope-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn-sf {
+  font-size: 0.8rem !important;
+  padding: 0.4rem 0.85rem !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--brand-border) !important;
+  color: #334155 !important;
+  background: #fff !important;
+  transition: all 0.2s ease !important;
+  &:hover {
+    background: var(--brand-surface-hover) !important;
+    border-color: var(--brand-border-strong) !important;
+  }
+}
+
+// Solid primary action ([New]) — SLDS "brand" button, distinct from the outlined
+// neutral .btn-sf used for secondary actions (Import, Add to Campaign, etc.).
+.sf-btn-primary-solid {
+  font-size: 0.8rem !important;
+  padding: 0.4rem 0.85rem !important;
+  border-radius: 6px !important;
+  background: var(--brand-primary) !important;
+  color: #ffffff !important;
+  border: none !important;
+  font-weight: 600 !important;
+  transition: all 0.2s ease !important;
+
+  &:hover {
+    background: var(--brand-primary-hover) !important;
+  }
+}
+
+.icon-box {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+// .crm-page-header / .crm-module-badge / .crm-count-chip etc. now live in the global
+// src/styles.scss (shared by every entity list page's header), not duplicated per page.
+
+.list-view-options {
+  .view-item {
+    transition: background 0.15s;
+    border-radius: 4px;
+    &:hover { background: var(--brand-surface-subtle); }
+    &.active-view { font-weight: 600; color: var(--brand-primary); }
+  }
+}
+::ng-deep .sf-dialog {
+  .p-dialog-header {
+    border-bottom: 1px solid var(--brand-border);
+    justify-content: center;
+    .p-dialog-title { font-weight: bold; color: var(--brand-primary-active); }
+  }
+  .p-inputtext, .p-dropdown {
+    border-radius: 4px;
+    border: 1px solid var(--brand-text-muted);
+  }
+  .p-button-primary {
+    background-color: var(--brand-primary);
+    border: none;
+  }
+}
+::ng-deep .sf-dialog-modern {
+  .p-dialog-header {
+    background: var(--brand-surface-subtle);
+    border-bottom: 1px solid var(--brand-border);
+    .p-dialog-title { font-weight: 700; color: var(--brand-primary-active); font-size: 1.1rem; }
+  }
+  .p-dialog-content { padding: 0 0 1rem 0; }
+  .p-inputtext,
+  .p-dropdown,
+  .p-calendar .p-inputtext {
+    border: 1px solid var(--brand-text-disabled);
+    border-radius: 4px;
+    font-size: 0.875rem;
+    &:focus {
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 0.2rem rgba(var(--brand-primary-rgb), 0.15);
+    }
+  }
+  textarea.p-inputtext { resize: vertical; min-height: 80px; }
+}
+::ng-deep .sf-row-menu {
+  border-radius: 8px;
+  padding: 4px;
+  border: 1px solid var(--brand-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  .p-menuitem-link {
+    border-radius: 6px;
+    padding: 8px 14px;
+    &:hover {
+      background: var(--brand-surface-subtle);
+      .p-menuitem-text { color: var(--brand-primary); }
+      .p-menuitem-icon { color: var(--brand-primary); }
+    }
+  }
+}
+::ng-deep .delete-dialog {
+  .p-dialog-header { justify-content: center; }
+}
+
+::ng-deep .fields-dialog {
+  .p-picklist-header { font-weight: 600; font-size: 0.85rem; }
+}
+
+input.ng-invalid.ng-touched {
+  border-color: var(--brand-danger) !important;
+}
+input.ng-invalid.ng-touched:focus {
+  box-shadow: 0 0 0 0.2rem rgba(239, 68, 68, 0.25) !important;
+}
+.extra-small  { font-size: 0.7rem; }
+.cursor-pointer { cursor: pointer; }
+.rotate-45    { transform: rotate(45deg); }
+::ng-deep .email-dialog {
+  .p-dialog-content { padding: 0 !important; }
+}
+.info-box {
+  background: var(--brand-surface-hover);
+  border: 1px solid var(--brand-border);
+  border-radius: 6px;
+}
+::ng-deep .custom-import-dialog {
+  .p-dialog-header {
+    background: linear-gradient(135deg, var(--brand-primary-active) 0%, var(--brand-primary) 100%);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    .p-dialog-title {
+      color: #fff;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .p-dialog-header-icon {
+      color: rgba(255, 255, 255, 0.8);
+      &:hover { color: #fff; background: rgba(255,255,255,0.15); }
+    }
+  }
+  .p-dialog-content {
+    padding: 0;
+    border-radius: 0 0 8px 8px;
+  }
+}
+.import-hero {
+  .illustration-circle {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--brand-primary-tint), var(--brand-primary-tint-strong));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--brand-primary-tint-strong);
+  }
+}
+.hover-card {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid var(--brand-border) !important;
+  border-radius: 12px !important;
+  background: #fff;
+  &:hover {
+    transform: translateY(-4px);
+    border-color: var(--brand-primary) !important;
+    box-shadow: 0 12px 24px rgba(var(--brand-primary-rgb), 0.12) !important;
+  }
+}
+.badge-custom {
+  background: var(--brand-primary-tint);
+  color: var(--brand-primary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--brand-primary-tint-strong);
+  white-space: nowrap;
+}
+.icon-wrapper {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-size: 1.4rem;
+  &.bg-red-light    { background: var(--brand-danger-tint); color: var(--brand-danger); }
+  &.bg-blue-light   { background: var(--brand-primary-tint); color: var(--brand-primary); }
+  &.bg-primary-light { background: var(--brand-primary-tint); color: var(--brand-primary); }
+  &.bg-success-light { background: var(--brand-success-tint); color: var(--brand-success); }
+}
+.wizard-container {
+  .sf-stepper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    .line {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--brand-border);
+      z-index: 1;
+      transform: translateY(-50%);
+    }
+    .step {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--brand-border-strong);
+      z-index: 2;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--brand-text-disabled);
+      transition: all 0.3s ease;
+      .step-label { z-index: 3; }
+      &.active {
+        background: var(--brand-primary);
+        border-color: var(--brand-primary);
+        color: #fff;
+        box-shadow: 0 0 0 4px rgba(var(--brand-primary-rgb), 0.2);
+      }
+    }
+  }
+  .step-content {
+    min-height: 180px;
+  }
+  .mapping-row {
+    border-radius: 6px;
+    gap: 1rem;
+    span { min-width: 160px; }
+    p-dropdown { flex: 1; }
+  }
+}
+.search-results-overlay {
+  position: absolute;
+  z-index: 1000;
+  background: white;
+  width: 100%;
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--brand-border);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+.hover-bg {
+  transition: background 0.15s;
+  &:hover {
+    background-color: var(--brand-surface-subtle);
+    cursor: pointer;
+  }
+}
+.bg-light-gray {
+  background-color: var(--brand-surface-hover);
+  border-radius: 0 0 6px 6px;
+}
+::ng-deep .sf-dialog {
+  .p-inputnumber { width: 100%; }
+  .p-inputnumber-input { width: 100%; }
+  .p-calendar { width: 100%; }
+}
+::ng-deep .custom-import-dialog {
+  .p-menu {
+    border-radius: 8px;
+    padding: 4px;
+    border: 1px solid var(--brand-border);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    min-width: 180px;
+    .p-menuitem-link {
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      &:hover {
+        background: var(--brand-surface-subtle);
+        .p-menuitem-text { color: var(--brand-primary); }
+        .p-menuitem-icon { color: var(--brand-primary); }
+      }
+    }
+  }
+}
+.kanban-board {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+}
+.kanban-col {
+  flex: 1;
+  min-width: 220px;
+  background: var(--brand-surface-hover);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+}
+.kanban-col-header {
+  background: var(--brand-primary);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 10px 14px;
+  border-radius: 8px 8px 0 0;
+  text-align: center;
+}
+.kanban-count { opacity: .85; font-weight: 500; }
+.kanban-col-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 80px;
+}
+.kanban-card {
+  background: #fff;
+  border: 1px solid var(--brand-border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: box-shadow .15s, border-color .15s;
+  &:hover {
+    border-color: var(--brand-primary);
+    box-shadow: 0 2px 8px rgba(var(--brand-primary-rgb),.12);
+  }
+}
+.kanban-card-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+.kanban-card-company {
+  font-size: 0.75rem;
+  color: var(--brand-text-secondary);
+  margin-top: 2px;
+}
+.kanban-empty {
+  font-size: 0.75rem;
+  color: var(--brand-text-disabled);
+  text-align: center;
+  padding: 12px 0;
+}
+.split-view-container {
+  display: flex;
+  height: calc(100vh - 230px);
+}
+.split-list-pane {
+  width: 320px;
+  border-right: 1px solid var(--brand-border);
+  overflow-y: auto;
+  background: #fff;
+}
+.split-list-item {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--brand-surface-subtle);
+  cursor: pointer;
+  transition: background .12s;
+  &:hover { background: var(--brand-surface-hover); }
+  &.active {
+    background: var(--brand-primary-tint);
+    border-right: 3px solid var(--brand-primary);
+  }
+}
+.split-item-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+.split-item-company {
+  font-size: 0.75rem;
+  color: var(--brand-text-secondary);
+  margin-top: 2px;
+}
+.split-empty {
+  text-align: center;
+  color: var(--brand-text-disabled);
+  font-size: 0.8rem;
+  padding: 24px 0;
+}
+.split-detail-pane {
+  flex: 1;
+  background: var(--brand-surface-hover);
+  padding: 24px 32px;
+  overflow-y: auto;
+}
+.split-detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--brand-surface-subtle);
+  font-size: 0.85rem;
+  max-width: 420px;
+  span { color: var(--brand-text-secondary); }
+  strong { color: var(--brand-text); }
+}
+.row-duplicate-flag {
+  animation: duplicate-pulse 1.2s ease-in-out 3;
+}
+@keyframes duplicate-pulse {
+  0%, 100% { background-color: transparent; }
+  50% { background-color: rgba(255, 153, 0, 0.18); }
+}
+// Two classes the template already used with nothing defining them here: the dialog section
+// headings rendered at body size, and Cancel rendered as a default PrimeNG button next to a
+// styled Save. Section title copied from account-list (the sibling list page), the outline
+// button from account-detail — so the Contacts dialogs match the Accounts ones.
+.sf-section-title {
+  color: var(--brand-primary-active);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sf-btn-outline {
+  background: #fff;
+  border: 1px solid var(--brand-border);
+  color: var(--brand-text);
+
+  &:hover { background: var(--brand-surface-hover); }
+}

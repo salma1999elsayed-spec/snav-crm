@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package api.crm.campaign.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Campaign.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+message CreateCampaignRequest {
+  string Name = 1;
+  string CampaignType = 2;
+  string Status = 3;
+  google.protobuf.Timestamp StartDate = 4;
+  google.protobuf.Timestamp EndDate = 5;
+  string Description = 6;
+  string ParentCampaignId = 7;
+  google.protobuf.DoubleValue BudgetedCost = 8;
+  google.protobuf.DoubleValue ActualCost = 9;
+  google.protobuf.DoubleValue ExpectedRevenue = 10;
+  google.protobuf.Int32Value NumSent = 11;
+  bool IsActive = 12;
+}
+
+message UpdateCampaignRequest {
+  string id = 13;
+  string Name = 1;
+  string CampaignType = 2;
+  string Status = 3;
+  google.protobuf.Timestamp StartDate = 4;
+  google.protobuf.Timestamp EndDate = 5;
+  string Description = 6;
+  // The parent campaign, for the campaign hierarchy. Unset ("") keeps the stored parent;
+  // "00000000-0000-0000-0000-000000000000" removes it.
+  string ParentCampaignId = 7;
+  google.protobuf.DoubleValue BudgetedCost = 8;
+  google.protobuf.DoubleValue ActualCost = 9;
+  google.protobuf.DoubleValue ExpectedRevenue = 10;
+  google.protobuf.Int32Value NumSent = 11;
+  bool IsActive = 12;
+}
+
+message CampaignResponse {
+  google.protobuf.StringValue id = 13;
+  google.protobuf.StringValue Name = 1;
+  google.protobuf.StringValue CampaignType = 2;
+  google.protobuf.StringValue Status = 3;
+  google.protobuf.Timestamp StartDate = 4;
+  google.protobuf.Timestamp EndDate = 5;
+  google.protobuf.StringValue Description = 6;
+  google.protobuf.StringValue ParentCampaignId = 7;
+  google.protobuf.DoubleValue BudgetedCost = 8;
+  google.protobuf.DoubleValue ActualCost = 9;
+  google.protobuf.DoubleValue ExpectedRevenue = 10;
+  google.protobuf.Int32Value NumSent = 11;
+  google.protobuf.BoolValue IsActive = 12;
+  // When the campaign was created, for lists that show the newest first.
+  google.protobuf.Timestamp CreatedAt = 14;
+  // Salesforce's member roll-ups, counted from the campaign's members whenever it is read, so an
+  // add, a status change or a removal shows at once.
+  google.protobuf.Int32Value NumberOfLeads = 15;
+  google.protobuf.Int32Value NumberOfConvertedLeads = 16;
+  google.protobuf.Int32Value NumberOfContacts = 17;
+  google.protobuf.Int32Value NumberOfResponses = 18;
+}
+
+message CampaignResDtoMessage {
+  int32 status = 1;
+  CampaignResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message CampaignPageResDto {
+  repeated CampaignResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message CampaignPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  CampaignPageResDto data = 4;
+}
+
+message CampaignListResDto { repeated CampaignResponse items = 1; }
+
+message CampaignListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  CampaignListResDto data = 4;
+}

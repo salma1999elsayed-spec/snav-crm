@@ -1,0 +1,72 @@
+{
+  "object": "instagram",
+  "entry": [
+    {
+      "time": {{TIME_MS}},
+      "id": "{{IG_ID}}",
+      "messaging": [
+        {
+          "sender": { "id": "{{IGSID}}" },
+          "recipient": { "id": "{{IG_ID}}" },
+          "timestamp": {{TIME_MS}},
+          "message": { "mid": "{{MID}}-1", "text": "Hi! Do you have the blue jacket in size M?" }
+        },
+        {
+          "sender": { "id": "{{IGSID}}" },
+          "recipient": { "id": "{{IG_ID}}" },
+          "timestamp": {{TIME_MS}},
+          "message": {
+            "mid": "{{MID}}-2",
+            "text": "This one",
+            "attachments": [ { "type": "image", "payload": { "url": "https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1" } } ]
+          }
+        },
+        {
+          "sender": { "id": "{{IGSID}}" },
+          "recipient": { "id": "{{IG_ID}}" },
+          "timestamp": {{TIME_MS}},
+          "message": {
+            "mid": "{{MID}}-3",
+            "attachments": [ { "type": "story_mention", "payload": { "url": "https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=2" } } ]
+          }
+        },
+        {
+          "sender": { "id": "{{IGSID}}" },
+          "recipient": { "id": "{{IG_ID}}" },
+          "timestamp": {{TIME_MS}},
+          "postback": { "mid": "{{MID}}-4", "title": "Track my order", "payload": "TRACK_ORDER" }
+        },
+        {
+          "sender": { "id": "{{IG_ID}}" },
+          "recipient": { "id": "{{IGSID}}" },
+          "timestamp": {{TIME_MS}},
+          "message": { "mid": "{{MID}}-echo", "text": "Thanks for reaching out!", "is_echo": true }
+        },
+        {
+          "sender": { "id": "{{IGSID}}" },
+          "recipient": { "id": "{{IG_ID}}" },
+          "timestamp": {{TIME_MS}},
+          "message": { "mid": "{{MID}}-deleted", "is_deleted": true }
+        },
+        {
+          "sender": { "id": "{{IGSID}}" },
+          "recipient": { "id": "{{IG_ID}}" },
+          "timestamp": {{TIME_MS}},
+          "reaction": { "mid": "{{MID}}-1", "action": "react", "reaction": "love", "emoji": "❤" }
+        },
+        {
+          "sender": { "id": "{{IGSID}}" },
+          "recipient": { "id": "{{IG_ID}}" },
+          "timestamp": {{TIME_MS}},
+          "read": { "mid": "{{MID}}-echo" }
+        },
+        {
+          "sender": { "id": "{{IGSID}}" },
+          "recipient": { "id": "{{IG_ID}}" },
+          "timestamp": {{TIME_MS}},
+          "message": { "mid": "{{MID}}-5", "attachments": [ { "type": "ig_reel", "payload": { "reel_video_id": "1789", "title": "New drop" } } ] }
+        }
+      ]
+    }
+  ]
+}

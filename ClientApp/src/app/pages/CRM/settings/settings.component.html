@@ -1,0 +1,136 @@
+<p-toast></p-toast>
+
+<div class="crm-page st-page">
+
+  <!-- Header: as the Dashboard and Analytics pages, with Save / Discard once something changed. -->
+  <header class="crm-page-header">
+    <div class="crm-page-id">
+      <span class="crm-icon crm-icon-lg" style="--c:var(--brand-primary)"><i class="pi pi-sliders-h"></i></span>
+      <div>
+        <div class="crm-page-eyebrow">Administration</div>
+        <h1 class="crm-page-title">Settings</h1>
+        <div class="crm-page-meta">How the CRM works for this company</div>
+      </div>
+    </div>
+    <div class="crm-page-actions" *ngIf="changedRows.length">
+      <span class="st-unsaved"><span class="st-dot"></span>{{ changedRows.length }} unsaved change{{ changedRows.length === 1 ? '' : 's' }}</span>
+      <button type="button" class="crm-btn" [disabled]="saving" (click)="discard()">Discard</button>
+      <button type="button" class="crm-btn crm-btn-brand" [disabled]="saving || !canUpdate" (click)="save()">
+        <i class="pi" [ngClass]="saving ? 'pi-spin pi-spinner' : 'pi-check'"></i> Save changes
+      </button>
+    </div>
+  </header>
+
+  <div class="crm-notice" *ngIf="!loading && groups.length && !canUpdate">
+    <i class="pi pi-lock"></i>
+    <span>You can see these settings. Changing them needs the Update permission on Module Parameters.</span>
+  </div>
+
+  <!-- Admin pages: workspace admins (CRM.Admin) only; the pages' guard and the API check the role again. -->
+  <section class="crm-card st-card" *ngIf="isAdmin" data-test="admin-links">
+    <div class="crm-card-header">
+      <span class="crm-icon" style="--c:var(--brand-primary)"><i class="pi pi-shield"></i></span>
+      <div class="crm-card-heading">
+        <div class="crm-card-title">Administration</div>
+        <div class="crm-card-subtitle">For workspace administrators</div>
+      </div>
+    </div>
+    <a class="st-link" routerLink="/crm/settings/audit-log" data-test="audit-log-link">
+      <span>
+        <span class="st-row__name">Audit log</span>
+        <span class="st-row__desc st-link__desc">Every change to records, sign-ins and exports in this workspace, with a CSV export.</span>
+      </span>
+      <i class="pi pi-angle-right"></i>
+    </a>
+    <a class="st-link" routerLink="/crm/settings/custom-fields" data-test="custom-fields-link">
+      <span>
+        <span class="st-row__name">Custom fields</span>
+        <span class="st-row__desc st-link__desc">Your own fields on leads, contacts, accounts and opportunities: add, order, deactivate.</span>
+      </span>
+      <i class="pi pi-angle-right"></i>
+    </a>
+    <a class="st-link" routerLink="/crm/settings/channels" data-test="channels-link">
+      <span>
+        <span class="st-row__name">Channels</span>
+        <span class="st-row__desc st-link__desc">The sandbox, e-mail and messaging accounts conversations come in on: connect, link a webhook, set the reply target.</span>
+      </span>
+      <i class="pi pi-angle-right"></i>
+    </a>
+    <a class="st-link" routerLink="/crm/settings/workflows" data-test="workflows-link">
+      <span>
+        <span class="st-row__name">Workflows</span>
+        <span class="st-row__desc st-link__desc">Automation rules for new leads and inbound messages: assign owners, create follow-up tasks, send automated replies.</span>
+      </span>
+      <i class="pi pi-angle-right"></i>
+    </a>
+  </section>
+
+  <!-- Loading -->
+  <section class="crm-card st-card" *ngIf="loading">
+    <div class="crm-card-body st-placeholder"><i class="pi pi-spin pi-spinner"></i> Loading the settings...</div>
+  </section>
+
+  <!-- Could not be read -->
+  <section class="crm-card st-card" *ngIf="!loading && loadError" role="alert">
+    <div class="crm-card-body st-placeholder st-error">
+      <i class="pi pi-exclamation-triangle"></i>
+      <span>{{ loadError }}</span>
+      <button type="button" class="crm-btn" (click)="load()">Try again</button>
+    </div>
+  </section>
+
+  <!-- Nothing to set -->
+  <section class="crm-card st-card" *ngIf="!loading && !loadError && !groups.length">
+    <div class="crm-card-body st-placeholder">There is nothing to set yet.</div>
+  </section>
+
+  <!-- One card per category -->
+  <section class="crm-card st-card" *ngFor="let group of groups; trackBy: trackByCategory">
+    <div class="crm-card-header">
+      <span class="crm-icon" [style.--c]="categoryColor(group.category)"><i class="pi" [ngClass]="categoryIcon(group.category)"></i></span>
+      <div class="crm-card-heading">
+        <div class="crm-card-title">{{ group.category }}</div>
+        <div class="crm-card-subtitle">{{ group.rows.length }} setting{{ group.rows.length === 1 ? '' : 's' }}</div>
+      </div>
+    </div>
+
+    <div class="st-row" *ngFor="let row of group.rows; trackBy: trackByRow" [class.st-row--changed]="row.changed">
+      <div class="st-row__label">
+        <label class="st-row__name" [attr.for]="'st-' + row.param.id">
+          {{ row.param.displayName || row.param.name }}
+          <span class="st-dot" *ngIf="row.changed" title="Not saved yet"></span>
+        </label>
+        <p class="st-row__desc" *ngIf="row.param.description">{{ row.param.description }}</p>
+      </div>
+      <div class="st-row__editor" [ngSwitch]="row.editor">
+        <p-dropdown *ngSwitchCase="'dropdown'" [inputId]="'st-' + row.param.id" [options]="row.options" optionLabel="label"
+          optionValue="value" [ngModel]="row.value" (ngModelChange)="onValueChange(row, $event)" [disabled]="!canUpdate"
+          appendTo="body" styleClass="st-dropdown"></p-dropdown>
+        <div *ngSwitchCase="'multiselect'" class="st-multi">
+          <div class="st-list-error" *ngIf="row.optionsError; else multiSelect" role="alert">
+            <span><i class="pi pi-exclamation-triangle"></i> {{ row.optionsError }}</span>
+            <button type="button" class="crm-btn" *ngIf="row.param.optionsSource" (click)="loadOptions(row)">Try again</button>
+          </div>
+          <!-- Every choice stays in view as a chip, never "3 items selected", once the choices are in to name them.
+               No select-all: choosing every type is the same as choosing none. -->
+          <ng-template #multiSelect>
+            <p-multiSelect [inputId]="'st-' + row.param.id" [options]="row.options" optionLabel="label" optionValue="value"
+              [ngModel]="row.optionsLoading ? [] : row.value" (ngModelChange)="onValueChange(row, $event)"
+              [disabled]="!canUpdate || !!row.optionsLoading" [loading]="!!row.optionsLoading"
+              [placeholder]="row.optionsLoading ? 'Reading the choices...' : row.placeholder || 'None'"
+              display="chip" [maxSelectedLabels]="null" [showToggleAll]="false" [filter]="true" appendTo="body"
+              styleClass="st-multiselect"></p-multiSelect>
+          </ng-template>
+          <p class="st-row__hint" *ngIf="row.hint">{{ row.hint }}</p>
+        </div>
+        <p-inputSwitch *ngSwitchCase="'switch'" [inputId]="'st-' + row.param.id" [ngModel]="row.value"
+          (ngModelChange)="onValueChange(row, $event)" [disabled]="!canUpdate"></p-inputSwitch>
+        <p-inputNumber *ngSwitchCase="'number'" [inputId]="'st-' + row.param.id" [ngModel]="row.value"
+          (ngModelChange)="onValueChange(row, $event)" [disabled]="!canUpdate" [useGrouping]="false" [maxFractionDigits]="4"
+          styleClass="st-number"></p-inputNumber>
+        <input *ngSwitchDefault pInputText class="st-text" [id]="'st-' + row.param.id" [ngModel]="row.value"
+          (ngModelChange)="onValueChange(row, $event)" [disabled]="!canUpdate" autocomplete="off" />
+      </div>
+    </div>
+  </section>
+</div>

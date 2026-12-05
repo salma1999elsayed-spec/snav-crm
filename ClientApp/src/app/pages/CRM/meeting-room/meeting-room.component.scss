@@ -1,0 +1,18 @@
+// The notice shown when the room cannot open (no room in the link, or the video service not loaded).
+.meeting-room__notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 48px auto;
+  max-width: 480px;
+  padding: 24px;
+  text-align: center;
+  background: var(--brand-surface);
+  border: 1px solid var(--brand-border);
+  border-radius: 8px;
+  color: var(--brand-text-secondary);
+
+  .pi { font-size: 28px; color: var(--brand-primary); }
+  p { margin: 0; }
+}

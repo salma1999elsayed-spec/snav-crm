@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package api.crm.orderlineitem.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.OrderLineItem.v1";
+
+import "api/crm/orderlineitem/v1/orderlineitem-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMOrderLineItems {
+  rpc GetAll (api.crm.orderlineitem.v1.dto.GetOrderLineItemsRequest) returns (api.crm.orderlineitem.v1.dto.OrderLineItemListResDtoMessage);
+  rpc Add (api.crm.orderlineitem.v1.dto.CreateOrderLineItemRequest) returns (api.crm.orderlineitem.v1.dto.OrderLineItemResDtoMessage);
+  rpc Update (api.crm.orderlineitem.v1.dto.UpdateOrderLineItemRequest) returns (api.crm.orderlineitem.v1.dto.OrderLineItemResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

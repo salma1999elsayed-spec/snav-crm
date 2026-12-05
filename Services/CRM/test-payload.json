@@ -1,0 +1,14 @@
+{
+  "companyName": "Acme Corp",
+  "commercialRegistration": "CR-12345",
+  "title": "New Lead",
+  "firstName": "John",
+  "lastName": "Doe",
+  "phoneNumber": "123456789",
+  "email": "john.doe@example.com",
+  "ownerId": "123",
+  "amount": 1000.0,
+  "accountId": "44D87760-B6C8-499E-F773-08DEDB615397",
+  "leadTypeId": "949E066A-3380-4B23-C6BB-08DEDB61535B",
+  "leadSourceId": "7282C80A-5F64-4023-E974-08DEDB615352"
+}

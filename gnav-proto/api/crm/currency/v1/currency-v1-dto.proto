@@ -1,0 +1,89 @@
+syntax = "proto3";
+
+package api.crm.currency.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.currency.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+message CreateCurrencyRequest {
+  string Code = 1;
+  string Name = 2;
+  google.protobuf.StringValue Symbol = 3;
+  double ExchangeRate = 4;
+  bool IsCorporate = 5;
+  bool IsActive = 6;
+}
+
+// Code is immutable after creation (it is the unique business key), so Update does not carry it.
+message UpdateCurrencyRequest {
+  string id = 7;
+  string Name = 2;
+  google.protobuf.StringValue Symbol = 3;
+  double ExchangeRate = 4;
+  bool IsCorporate = 5;
+  bool IsActive = 6;
+}
+
+message CurrencyResponse {
+  google.protobuf.StringValue id = 7;
+  google.protobuf.StringValue Code = 1;
+  google.protobuf.StringValue Name = 2;
+  google.protobuf.StringValue Symbol = 3;
+  double ExchangeRate = 4;
+  bool IsCorporate = 5;
+  bool IsActive = 6;
+}
+
+message CurrencyResDtoMessage {
+  int32 status = 1;
+  CurrencyResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message CurrencyPageResDto {
+  repeated CurrencyResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message CurrencyPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  CurrencyPageResDto data = 4;
+}
+
+message CurrencyListResDto { repeated CurrencyResponse items = 1; }
+
+message CurrencyListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  CurrencyListResDto data = 4;
+}
+
+message ConvertCurrencyRequest {
+  string from_currency_code = 1;
+  string to_currency_code = 2;
+  double amount = 3;
+}
+
+message ConvertCurrencyResponse {
+  double original_amount = 1;
+  string from_currency_code = 2;
+  double converted_amount = 3;
+  string corporate_currency_code = 4;
+}
+
+message ConvertCurrencyResDtoMessage {
+  int32 status = 1;
+  ConvertCurrencyResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+

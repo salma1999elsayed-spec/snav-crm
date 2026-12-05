@@ -1,0 +1,90 @@
+syntax = "proto3";
+
+package api.crm.contract.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Contract.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateContractRequest {
+  string contract_number = 1;
+  string account_id = 2;
+  google.protobuf.StringValue opportunity_id = 3;
+  google.protobuf.Timestamp start_date = 4;
+  google.protobuf.Timestamp end_date = 5;
+  string status = 6;
+  google.protobuf.StringValue renewal_terms = 7;
+  google.protobuf.DoubleValue contract_value = 8;
+  google.protobuf.StringValue description = 9;
+}
+
+message UpdateContractRequest {
+  string id = 1;
+  google.protobuf.Timestamp start_date = 2;
+  google.protobuf.Timestamp end_date = 3;
+  string status = 4;
+  google.protobuf.StringValue renewal_terms = 5;
+  google.protobuf.DoubleValue contract_value = 6;
+  google.protobuf.StringValue description = 7;
+}
+
+message GetContractsRequest {
+  google.protobuf.StringValue account_id = 1;
+  // A stored status, or "Expired" (Activated and past its end date).
+  google.protobuf.StringValue status = 2;
+  // The contracts running at any time between these dates (their term overlaps the period).
+  google.protobuf.Timestamp start_date = 3;
+  google.protobuf.Timestamp end_date = 4;
+}
+
+message ContractResponse {
+  string id = 1;
+  string contract_number = 2;
+  string account_id = 3;
+  google.protobuf.StringValue opportunity_id = 4;
+  google.protobuf.Timestamp start_date = 5;
+  google.protobuf.Timestamp end_date = 6;
+  string status = 7;
+  google.protobuf.StringValue renewal_terms = 8;
+  google.protobuf.DoubleValue contract_value = 9;
+  google.protobuf.StringValue account_name = 10;
+  google.protobuf.StringValue description = 11;
+  google.protobuf.Timestamp activated_date = 12;
+  google.protobuf.Timestamp created_at = 13;
+  // The user id of who created it.
+  google.protobuf.StringValue created_by = 14;
+}
+
+message ContractResDtoMessage {
+  int32 status = 1;
+  ContractResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message ContractListResDto {
+  repeated ContractResponse items = 1;
+}
+
+message ContractListResDtoMessage {
+  int32 status = 1;
+  ContractListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message ContractPageResDto {
+  repeated ContractResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message ContractPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ContractPageResDto data = 4;
+}

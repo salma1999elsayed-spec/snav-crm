@@ -1,0 +1,96 @@
+<p-toast></p-toast>
+<main class="task-page">
+  <button pButton type="button" label="Back" icon="pi pi-arrow-left" class="p-button-text" (click)="goBack()"></button>
+
+  <section *ngIf="!loading && task.id" class="task-panel">
+    <header class="task-header">
+      <div class="task-title">
+        <span class="task-kind" [class.task-kind-call]="isCall">
+          <i [class]="kindIcon"></i>
+          {{ isCall ? (isLoggedCall ? 'Logged Call' : 'Call') : 'Task' }}
+        </span>
+        <h1 class="crm-text-break">{{ task.subject || (isCall ? 'Call' : 'Task') }}</h1>
+      </div>
+      <button pButton type="button" label="Save" icon="pi pi-check" [loading]="saving" [disabled]="!canEdit" (click)="save()"></button>
+    </header>
+    <p class="task-readonly" *ngIf="!canEdit" role="note">
+      <i class="pi pi-lock"></i> Read only. Only the assignee, whoever logged it, or a CRM administrator can change it.
+    </p>
+
+    <!-- Who and what it is about (Name / Related To), as links to their records. -->
+    <div class="task-links">
+      <div class="task-link">
+        <span class="task-link-label">Name</span>
+        <ng-container *ngIf="who; else noWho">
+          <span class="task-link-type">{{ who.type }}</span>
+          <a [routerLink]="who.link">{{ who.name }}</a>
+        </ng-container>
+        <ng-template #noWho><span class="task-link-none">—</span></ng-template>
+      </div>
+      <div class="task-link">
+        <span class="task-link-label">Related To</span>
+        <ng-container *ngIf="what; else noWhat">
+          <span class="task-link-type">{{ what.type }}</span>
+          <a *ngIf="what.link; else whatText" [routerLink]="what.link">{{ what.name }}</a>
+          <ng-template #whatText><span>{{ what.name }}</span></ng-template>
+        </ng-container>
+        <ng-template #noWhat><span class="task-link-none">—</span></ng-template>
+      </div>
+      <div class="task-link">
+        <span class="task-link-label">Follow-up of</span>
+        <ng-container *ngIf="parent; else noParent">
+          <span class="task-link-type">{{ parent.type }}</span>
+          <a *ngIf="parent.link; else parentText" [routerLink]="parent.link">{{ parent.name }}</a>
+          <ng-template #parentText><span>{{ parent.name }}</span></ng-template>
+        </ng-container>
+        <ng-template #noParent><span class="task-link-none">—</span></ng-template>
+      </div>
+    </div>
+
+    <div class="task-grid">
+      <label><span><span class="task-required">*</span> Subject</span><input pInputText [(ngModel)]="task.subject" required maxlength="200" /></label>
+      <label>Status<p-dropdown [options]="statusOptions" [(ngModel)]="task.status" appendTo="body"></p-dropdown></label>
+      <label>{{ dateLabel }}<input pInputText type="date" [(ngModel)]="task.date" /></label>
+      <label *ngIf="isCall">Call Time<input pInputText type="time" [(ngModel)]="task.time" /></label>
+      <label *ngIf="!isCall">Priority<input pInputText [value]="task.priority || '—'" readonly /></label>
+      <!-- Never unassigned: with no one chosen it is the user who created it (ownerOf). -->
+      <label>Assigned To<p-dropdown [options]="users" [(ngModel)]="task.assignedTo" optionLabel="name" optionValue="id"
+        [filter]="true" filterBy="name,email" placeholder="Select a user" appendTo="body"></p-dropdown></label>
+      <!-- Set when the activity was created; a call cannot become a task. -->
+      <label>Type<input pInputText [value]="isCall ? 'Call' : 'Task'" [disabled]="true"
+        title="The type is set when the activity is created and cannot be changed." /></label>
+    </div>
+
+    <div class="task-comm-links" *ngIf="isAssigneeEmail">
+      <a [href]="'mailto:' + assigneeEmail" pButton type="button" label="Email" icon="pi pi-envelope" class="p-button-outlined p-button-sm"></a>
+      <button pButton type="button" label="Teams" icon="pi pi-comments" class="p-button-outlined p-button-sm" (click)="openTeams()"></button>
+    </div>
+
+    <label class="full-field">{{ notesLabel }}
+      <textarea pInputTextarea rows="5" [(ngModel)]="task.notes" [attr.maxlength]="notesMax"></textarea>
+      <small class="task-hint">{{ task.notes.length }} / {{ notesMax }}</small>
+    </label>
+    <div class="full-field task-comments">
+      <span class="task-comments-title">Comments ({{ comments.length }})</span>
+      <div *ngIf="!comments.length" class="task-comments-empty">No comments yet.</div>
+      <div class="task-comment" *ngFor="let c of comments">
+        <div class="task-comment-head">
+          <b>{{ c.author }}</b>
+          <span>{{ c.createdAt | crmDate:'MMM d, y, h:mm a' }}</span>
+          <button *ngIf="c.isMine" type="button" class="task-comment-delete" aria-label="Delete comment" title="Delete comment"
+            (click)="deleteComment(c)"><i class="pi pi-trash"></i></button>
+        </div>
+        <div class="task-comment-body crm-text-wrap">{{ c.comment }}</div>
+      </div>
+      <textarea pInputTextarea rows="3" [(ngModel)]="newComment" maxlength="4000" placeholder="Add a comment…"></textarea>
+      <div class="task-comment-actions">
+        <span *ngIf="commentError" class="task-comment-error">{{ commentError }}</span>
+        <button pButton type="button" label="Comment" icon="pi pi-send" class="p-button-sm"
+          [disabled]="!newComment.trim() || postingComment" (click)="addComment()"></button>
+      </div>
+    </div>
+  </section>
+
+  <p *ngIf="!loading && !task.id" class="empty-state">This activity could not be found.</p>
+  <p *ngIf="loading" class="empty-state">Loading...</p>
+</main>

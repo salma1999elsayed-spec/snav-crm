@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package api.crm.notification.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Notification.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message GetNotificationsRequest {
+  string user_id = 1;
+  google.protobuf.BoolValue unread_only = 2;
+}
+
+message GetUnreadNotificationCountRequest {
+  string user_id = 1;
+}
+
+message UnreadNotificationCountResponse {
+  int32 count = 1;
+}
+
+message UnreadNotificationCountResDtoMessage {
+  int32 status = 1;
+  UnreadNotificationCountResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message NotificationResponse {
+  string id = 1;
+  string user_id = 2;
+  string title = 3;
+  google.protobuf.StringValue body = 4;
+  google.protobuf.StringValue target_entity_name = 5;
+  google.protobuf.StringValue target_entity_id = 6;
+  bool is_read = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message NotificationResDtoMessage {
+  int32 status = 1;
+  NotificationResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message NotificationListResDto {
+  repeated NotificationResponse items = 1;
+}
+
+message NotificationListResDtoMessage {
+  int32 status = 1;
+  NotificationListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message NotificationPageResDto {
+  repeated NotificationResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message NotificationPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  NotificationPageResDto data = 4;
+}

@@ -1,0 +1,30 @@
+{
+  "object": "instagram",
+  "entry": [
+    {
+      "time": {{TIME_MS}},
+      "id": "{{IG_A}}",
+      "messaging": [
+        { "sender": { "id": "{{IGSID}}" }, "recipient": { "id": "{{IG_A}}" }, "timestamp": {{TIME_MS}},
+          "message": { "mid": "{{MID}}-a", "text": "For account A" } }
+      ]
+    },
+    {
+      "time": {{TIME_MS}},
+      "id": "{{IG_B}}",
+      "tenantId": "{{FAKE_TENANT}}",
+      "messaging": [
+        { "sender": { "id": "{{IGSID}}" }, "recipient": { "id": "{{IG_B}}" }, "timestamp": {{TIME_MS}},
+          "message": { "mid": "{{MID}}-b", "text": "For account B" } }
+      ]
+    },
+    {
+      "time": {{TIME_MS}},
+      "id": "{{IG_C}}",
+      "messaging": [
+        { "sender": { "id": "{{IGSID}}" }, "recipient": { "id": "{{IG_C}}" }, "timestamp": {{TIME_MS}},
+          "message": { "mid": "{{MID}}-c", "text": "For an account nobody connected" } }
+      ]
+    }
+  ]
+}

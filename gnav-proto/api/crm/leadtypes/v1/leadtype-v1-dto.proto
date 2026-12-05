@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package api.crm.leadtype.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.LeadType.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+message CreateLeadTypeRequest {
+ 
+      string Code=1;
+     string Description=2;
+  string ArabicDescription=3;
+
+}
+
+message UpdateLeadTypeRequest {
+  string id = 7;
+        string Code=1;
+     string Description=2;
+  string ArabicDescription=3;
+
+}
+
+message LeadTypeResponse {
+  google.protobuf.StringValue id =7;
+      google.protobuf.StringValue Code=1;
+     google.protobuf.StringValue Description=2;
+  google.protobuf.StringValue ArabicDescription=3;
+
+}
+
+message LeadTypeResDtoMessage {
+  int32 status = 1;
+  LeadTypeResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message LeadTypePageResDto { 
+  repeated LeadTypeResponse items = 1; 
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2; 
+}
+
+message LeadTypePageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  LeadTypePageResDto data = 4;
+}
+
+message LeadTypeListResDto { repeated LeadTypeResponse items = 1; }
+
+message LeadTypeListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  LeadTypeListResDto data = 4;
+}

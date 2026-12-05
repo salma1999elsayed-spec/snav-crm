@@ -1,0 +1,7 @@
+<button type="button" class="p-link layout-topbar-button user shadow-sm rounded-pill" data-test="user-button"
+  [attr.aria-label]="signedIn ? 'Account menu for ' + label : 'Account menu'"
+  [attr.title]="workspace ? label + ' · ' + workspace : null" (click)="menu.toggle($event)">
+  <i class="pi mx-2" [class.pi-user]="signedIn" [class.pi-user-minus]="!signedIn" aria-hidden="true"></i>
+  <span data-test="user-label">{{ label }}</span>
+</button>
+<p-menu #menu [model]="items" [styleClass]="'bg-glass'" [popup]="true" appendTo="body"></p-menu>

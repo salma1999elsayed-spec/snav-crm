@@ -1,0 +1,17 @@
+
+<!-- <app-menu-card [cardListDetails]="items"></app-menu-card>  -->
+
+<div class="col-12 px-0 mx-0" *ngFor="let menu of items" appLanguageDirection>
+    <p-fieldset [legend]="menu.title">
+
+    <div class="card-container">
+      <a class="card-item" *ngFor="let cardItem of menu.cardList" [routerLink]="cardItem.routerLink"
+       style="display: block; text-decoration: none; color: inherit">
+        <div class="card-icon">
+                  <img [src]="'assets/icons/'+getIconPathPrefix()+cardItem.imagePath" alt="{{cardItem.title}}" />
+        </div>
+        <div class="card-content">
+          <div class="card-title">{{cardItem.title}}</div>
+        </div>
+      </a>
+    </div></p-fieldset></div>

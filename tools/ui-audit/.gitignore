@@ -1,0 +1,8 @@
+edge-profile-*/
+*.log
+ui-convert-ids.json
+audit-all-*.json
+calls*.json
+routes*.txt
+*.png
+*.pdf

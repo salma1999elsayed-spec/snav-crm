@@ -1,0 +1,42 @@
+**Angular Startup Template**
+
+- *Prepper App Environment. => 3 day*
+  - [x] Create a new Angular version 15 App.
+  - [x] Add Bootstrap 5 as a style framework.
+  - [x] Add the PrimeNg library as UI components.
+
+- *Prepper App Structure.*
+  - create a layout module.
+    - Create a default layout.
+  - Create a Common module.
+    - User component.
+    - Language component.
+  - Create a Core Module which contains:
+    - Services 
+      - Create the auth service.
+      - Create the user service.
+      - Create the lookup service.
+      - Create the app config service.
+    - Models 
+      - Create the user model.
+      - Create the app config model.
+    - Guards
+      - Create authantication guard.
+      - Create an unauthantication guard.
+    - Interceptors
+      - Create an error handler interceptor.
+      - Create a loading interceptor.
+      - Create a token handler interceptor.
+  - Create pages modules.
+    - Create auth module.
+      - Connect with oauth2
+    - Create a not-found module.
+    - Create an access-denied module.
+    - Create an Internal-server-error module.
+  - Create the shared module.
+  - Create the App routing.
+
+- [x] *Prepare the Localization.*
+- *Prepare the Docker environment.*
+- *Prepare the proxy config.*
+- *Create Documentation for the Startup template.*

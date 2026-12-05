@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package api.crm.quotelineitem.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.QuoteLineItem.v1";
+
+import "api/crm/quotelineitem/v1/quotelineitem-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMQuoteLineItems {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.quotelineitem.v1.dto.QuoteLineItemResDtoMessage);
+  rpc GetAll (api.crm.quotelineitem.v1.dto.GetQuoteLineItemsRequest) returns (api.crm.quotelineitem.v1.dto.QuoteLineItemListResDtoMessage);
+  rpc Add (api.crm.quotelineitem.v1.dto.CreateQuoteLineItemRequest) returns (api.crm.quotelineitem.v1.dto.QuoteLineItemResDtoMessage);
+  rpc Update (api.crm.quotelineitem.v1.dto.UpdateQuoteLineItemRequest) returns (api.crm.quotelineitem.v1.dto.QuoteLineItemResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

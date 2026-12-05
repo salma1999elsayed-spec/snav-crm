@@ -1,0 +1,41 @@
+<p-dialog [(visible)]="visible" [header]="editingId ? 'Edit Contract' : 'New Contract'" [modal]="true"
+  [style]="{ width: '560px' }" [breakpoints]="{ '640px': '95vw' }" [draggable]="false" appendTo="body">
+  <div class="ct-form">
+    <div class="ct-field">
+      <label class="sf-label" for="ct-account"><span class="text-danger">*</span> Account</label>
+      <crm-record-picker inputId="ct-account" entity="Accounts" [(ngModel)]="form.accountId" (picked)="rememberAccount($event)"
+        placeholder="Search accounts..." [disabled]="accountLocked"></crm-record-picker>
+      <small class="text-muted d-block mt-1" *ngIf="accountLocked && !editingId">
+        This contract is for this account. To make one for another account, use the Contracts page.
+      </small>
+    </div>
+    <div class="ct-row">
+      <div class="ct-field">
+        <label class="sf-label"><span class="text-danger">*</span> Contract Start Date</label>
+        <input type="date" pInputText class="w-100" [(ngModel)]="form.startDate">
+      </div>
+      <div class="ct-field">
+        <label class="sf-label"><span class="text-danger">*</span> Contract Term (months)</label>
+        <input type="number" min="1" max="120" pInputText class="w-100" [(ngModel)]="form.termMonths">
+        <small class="text-muted" *ngIf="formEndDate">Ends {{ formEndDate | crmDate:'mediumDate' }}</small>
+      </div>
+    </div>
+    <div class="ct-field">
+      <label class="sf-label">Contract Value</label>
+      <input type="number" min="0" step="0.01" pInputText class="w-100" [(ngModel)]="form.contractValue">
+    </div>
+    <div class="ct-field">
+      <label class="sf-label">Renewal Terms</label>
+      <input pInputText class="w-100" [(ngModel)]="form.renewalTerms" placeholder="e.g. Renews yearly unless cancelled 60 days before the end date">
+    </div>
+    <div class="ct-field">
+      <label class="sf-label">Description</label>
+      <textarea pInputText rows="3" class="w-100" [(ngModel)]="form.description"></textarea>
+    </div>
+    <div *ngIf="formError" class="ct-error" role="alert">{{ formError }}</div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" class="p-button-text" [disabled]="saving" (click)="visible = false"></button>
+    <button pButton type="button" [label]="saving ? 'Saving...' : 'Save'" [loading]="saving" [disabled]="saving" (click)="save()"></button>
+  </ng-template>
+</p-dialog>

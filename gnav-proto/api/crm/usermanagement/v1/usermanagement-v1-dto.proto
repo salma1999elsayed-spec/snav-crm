@@ -1,0 +1,79 @@
+
+syntax = "proto3";
+package api.crm.usermanagement.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\crm\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\usermanagement\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.crm.usermanagement.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/timestamp.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateUserManagementRequest{
+	google.protobuf.StringValue UserId =1;
+	google.protobuf.StringValue ManagerUserId =2;
+	google.protobuf.StringValue DepartmentId =3;
+	// The CRM role (CRMRoles) the user holds: it decides whose records they see and whose discounts they approve.
+	google.protobuf.StringValue RoleId =4;
+
+}
+
+message UpdateUserManagementRequest{
+	string Id = 1;
+	google.protobuf.StringValue UserId =2;
+	google.protobuf.StringValue ManagerUserId =3;
+	google.protobuf.StringValue DepartmentId =4;
+	// Unset keeps the current role; "" clears it.
+	google.protobuf.StringValue RoleId =5;
+	
+
+
+}
+
+message UserManagementResponse {
+	google.protobuf.StringValue Id = 1;
+	google.protobuf.StringValue UserId =2;
+	google.protobuf.StringValue ManagerUserId =3;
+	google.protobuf.StringValue DepartmentId =4;
+	google.protobuf.StringValue DepartmentName =5;
+	google.protobuf.StringValue RoleId =6;
+	
+}
+
+message DeleteUserManagementRequest{
+	string Id = 1 ;
+}
+message UserManagementResDtoMessage{
+		int32 status = 1;
+	UserManagementResponse data = 2;
+	map<string, string> errors = 3;
+	google.protobuf.StringValue title = 4;
+}
+
+
+message UserManagementPageResDto {
+	repeated UserManagementResponse items = 1;
+	api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message UserManagementPageResDtoMessage {
+	int32 status = 1;
+	google.protobuf.StringValue title = 2;
+	map<string, string> errors = 3;
+	UserManagementPageResDto data = 4;
+}
+
+message UserManagementListResDto{
+	repeated UserManagementResponse items = 1;
+}
+
+message UserManagementListResDtoMessage {
+	int32 status = 1;
+	google.protobuf.StringValue title = 2;
+	map<string, string> errors = 3;
+	UserManagementListResDto data = 4;
+}
+
+
+	

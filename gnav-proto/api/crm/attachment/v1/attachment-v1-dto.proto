@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package api.crm.attachment.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Attachment.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateAttachmentRequest {
+  string file_name = 1;
+  string file_url = 2;
+  google.protobuf.Int64Value file_size = 3;
+  google.protobuf.StringValue content_type = 4;
+  google.protobuf.StringValue description = 5;
+  google.protobuf.StringValue lead_id = 6;
+  google.protobuf.StringValue contact_id = 7;
+  google.protobuf.StringValue account_id = 8;
+  google.protobuf.StringValue opportunity_id = 9;
+  google.protobuf.StringValue activity_id = 10;
+  google.protobuf.StringValue campaign_id = 11;
+  google.protobuf.StringValue case_id = 12;
+  // The file itself (at most 3 MB), kept on the server; file_url may then be empty.
+  bytes content = 13;
+}
+
+message GetAttachmentsRequest {
+  google.protobuf.StringValue lead_id = 1;
+  google.protobuf.StringValue contact_id = 2;
+  google.protobuf.StringValue account_id = 3;
+  google.protobuf.StringValue opportunity_id = 4;
+  google.protobuf.StringValue activity_id = 5;
+  google.protobuf.StringValue campaign_id = 6;
+  google.protobuf.StringValue case_id = 7;
+}
+
+message AttachmentResponse {
+  string id = 1;
+  string file_name = 2;
+  string file_url = 3;
+  google.protobuf.Int64Value file_size = 4;
+  google.protobuf.StringValue content_type = 5;
+  google.protobuf.StringValue description = 6;
+  google.protobuf.StringValue lead_id = 7;
+  google.protobuf.StringValue contact_id = 8;
+  google.protobuf.StringValue account_id = 9;
+  google.protobuf.StringValue opportunity_id = 10;
+  google.protobuf.StringValue activity_id = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.StringValue campaign_id = 13;
+  google.protobuf.StringValue case_id = 14;
+  // True when the server holds the file: download it with GetContent.
+  bool has_content = 15;
+  // The user id of who attached it.
+  string created_by = 16;
+}
+
+message AttachmentResDtoMessage {
+  int32 status = 1;
+  AttachmentResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message AttachmentListResDto {
+  repeated AttachmentResponse items = 1;
+}
+
+message AttachmentListResDtoMessage {
+  int32 status = 1;
+  AttachmentListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message AttachmentPageResDto {
+  repeated AttachmentResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message AttachmentPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  AttachmentPageResDto data = 4;
+}
+
+// A file kept on the server, to download.
+message AttachmentContentResponse {
+  string file_name = 1;
+  google.protobuf.StringValue content_type = 2;
+  bytes content = 3;
+}
+
+message AttachmentContentResDtoMessage {
+  int32 status = 1;
+  AttachmentContentResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}

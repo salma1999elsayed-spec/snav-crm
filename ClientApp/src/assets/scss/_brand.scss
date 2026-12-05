@@ -1,0 +1,147 @@
+// ── MyCRM brand: "Royal Emerald & Gold" ─────────────────────────────────────────────────────────────────────────
+// The one place the app's colours are defined. Everything else (PrimeNG's theme, the layout, page and component
+// styles, charts) reads these custom properties: var(--brand-primary), never a hex of its own. Charts read them at
+// run time (shared/brand-colors.ts), since a canvas or SVG attribute cannot resolve var().
+//
+// Roles:
+// - primary (emerald): core actions, active links, primary buttons, focus.
+// - secondary (indigo): tech / AI accents (AI Assist, Summarize, Suggest Reply, Executive Brief, omnichannel).
+// - gold: luxury accents (VIP / high-value badges, AI and executive card top borders and icons, the sidebar's
+//   active indicator). Gold text uses the darker variants for contrast.
+// - status: success / warning / danger, kept clear and accessible (AA on white).
+:root {
+  // Primary: emerald
+  --brand-primary: #0F766E;
+  --brand-primary-hover: #115E59;
+  --brand-primary-active: #134E4A;
+  --brand-primary-tint: #F0FDFA;
+  --brand-primary-tint-strong: #CCFBF1;
+  --brand-primary-contrast: #FFFFFF;
+  // The primary as an r, g, b triplet: rgba(var(--brand-primary-rgb), 0.15) for its translucent shades.
+  --brand-primary-rgb: 15, 118, 110;
+  --brand-focus-ring: 0 0 0 0.2rem rgba(15, 118, 110, 0.25);
+
+  // Secondary: indigo (tech / AI)
+  --brand-secondary: #3730A3;
+  --brand-secondary-hover: #312E81;
+  --brand-secondary-tint: #EEF2FF;
+  --brand-secondary-contrast: #FFFFFF;
+
+  // Gold (luxury accents)
+  --brand-gold: #C59B27;
+  --brand-gold-dark: #A16207;
+  --brand-gold-deep: #B45309;
+  --brand-gold-tint: #FEFCE8;
+
+  // Sidebar: midnight slate-indigo
+  --brand-sidebar-bg: #0B172A;
+  --brand-sidebar-text: #F1F5F9;
+  --brand-sidebar-muted: #94A3B8;
+  --brand-sidebar-hover: #1E293B;
+  --brand-sidebar-active-bg: rgba(15, 118, 110, 0.22);
+  --brand-sidebar-active-text: #FFFFFF;
+  --brand-sidebar-active-indicator: var(--brand-gold);
+  --brand-sidebar-divider: rgba(241, 245, 249, 0.1);
+
+  // Surfaces
+  // A soft slate ground, clearly apart from the white cards, tables and toolbars on it.
+  --brand-ground: #EEF1F5;
+  --brand-surface: #FFFFFF;
+  --brand-surface-subtle: #F1F5F9;
+  --brand-surface-hover: #F8FAFC;
+  --brand-border: #E2E8F0;
+  --brand-border-strong: #CBD5E1;
+  --brand-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+
+  // Text
+  --brand-text: #0F172A;
+  --brand-text-secondary: #475569;
+  --brand-text-muted: #64748B;
+  --brand-text-disabled: #94A3B8;
+  // Navigation tab labels (module sub-tabs).
+  --brand-tab-text: #334155;
+  --brand-link: var(--brand-primary);
+
+  // Status
+  --brand-success: #15803D;
+  --brand-success-tint: #F0FDF4;
+  --brand-warning: #B45309;
+  --brand-warning-tint: #FFFBEB;
+  --brand-danger: #B91C1C;
+  --brand-danger-hover: #991B1B;
+  --brand-danger-tint: #FEF2F2;
+  --brand-info: var(--brand-secondary);
+  --brand-info-tint: var(--brand-secondary-tint);
+
+  // Charts (Command Center, dashboards): a categorical order that starts on the brand colours.
+  --brand-chart-1: #0F766E;
+  --brand-chart-2: #3730A3;
+  --brand-chart-3: #C59B27;
+  --brand-chart-4: #0EA5E9;
+  --brand-chart-5: #B45309;
+  --brand-chart-6: #7C3AED;
+  --brand-chart-7: #15803D;
+  --brand-chart-8: #B91C1C;
+}
+
+// PrimeNG's own theme variables, pointed at the brand (the theme's components read these).
+:root {
+  --primary-color: var(--brand-primary);
+  --primary-color-text: var(--brand-primary-contrast);
+  --text-color: var(--brand-text);
+  --text-color-secondary: var(--brand-text-secondary);
+  --surface-ground: var(--brand-ground);
+  --surface-section: var(--brand-surface);
+  --surface-card: var(--brand-surface);
+  --surface-overlay: var(--brand-surface);
+  --surface-border: var(--brand-border);
+  --surface-hover: var(--brand-surface-hover);
+  --surface-a: var(--brand-surface);
+  --surface-b: var(--brand-border);
+  --surface-c: var(--brand-surface-hover);
+  --surface-d: var(--brand-border);
+  --focus-ring: var(--brand-focus-ring);
+  --highlight-bg: var(--brand-primary-tint-strong);
+  --highlight-text-color: var(--brand-primary-active);
+}
+
+// Bootstrap's own variables (its reboot styles body, links and borders from these), pointed at the brand.
+:root {
+  --bs-body-bg: var(--brand-ground);
+  --bs-body-color: var(--brand-text);
+  --bs-secondary-color: var(--brand-text-secondary);
+  --bs-border-color: var(--brand-border);
+  --bs-link-color: var(--brand-link);
+  --bs-link-color-rgb: var(--brand-primary-rgb);
+  --bs-link-hover-color: var(--brand-primary-hover);
+  --bs-primary: var(--brand-primary);
+  --bs-primary-rgb: var(--brand-primary-rgb);
+  --bs-success: var(--brand-success);
+  --bs-warning: var(--brand-warning);
+  --bs-danger: var(--brand-danger);
+  --bs-heading-color: var(--brand-text);
+}
+
+// ── Typography: crisp, never washed out ──
+:root {
+  --brand-weight-body: 500;      // base text
+  --brand-weight-strong: 600;    // table cells, tabs, form labels, buttons
+  --brand-weight-heading: 700;   // page and card headings, the open tab
+  --brand-text-body: #1E293B;    // base text colour (headings use --brand-text)
+}
+
+// ── Module sub-tabs: one curated tint per module, all from the brand family ──
+// Each tone: a pastel fill, its border, and the icon/label accent. The open tab deepens its own fill and border and
+// gets the gold line (leads.component.css). Keyed by data-tone on the tab (stageMeta in leads.component.ts).
+:root {
+  --tab-emerald-bg: #ECFDF5;  --tab-emerald-border: #A7F3D0;  --tab-emerald-text: #0F766E;   // Leads
+  --tab-sapphire-bg: #EFF6FF; --tab-sapphire-border: #BFDBFE; --tab-sapphire-text: #1D4ED8;  // Contacts
+  --tab-indigo-bg: #EEF2FF;   --tab-indigo-border: #C7D2FE;   --tab-indigo-text: #3730A3;    // Accounts
+  --tab-gold-bg: #FEFCE8;     --tab-gold-border: #FDE68A;     --tab-gold-text: #A16207;      // Opportunities
+  --tab-amber-bg: #FFFBEB;    --tab-amber-border: #FCD34D;    --tab-amber-text: #B45309;     // Sales Management
+  --tab-teal-bg: #F0FDFA;     --tab-teal-border: #99F6E4;     --tab-teal-text: #0D9488;      // Products
+  --tab-slate-bg: #F1F5F9;    --tab-slate-border: #CBD5E1;    --tab-slate-text: #334155;     // Price Books, Contracts, Queues
+  --tab-violet-bg: #F5F3FF;   --tab-violet-border: #DDD6FE;   --tab-violet-text: #5B21B6;    // Calendar
+  --tab-cobalt-bg: #EEF2FF;   --tab-cobalt-border: #A5B4FC;   --tab-cobalt-text: #312E81;    // Analytics
+  --tab-sand-bg: #FEF9C3;     --tab-sand-border: #FDE047;     --tab-sand-text: #854D0E;      // Campaigns
+}

@@ -1,0 +1,328 @@
+<p-toast></p-toast>
+
+<div class="crm-page" *ngIf="snapshot as s">
+
+  <!-- ══ Header ══════════════════════════════════════════════════════════ -->
+  <header class="crm-page-header">
+    <div class="crm-page-id">
+      <span class="crm-icon crm-icon-lg" style="--c:var(--brand-primary)"><i class="pi pi-chart-bar"></i></span>
+      <div>
+        <div class="crm-page-eyebrow">Reports</div>
+        <h1 class="crm-page-title">Sales Analytics</h1>
+        <div class="crm-page-meta">{{ s.range.label }} · As of {{ asOf | crmDate:'MMM d, y, h:mm a' }} · Forecast, pipeline, products and revenue</div>
+      </div>
+    </div>
+    <div class="crm-page-actions">
+      <div class="crm-segmented" role="group" aria-label="Period">
+        <button type="button" *ngFor="let o of rangeOptions" [class.on]="o.value === rangeKey" (click)="setRange(o.value)">{{ o.label }}</button>
+      </div>
+      <button type="button" class="crm-btn" (click)="refresh()"><i class="pi pi-refresh"></i> Refresh</button>
+      <button type="button" class="crm-btn" [disabled]="s.isEmpty" (click)="emailPdf()" title="Send the PDF as an email attachment"><i class="pi pi-envelope"></i> Email PDF</button>
+      <button type="button" class="crm-btn" [disabled]="s.isEmpty" (click)="exportReport()"><i class="pi pi-file"></i> CSV</button>
+      <button type="button" class="crm-btn crm-btn-brand" [disabled]="s.isEmpty" (click)="exportPdf()">
+        <i class="pi pi-file-pdf"></i> Export PDF
+      </button>
+    </div>
+  </header>
+
+  <div class="crm-notice crm-notice-info" *ngIf="s.isEmpty">
+    <i class="pi pi-info-circle"></i>
+    <span>No opportunities or product sales fall within <strong>{{ s.range.label }}</strong>. Try a wider period.</span>
+  </div>
+
+  <!-- ══ KPI metrics ═════════════════════════════════════════════════════ -->
+  <div class="kpi-row">
+    <div class="crm-card crm-metric" *ngFor="let k of s.kpis" [style.--c]="k.color">
+      <div class="crm-metric-head">
+        <span class="crm-icon" [style.--c]="k.color"><i [class]="k.icon"></i></span>
+        <span class="crm-metric-label">{{ k.label }}</span>
+      </div>
+      <div class="crm-metric-value">{{ k.display }}</div>
+      <div class="crm-metric-sub">
+        <span class="crm-trend" *ngIf="k.trendPct !== null" [class.up]="(k.trendPct || 0) >= 0" [class.down]="(k.trendPct || 0) < 0">
+          <i class="pi" [ngClass]="(k.trendPct || 0) >= 0 ? 'pi-arrow-up' : 'pi-arrow-down'"></i>
+          {{ (k.trendPct || 0) >= 0 ? '+' : '' }}{{ k.trendPct | number:'1.0-1' }}%
+        </span>
+        <span *ngIf="k.trendPct !== null">vs previous period</span>
+        <span class="crm-trend flat" *ngIf="k.trendPct === null" [pTooltip]="k.trendNote || ''" tooltipPosition="top">
+          <i class="pi pi-minus"></i> No comparison
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ Forecast + velocity ═════════════════════════════════════════════ -->
+  <div class="crm-grid">
+    <section class="crm-card span-8">
+      <div class="crm-card-header">
+        <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-chart-line"></i></span>
+        <div class="crm-card-heading">
+          <div class="crm-card-title">Forecast Categories</div>
+          <div class="crm-card-subtitle">Amount by forecast category · {{ forecastTotal | currency:'USD':'symbol':'1.0-0' }} in total</div>
+        </div>
+        <a class="crm-card-link" routerLink="/crm/opportunities">View Report</a>
+      </div>
+      <div class="crm-card-body">
+        <div class="forecast-bar" *ngIf="forecastTotal; else noForecast">
+          <div *ngFor="let fc of s.forecastCategories" class="forecast-seg" [style.width.%]="forecastShare(fc.amount)"
+            [style.background]="forecastColor(fc.category)" [pTooltip]="fc.category + ': ' + (fc.amount | currency:'USD':'symbol':'1.0-0')"
+            tooltipPosition="top"></div>
+        </div>
+        <ng-template #noForecast><div class="forecast-bar forecast-bar-empty"></div></ng-template>
+        <div class="forecast-legend">
+          <div *ngFor="let fc of s.forecastCategories" class="forecast-item" [style.--c]="forecastColor(fc.category)">
+            <div class="forecast-name"><span class="dot"></span>{{ fc.category }}</div>
+            <div class="forecast-amount">{{ fc.amount | currency:'USD':'symbol':'1.0-0' }}</div>
+            <div class="forecast-count">{{ fc.count }} opportunit{{ fc.count === 1 ? 'y' : 'ies' }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="crm-card span-4">
+      <div class="crm-card-header">
+        <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-bolt"></i></span>
+        <div class="crm-card-heading">
+          <div class="crm-card-title">Pipeline Velocity</div>
+          <div class="crm-card-subtitle">Open amount × win rate ÷ sales cycle</div>
+        </div>
+      </div>
+      <div class="crm-card-body">
+        <div class="velocity-value">
+          <ng-container *ngIf="s.velocity.velocity !== null; else noVelocity">
+            {{ s.velocity.velocity | currency:'USD':'symbol':'1.0-0' }}<span>/ day</span>
+          </ng-container>
+          <ng-template #noVelocity><span class="velocity-none">Needs closed won history</span></ng-template>
+        </div>
+        <div class="velocity-rows">
+          <div><span>Open amount</span><b>{{ s.velocity.totalActiveAmount | currency:'USD':'symbol':'1.0-0' }}</b></div>
+          <div><span>Win rate</span><b>{{ s.velocity.winRate !== null ? ((s.velocity.winRate * 100 | number:'1.0-0') + '%') : '—' }}</b></div>
+          <div><span>Avg. sales cycle</span><b>{{ s.velocity.averageSalesCycleDays !== null ? ((s.velocity.averageSalesCycleDays | number:'1.0-0') + ' days') : '—' }}</b></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ══ Pipeline funnel + product family ════════════════════════════════ -->
+  <div class="crm-grid">
+    <section class="crm-card span-6">
+      <div class="crm-card-header">
+        <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-filter"></i></span>
+        <div class="crm-card-heading">
+          <div class="crm-card-title">Opportunity Pipeline</div>
+          <div class="crm-card-subtitle">Record count and amount by stage, lost excluded</div>
+        </div>
+        <a class="crm-card-link" routerLink="/crm/opportunities">View Report</a>
+      </div>
+      <div class="crm-card-body">
+        <div class="funnel" *ngIf="s.funnel.length; else noFunnel">
+          <div class="funnel-row" *ngFor="let f of s.funnel; trackBy: trackByStage" (click)="openStage(f)"
+            [pTooltip]="'Open opportunities in ' + f.stage" tooltipPosition="top">
+            <div class="funnel-label">{{ f.stage }}</div>
+            <div class="funnel-track">
+              <div class="funnel-bar" [style.width.%]="Math.max(f.width * 100, 4)" [style.background]="f.color">
+                <span>{{ f.count }}</span>
+              </div>
+            </div>
+            <div class="funnel-amount">{{ f.value | currency:'USD':'symbol':'1.0-0' }}</div>
+          </div>
+        </div>
+        <ng-template #noFunnel>
+          <div class="crm-empty">
+            <div class="crm-empty-art"><i class="pi pi-filter"></i></div>
+            <strong>No open opportunities</strong><span>Nothing in the pipeline for {{ s.range.label }}.</span>
+          </div>
+        </ng-template>
+      </div>
+    </section>
+
+    <section class="crm-card span-6">
+      <div class="crm-card-header">
+        <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-chart-pie"></i></span>
+        <div class="crm-card-heading">
+          <div class="crm-card-title">Revenue by Product Family</div>
+          <div class="crm-card-subtitle">Sum of line item total price</div>
+        </div>
+        <a class="crm-card-link" routerLink="/crm/leads/products">View Products</a>
+      </div>
+      <div class="crm-card-body">
+        <div class="donut-wrap" *ngIf="s.familyRevenue.length; else noFamily">
+          <svg viewBox="0 0 200 200" class="donut" role="img" aria-label="Revenue by product family">
+            <path *ngFor="let a of donutArcs" [attr.d]="a.d" [attr.fill]="a.color" class="arc" (click)="openFamily(a.family)">
+              <title>{{ a.family }}: {{ a.revenue | currency }}</title>
+            </path>
+          </svg>
+          <ul class="legend">
+            <li *ngFor="let a of donutArcs" (click)="openFamily(a.family)">
+              <span class="dot" [style.background]="a.color"></span>
+              <span class="legend-label">{{ a.family }}</span>
+              <span class="legend-value">{{ a.revenue | currency:'USD':'symbol':'1.0-0' }}</span>
+              <span class="legend-share">{{ a.share * 100 | number:'1.0-0' }}%</span>
+            </li>
+          </ul>
+        </div>
+        <ng-template #noFamily>
+          <div class="crm-empty">
+            <div class="crm-empty-art"><i class="pi pi-chart-pie"></i></div>
+            <strong>No product revenue</strong><span>Revenue appears once opportunities have products from a price book.</span>
+          </div>
+        </ng-template>
+      </div>
+      <div class="crm-card-footer" *ngIf="s.discount.comparedLines">
+        Average price vs list:
+        <b [class.neg]="(s.discount.averageDeviationPct || 0) < 0" [class.pos]="(s.discount.averageDeviationPct || 0) > 0">
+          {{ (s.discount.averageDeviationPct || 0) > 0 ? '+' : '' }}{{ s.discount.averageDeviationPct | number:'1.0-1' }}%
+        </b>
+        · {{ s.discount.discountedLines }} discounted · {{ s.discount.premiumLines }} above list · {{ s.discount.comparedLines }} lines compared
+      </div>
+    </section>
+  </div>
+
+  <!-- ══ Products + price books ══════════════════════════════════════════ -->
+  <div class="crm-grid">
+    <section class="crm-card span-6">
+      <div class="crm-card-header">
+        <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-box"></i></span>
+        <div class="crm-card-heading">
+          <div class="crm-card-title">Top Selling Products</div>
+          <div class="crm-card-subtitle">By quantity sold</div>
+        </div>
+        <a class="crm-card-link" routerLink="/crm/leads/products">View All</a>
+      </div>
+      <div class="crm-card-body-flush table-scroll">
+        <table class="crm-table" *ngIf="s.topProducts.length; else noProducts">
+          <thead><tr><th>Product Name</th><th>Product Family</th><th>Quantity</th><th class="num">Revenue</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let p of s.topProducts; trackBy: trackByProduct">
+              <td><a (click)="openProduct(p)">{{ p.productName }}</a></td>
+              <td><span class="crm-pill" style="--c:var(--brand-primary)" (click)="openFamily(p.family, $event)">{{ p.family }}</span></td>
+              <td>
+                <div class="crm-bar-cell">
+                  <div class="crm-bar-track"><div class="crm-bar" style="--c:var(--brand-primary)" [style.width.%]="barWidth(p.quantitySold, productQuantities)"></div></div>
+                  <b>{{ p.quantitySold }}</b>
+                </div>
+              </td>
+              <td class="num"><b>{{ p.revenue | currency:'USD':'symbol':'1.0-0' }}</b></td>
+            </tr>
+          </tbody>
+        </table>
+        <ng-template #noProducts>
+          <div class="crm-empty">
+            <div class="crm-empty-art"><i class="pi pi-box"></i></div>
+            <strong>No products sold</strong><span>Add products to an opportunity to rank them here.</span>
+          </div>
+        </ng-template>
+      </div>
+    </section>
+
+    <section class="crm-card span-6">
+      <div class="crm-card-header">
+        <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-book"></i></span>
+        <div class="crm-card-heading">
+          <div class="crm-card-title">Price Book Performance</div>
+          <div class="crm-card-subtitle">Opportunity amount by price book</div>
+        </div>
+        <a class="crm-card-link" routerLink="/crm/leads/price-books">View All</a>
+      </div>
+      <div class="crm-card-body-flush table-scroll">
+        <table class="crm-table" *ngIf="s.priceBookPerformance.length; else noBooks">
+          <thead><tr><th>Price Book Name</th><th>Opportunities</th><th>Share</th><th class="num">Amount</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let b of s.priceBookPerformance; trackBy: trackByBook">
+              <td>
+                <a (click)="openPriceBook(b)">{{ b.priceBookName }}</a>
+                <span class="crm-pill ms-1" style="--c:var(--brand-primary)" *ngIf="b.isStandard">Standard</span>
+              </td>
+              <td>{{ b.opportunityCount }}</td>
+              <td>
+                <div class="crm-bar-cell">
+                  <div class="crm-bar-track"><div class="crm-bar" style="--c:var(--brand-primary)" [style.width.%]="barWidth(b.revenue, priceBookRevenues)"></div></div>
+                </div>
+              </td>
+              <td class="num"><b>{{ b.revenue | currency:'USD':'symbol':'1.0-0' }}</b></td>
+            </tr>
+          </tbody>
+        </table>
+        <ng-template #noBooks>
+          <div class="crm-empty">
+            <div class="crm-empty-art"><i class="pi pi-book"></i></div>
+            <strong>No price book on any deal</strong><span>Opportunities show here once they are given a price book.</span>
+          </div>
+        </ng-template>
+      </div>
+    </section>
+  </div>
+
+  <!-- ══ Lead sources + top accounts ═════════════════════════════════════ -->
+  <div class="crm-grid">
+    <section class="crm-card span-6">
+      <div class="crm-card-header">
+        <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-bullseye"></i></span>
+        <div class="crm-card-heading">
+          <div class="crm-card-title">Lead Source Performance</div>
+          <div class="crm-card-subtitle">Leads, conversion rate and pipeline by source</div>
+        </div>
+        <a class="crm-card-link" routerLink="/crm/leads">View Report</a>
+      </div>
+      <div class="crm-card-body-flush table-scroll">
+        <table class="crm-table" *ngIf="s.leadSources.length; else noSources">
+          <thead><tr><th>Lead Source</th><th>Leads</th><th>Conversion Rate</th><th class="num">Pipeline</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let l of s.leadSources">
+              <td><b>{{ l.source }}</b></td>
+              <td>{{ l.leadCount }}</td>
+              <td>
+                <div class="crm-bar-cell" *ngIf="l.leadCount; else noLeads">
+                  <div class="crm-bar-track"><div class="crm-bar" style="--c:var(--brand-primary)" [style.width.%]="Math.max(l.conversionRate, 2)"></div></div>
+                  <b>{{ l.conversionRate | number:'1.0-1' }}%</b>
+                </div>
+                <ng-template #noLeads><span class="muted">—</span></ng-template>
+              </td>
+              <td class="num"><b>{{ l.pipelineValue | currency:'USD':'symbol':'1.0-0' }}</b></td>
+            </tr>
+          </tbody>
+        </table>
+        <ng-template #noSources>
+          <div class="crm-empty">
+            <div class="crm-empty-art"><i class="pi pi-bullseye"></i></div>
+            <strong>No lead sources recorded</strong><span>Leads appear here grouped by their Lead Source.</span>
+          </div>
+        </ng-template>
+      </div>
+    </section>
+
+    <section class="crm-card span-6">
+      <div class="crm-card-header">
+        <span class="crm-icon crm-icon-sm" style="--c:var(--brand-secondary)"><i class="pi pi-building"></i></span>
+        <div class="crm-card-heading">
+          <div class="crm-card-title">Top Accounts by Closed Won</div>
+          <div class="crm-card-subtitle">Top 5 by won revenue</div>
+        </div>
+        <a class="crm-card-link" routerLink="/crm/accounts">View All</a>
+      </div>
+      <div class="crm-card-body-flush table-scroll">
+        <table class="crm-table" *ngIf="s.topAccounts.length; else noAccounts">
+          <thead><tr><th>Account Name</th><th>Won Deals</th><th>Share</th><th class="num">Closed Won</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let a of s.topAccounts">
+              <td><a (click)="openAccount(a)">{{ a.accountName }}</a></td>
+              <td>{{ a.dealCount }}</td>
+              <td>
+                <div class="crm-bar-cell">
+                  <div class="crm-bar-track"><div class="crm-bar" style="--c:var(--brand-primary)" [style.width.%]="barWidth(a.wonRevenue, accountRevenues)"></div></div>
+                </div>
+              </td>
+              <td class="num"><b>{{ a.wonRevenue | currency:'USD':'symbol':'1.0-0' }}</b></td>
+            </tr>
+          </tbody>
+        </table>
+        <ng-template #noAccounts>
+          <div class="crm-empty">
+            <div class="crm-empty-art"><i class="pi pi-building"></i></div>
+            <strong>No closed won deals</strong><span>Accounts rank here once opportunities reach Closed Won.</span>
+          </div>
+        </ng-template>
+      </div>
+    </section>
+  </div>
+</div>

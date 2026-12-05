@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package api.crm.accountlifecyclestatus.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.AccountLifecycleStatus.v1";
+
+import "api/crm/accountlifecyclestatus/v1/accountlifecyclestatus-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMAccountLifecycleStatuses {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.accountlifecyclestatus.v1.dto.AccountLifecycleStatusResDtoMessage);
+  rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+  rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.accountlifecyclestatus.v1.dto.AccountLifecycleStatusListResDtoMessage);
+  rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.accountlifecyclestatus.v1.dto.AccountLifecycleStatusListResDtoMessage);
+  rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+  rpc Add (api.crm.accountlifecyclestatus.v1.dto.CreateAccountLifecycleStatusRequest) returns (api.crm.accountlifecyclestatus.v1.dto.AccountLifecycleStatusResDtoMessage);
+  rpc Update (api.crm.accountlifecyclestatus.v1.dto.UpdateAccountLifecycleStatusRequest) returns (api.crm.accountlifecyclestatus.v1.dto.AccountLifecycleStatusResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

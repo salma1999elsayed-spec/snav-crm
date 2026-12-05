@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package api.crm.accountclassification.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.AccountClassification.v1";
+
+import "api/crm/accountclassification/v1/accountclassification-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMAccountClassifications {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.accountclassification.v1.dto.AccountClassificationResDtoMessage);
+  rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+  rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.accountclassification.v1.dto.AccountClassificationListResDtoMessage);
+  rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.accountclassification.v1.dto.AccountClassificationListResDtoMessage);
+  rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+  rpc Add (api.crm.accountclassification.v1.dto.CreateAccountClassificationRequest) returns (api.crm.accountclassification.v1.dto.AccountClassificationResDtoMessage);
+  rpc Update (api.crm.accountclassification.v1.dto.UpdateAccountClassificationRequest) returns (api.crm.accountclassification.v1.dto.AccountClassificationResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

@@ -1,0 +1,227 @@
+<div class="ya">
+  <!-- Subnav -->
+  <nav class="ya-subnav">
+    <span class="ya-subnav__title">Your Account</span>
+    <div class="ya-subnav__links">
+      <span class="ya-subnav__item active">Your Account</span>
+    </div>
+  </nav>
+  <!-- Empty State -->
+  <div class="ya-empty">
+    <div class="ya-empty__illustration">
+      <div class="ya-empty__compass">
+        <div class="ya-empty__compass-outer">
+          <div class="ya-empty__compass-inner">
+            <i class="pi pi-compass"></i>
+          </div>
+        </div>
+        <div class="ya-empty__mountains">
+          <div class="ya-empty__mountain ya-empty__mountain--1"></div>
+          <div class="ya-empty__mountain ya-empty__mountain--2"></div>
+          <div class="ya-empty__mountain ya-empty__mountain--3"></div>
+        </div>
+      </div>
+    </div>
+    <h2 class="ya-empty__title">You haven't subscribed yet</h2>
+    <p class="ya-empty__desc">
+      When you subscribe, you can manage your plan, licenses
+      and billing information right here.
+    </p>
+    <button class="ya-btn ya-btn--primary" (click)="openDialog()">
+      <i class="pi pi-list"></i> View Plans
+    </button>
+  </div>
+  <!-- Multi-Step Dialog -->
+  <p-dialog [(visible)]="showDialog" [modal]="true"
+            [style]="{width: '760px'}" [closable]="true"
+            [showHeader]="false" styleClass="ya-dialog">
+    <div class="ya-dialog-wrap">
+      <!-- Close Button -->
+      <button class="ya-dialog-close" (click)="showDialog = false">
+        <i class="pi pi-times"></i>
+      </button>
+      <!-- ── Step 1: Plan Selection ── -->
+      <div *ngIf="currentStep === 1">
+        <h2 class="ya-dialog__title">Choose Your Plan</h2>
+        <p class="ya-dialog__subtitle">Select the plan that fits your business needs</p>
+        <div class="ya-plans">
+          <div class="ya-plan-card"
+               *ngFor="let plan of plans"
+               [class.ya-plan-card--selected]="selectedPlan?.key === plan.key"
+               [class.ya-plan-card--highlight]="plan.highlight"
+               (click)="selectPlan(plan)">
+            <div class="ya-plan-card__badge">{{ plan.badge }}</div>
+            <div class="ya-plan-card__check" *ngIf="selectedPlan?.key === plan.key">
+              <i class="pi pi-check"></i>
+            </div>
+            <h3>{{ plan.name }}</h3>
+            <div class="ya-plan-card__price">
+              <span class="ya-plan-card__currency">$</span>
+              <span class="ya-plan-card__amount">{{ plan.monthlyPrice }}</span>
+              <span class="ya-plan-card__period">US$/mo</span>
+            </div>
+            <div class="ya-plan-card__annual" *ngIf="plan.highlight">
+              Billed annually at ${{ plan.annualPrice }} US$/user
+            </div>
+            <div class="ya-plan-card__promo" *ngIf="plan.promo">
+              <i class="pi pi-tag"></i> {{ plan.promo }}
+            </div>
+            <p class="ya-plan-card__desc">{{ plan.desc }}</p>
+            <div class="ya-plan-card__features-label" *ngIf="plan.highlight">
+              With {{ plan.name }}, you get...
+            </div>
+            <div class="ya-plan-card__features-label" *ngIf="!plan.highlight">
+              Includes everything in Starter, plus...
+            </div>
+            <ul class="ya-plan-card__features">
+              <li *ngFor="let f of plan.features">
+                <i class="pi pi-check"></i> {{ f }}
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <!-- ── Step 2: Users ── -->
+      <div *ngIf="currentStep === 2">
+        <h2 class="ya-dialog__title">How many users?</h2>
+        <div class="ya-users-layout">
+          <div class="ya-users-plan">
+            <h3>{{ selectedPlan?.name }}</h3>
+            <div class="ya-plan-card__price">
+              <span class="ya-plan-card__currency">$</span>
+              <span class="ya-plan-card__amount">{{ currentPrice }}</span>
+              <span class="ya-plan-card__period">US$/mo</span>
+            </div>
+            <p style="font-size:12px; color:var(--brand-text-secondary); margin:4px 0 16px">
+              Billed annually at ${{ selectedPlan?.annualPrice }} US$/user
+            </p>
+            <div class="ya-term-toggle">
+              <button class="ya-term-btn" [class.active]="billingTerm === 'annual'"
+                      (click)="billingTerm = 'annual'">Annual Term</button>
+              <button class="ya-term-btn" [class.active]="billingTerm === 'monthly'"
+                      (click)="billingTerm = 'monthly'">Monthly Term</button>
+            </div>
+            <p class="ya-users-note">
+              This subscription requires an annual contract. We can't accommodate
+              cancellations until renewal time.
+            </p>
+            <div class="ya-promo-badge" *ngIf="selectedPlan?.promo">
+              <i class="pi pi-tag"></i> {{ selectedPlan?.promo }}
+            </div>
+          </div>
+          <div class="ya-users-input">
+            <div class="ya-users-icon">
+              <i class="pi pi-users"></i>
+            </div>
+            <div class="ya-users-field">
+              <label>* Users</label>
+              <div class="ya-number-input">
+                <button (click)="userCount = Math.max(1, (userCount||1) - 1)">
+                  <i class="pi pi-minus"></i>
+                </button>
+                <input type="number" [(ngModel)]="userCount"
+                       placeholder="Enter number of users..." min="1" />
+                <button (click)="userCount = (userCount||0) + 1">
+                  <i class="pi pi-plus"></i>
+                </button>
+              </div>
+            </div>
+            <div class="ya-subtotal" *ngIf="userCount && userCount > 0">
+              <div class="ya-subtotal__row">
+                <span>{{ billingTerm === 'annual' ? 'Annual' : 'Monthly' }} Subtotal</span>
+                <strong>
+                  ${{ billingTerm === 'annual' ? annualSubtotal : monthlySubtotal }} USD
+                </strong>
+              </div>
+            </div>
+            <p class="ya-users-contact">
+              Questions? Call <strong>+20 2 1234 5678</strong> in Egypt,
+              or <a href="#">find your region here.</a>
+            </p>
+          </div>
+        </div>
+      </div>
+      <!-- ── Step 3: Summary ── -->
+      <div *ngIf="currentStep === 3">
+        <h2 class="ya-dialog__title">Your Plan Summary</h2>
+        <div class="ya-checkout">
+          <div class="ya-checkout__summary">
+            <h3>Plan Summary</h3>
+            <div class="ya-checkout__summary-row">
+              <span>Plan</span>
+              <strong>{{ selectedPlan?.name }}</strong>
+            </div>
+            <div class="ya-checkout__summary-row">
+              <span>Users</span>
+              <strong>{{ userCount }}</strong>
+            </div>
+            <div class="ya-checkout__summary-row">
+              <span>Billing</span>
+              <strong>{{ billingTerm === 'annual' ? 'Annual' : 'Monthly' }}</strong>
+            </div>
+            <div class="ya-checkout__summary-row">
+              <span>Price/User/Mo</span>
+              <strong>${{ currentPrice }} USD</strong>
+            </div>
+            <div class="ya-checkout__summary-divider"></div>
+            <div class="ya-checkout__summary-row ya-checkout__summary-row--total">
+              <span>{{ billingTerm === 'annual' ? 'Annual' : 'Monthly' }} Total</span>
+              <strong>${{ billingTerm === 'annual' ? annualSubtotal : monthlySubtotal }} USD</strong>
+            </div>
+            <div class="ya-promo-badge" *ngIf="selectedPlan?.promo">
+              <i class="pi pi-tag"></i> {{ selectedPlan?.promo }}
+            </div>
+          </div>
+          <div class="ya-notice" role="status" data-test="payment-notice">
+            <i class="pi pi-info-circle"></i>
+            <span>Online payment is not available yet. Nothing has been charged.</span>
+          </div>
+        </div>
+      </div>
+      <!-- ── Footer ── -->
+      <div class="ya-dialog__footer">
+        <!-- Progress -->
+        <div class="ya-progress">
+          <div class="ya-progress__track">
+            <div class="ya-progress__fill" [style.width.%]="progressWidth"></div>
+            <div class="ya-progress__dot" [class.active]="currentStep >= 1"
+                 style="left: 0%"></div>
+            <div class="ya-progress__dot" [class.active]="currentStep >= 2"
+                 style="left: 50%"></div>
+            <div class="ya-progress__dot" [class.active]="currentStep >= 3"
+                 style="left: 100%"></div>
+          </div>
+          <div class="ya-progress__labels">
+            <span [class.active]="currentStep === 1">Plan</span>
+            <span [class.active]="currentStep === 2">Users</span>
+            <span [class.active]="currentStep === 3">Summary</span>
+          </div>
+        </div>
+        <!-- Actions -->
+        <div class="ya-dialog__actions">
+          <button class="ya-btn ya-btn--outline" *ngIf="currentStep > 1"
+                  (click)="goBack()">
+            <i class="pi pi-arrow-left"></i> Back
+          </button>
+          <button class="ya-btn ya-btn--primary"
+                  *ngIf="currentStep === 1"
+                  [disabled]="!selectedPlan"
+                  (click)="goToStep2()">
+            Let's Go <i class="pi pi-arrow-right"></i>
+          </button>
+          <button class="ya-btn ya-btn--primary"
+                  *ngIf="currentStep === 2"
+                  [disabled]="!userCount || userCount < 1"
+                  (click)="goToSummary()">
+            See Summary <i class="pi pi-arrow-right"></i>
+          </button>
+          <button class="ya-btn ya-btn--primary"
+                  *ngIf="currentStep === 3"
+                  (click)="showDialog = false">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </p-dialog>
+</div>

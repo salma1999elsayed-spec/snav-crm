@@ -1,0 +1,472 @@
+<div class="cal-page">
+  <div class="page-header">
+    <div class="breadcrumb">Calendar</div>
+    <div class="page-title-row">
+      <div class="page-icon calendar-icon">
+        <i class="pi pi-calendar"></i>
+      </div>
+      <div class="title-area">
+        <div class="list-view-selector">
+          <h1>Calendar</h1>
+        </div>
+      </div>
+    </div>
+    <div class="record-count">{{ upcomingEvents.length }} upcoming • {{ todayEventCount }} today</div>
+  </div>
+  <div class="cal-header">
+    <div class="cal-header-center">
+      <button class="cal-nav-btn" (click)="prevPeriod()">
+        <i class="pi pi-chevron-left"></i>
+      </button>
+      <button class="cal-today-btn" (click)="goToToday()">Today</button>
+      <button class="cal-nav-btn" (click)="nextPeriod()">
+        <i class="pi pi-chevron-right"></i>
+      </button>
+      <span class="cal-period-label">{{ calendarTitle }}</span>
+    </div>
+    <div class="cal-header-right">
+      <div class="view-switcher" *ngIf="canViewTeam" role="group" aria-label="Whose calendar">
+        <button class="view-btn" [class.active]="scope === 'mine'" (click)="setScope('mine')">My Calendar</button>
+        <button class="view-btn" [class.active]="scope === 'team'" (click)="setScope('team')">My Team</button>
+      </div>
+   
+      <div class="view-switcher">
+  <button class="view-btn" [class.active]="currentView === 'month'"
+          (click)="currentView = 'month'">Month</button>
+  <button class="view-btn" [class.active]="currentView === 'week'"
+          (click)="currentView = 'week'">Week</button>
+  <button class="view-btn" [class.active]="currentView === 'day'"
+          (click)="currentView = 'day'">Day</button>
+  <button class="view-btn" [class.active]="currentView === 'list'"
+          (click)="currentView = 'list'">List</button>
+</div>
+      <button class="btn-blue" (click)="openNewEvent()">
+        <i class="pi pi-plus me-1"></i> New Event
+      </button>
+    </div>
+  </div>
+
+  <div class="cal-kpi-strip">
+    <div class="cal-kpi"><span class="kpi-num">{{ todayEventCount }}</span><span>Today</span></div>
+    <div class="cal-kpi"><span class="kpi-num">{{ weekEventCount }}</span><span>This Week</span></div>
+    <div class="cal-kpi"><span class="kpi-num">{{ upcomingEvents.length }}</span><span>Upcoming</span></div>
+    <div class="cal-filter">
+      <label>Type:</label>
+      <select [(ngModel)]="filterType">
+        <option value="all">All Types</option>
+        <option value="call">Call</option>
+        <option value="meeting">Meeting</option>
+        <option value="task">Task</option>
+      </select>
+    </div>
+    <div class="cal-filter" *ngIf="scope === 'team'">
+      <label for="cal-assignee">Assigned To:</label>
+      <select id="cal-assignee" [(ngModel)]="filterAssignee">
+        <option value="all">Whole team</option>
+        <option *ngFor="let u of assigneeOptions" [value]="u.id">{{ u.name }}</option>
+      </select>
+    </div>
+    <span class="cal-status" *ngIf="loading"><i class="pi pi-spin pi-spinner me-1"></i>Loading…</span>
+    <span class="cal-status cal-status-warn" *ngIf="loadFailed && !loading">
+      <i class="pi pi-exclamation-triangle me-1"></i>{{ gatewayLacksCalendar
+        ? 'The gateway does not have the CRM calendar yet: it needs the latest CRM protos deployed.'
+        : 'The calendar could not be loaded from the server.' }}
+      <button type="button" class="cal-link-btn" (click)="ensureLoaded(true)">Retry</button>
+    </span>
+    <span class="cal-status cal-status-warn" *ngIf="saveError">
+      <i class="pi pi-exclamation-triangle me-1"></i>{{ saveError }}
+      <button type="button" class="cal-link-btn" (click)="saveError = ''" aria-label="Dismiss">✕</button>
+    </span>
+  </div>
+
+  <div *ngIf="currentView === 'month'" class="cal-month">
+    <div class="month-header-row">
+      <div *ngFor="let d of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']"
+           class="month-dow">{{ d }}</div>
+    </div>
+    <div class="month-grid">
+      <div *ngFor="let cell of monthDays; trackBy: trackByCellDate"
+           class="month-cell"
+           [class.other-month]="!cell.isCurrentMonth"
+           [class.today]="cell.isToday"
+           [class.has-events]="getEventsForDay(cell.date).length > 0"
+           (click)="onDayClick(cell.date)">
+
+        <div class="cell-date" [class.today-circle]="cell.isToday">
+          {{ cell.date.getDate() }}
+        </div>
+
+        <div class="cell-events">
+          <div *ngFor="let ev of getEventsForDay(cell.date).slice(0,3); trackBy: trackByEventId"
+               class="cell-event-chip"
+               [ngStyle]="{'background': getEventBg(ev.type), 'color': getEventColor(ev.type)}"
+               (click)="$event.stopPropagation(); openEventDetail(ev)">
+            <i [class]="getEventIcon(ev.type)" style="font-size:9px;margin-right:3px;"></i>
+            {{ ev.startTime }} {{ ev.title | slice:0:18 }}{{ ev.title.length > 18 ? '…' : '' }}
+          </div>
+          <div *ngIf="getEventsForDay(cell.date).length > 3"
+               class="cell-more"
+               (click)="$event.stopPropagation(); onDayClick(cell.date)">
+            +{{ getEventsForDay(cell.date).length - 3 }} more
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="currentView === 'week'" class="cal-week">
+    <div class="week-grid">
+      <div class="week-time-col">
+        <div class="week-time-header"></div>
+        <div *ngFor="let h of dayHours" class="week-time-slot">{{ h }}</div>
+      </div>
+      <div *ngFor="let day of weekDays" class="week-day-col">
+        <div class="week-day-header" [class.today]="isToday(day)">
+          <div class="week-dow">{{ day | crmDate:'EEE' }}</div>
+          <div class="week-day-num" [class.today-circle]="isToday(day)">
+            {{ day.getDate() }}
+          </div>
+        </div>
+        <div class="week-day-slots">
+          <div *ngFor="let h of dayHours; let i = index" class="week-hour-slot"
+               (click)="openNewEvent(day)"></div>
+          <!-- Events overlay -->
+          <div *ngFor="let ev of getEventsForDay(day)"
+               class="week-event-block"
+               [ngStyle]="{
+                 'top': getEventTopPct(ev.startTime) + '%',
+                 'height': getEventHeightPct(ev.startTime, ev.endTime) + '%',
+                 'background': getEventBg(ev.type),
+                 'border-left-color': getEventColor(ev.type)
+               }"
+               (click)="$event.stopPropagation(); openEventDetail(ev)">
+            <div class="week-event-title">{{ ev.title }}</div>
+            <div class="week-event-time">{{ ev.startTime }} – {{ ev.endTime }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ DAY VIEW ════════════════════════════════════════════════ -->
+  <div *ngIf="currentView === 'day'" class="cal-day">
+    <div class="day-grid">
+      <div class="day-time-col">
+        <div *ngFor="let h of dayHours" class="day-time-slot">{{ h }}</div>
+      </div>
+      <div class="day-events-col">
+        <div *ngFor="let h of dayHours; let i = index" class="day-hour-slot"
+             (click)="openNewEvent(currentDate)"></div>
+        <div *ngFor="let ev of getEventsForDay(currentDate)"
+             class="day-event-block"
+             [ngStyle]="{
+               'top': getEventTopPct(ev.startTime) + '%',
+               'height': getEventHeightPct(ev.startTime, ev.endTime) + '%',
+               'background': getEventBg(ev.type),
+               'border-left-color': getEventColor(ev.type)
+             }"
+             (click)="openEventDetail(ev)">
+          <div class="day-event-title">{{ ev.title }}</div>
+          <div class="day-event-time">{{ ev.startTime }} – {{ ev.endTime }}</div>
+          <div *ngIf="ev.location" class="day-event-loc">
+            <i class="pi pi-map-marker me-1"></i>{{ ev.location }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ LIST VIEW ═══════════════════════════════════════════════ -->
+  <div *ngIf="currentView === 'list'" class="cal-list">
+    <div *ngFor="let group of listEvents" class="list-group">
+      <div class="list-date-header">
+        <span class="list-date-label"
+              [class.today-label]="isToday(group.date)">
+          {{ group.date | crmDate:'EEEE, MMMM d, y' }}
+          <span class="today-tag" *ngIf="isToday(group.date)">Today</span>
+        </span>
+      </div>
+      <div *ngFor="let ev of group.events" class="list-event-row"
+           (click)="openEventDetail(ev)">
+        <div class="list-event-time">{{ ev.startTime }}–{{ ev.endTime }}</div>
+        <div class="list-event-icon"
+             [ngStyle]="{'background': getEventBg(ev.type), 'color': getEventColor(ev.type)}">
+          <i [class]="getEventIcon(ev.type)"></i>
+        </div>
+        <div class="list-event-body">
+          <div class="list-event-title">{{ ev.title }}</div>
+          <div class="list-event-meta">
+            <span *ngIf="ev.relatedTo" class="meta-item">
+              <i class="pi pi-star me-1"></i>{{ ev.relatedTo }}
+            </span>
+            <span *ngIf="ev.location" class="meta-item">
+              <i class="pi pi-map-marker me-1"></i>{{ ev.location }}
+            </span>
+            <span class="meta-item">
+              <i class="pi pi-user me-1"></i>{{ ev.assignedTo }}
+            </span>
+          </div>
+        </div>
+        <span class="list-event-status"
+              [ngStyle]="{'background': getStatusColor(ev.status).bg,
+                          'color': getStatusColor(ev.status).text}">
+          {{ ev.status | titlecase }}
+        </span>
+        <i class="pi pi-chevron-right list-chevron"></i>
+      </div>
+    </div>
+    <div *ngIf="listEvents.length === 0" class="cal-empty">
+      <i class="pi pi-calendar" style="font-size:3rem;color:var(--brand-text-disabled);"></i>
+      <p>No events found.</p>
+      <button class="btn-blue" (click)="openNewEvent()">Create Event</button>
+    </div>
+  </div>
+
+
+  <!-- ══ MODALS ═════════════════════════════════════════════════ -->
+
+  <!-- New / Edit Event -->
+  <div class="modal-overlay" *ngIf="showEventModal" (click)="showEventModal = false"></div>
+  <div class="sf-modal" *ngIf="showEventModal" (click)="$event.stopPropagation()">
+    <div class="sf-modal-header">
+      <h2>{{ isEditingEvent ? 'Edit Event' : 'New Event' }}</h2>
+      <button class="sf-modal-close" (click)="showEventModal = false">✕</button>
+    </div>
+    <div class="sf-modal-body p-4">
+      <div class="sf-form-grid-2">
+        <div class="sf-field full-width">
+          <label>* Subject</label>
+          <input type="text" [(ngModel)]="newEvent.title"
+                 [class.field-error]="eventSubmitted && !newEvent.title?.trim()"
+                 placeholder="Event title"/>
+          <small class="error-msg" *ngIf="eventSubmitted && !newEvent.title?.trim()">Required</small>
+        </div>
+        <div class="sf-field">
+          <label>Type</label>
+          <select [(ngModel)]="newEvent.type">
+            <option *ngFor="let t of typeOptions" [value]="t.value">{{ t.label }}</option>
+          </select>
+        </div>
+        <div class="sf-field">
+          <label>Status</label>
+          <!-- A record from the Meetings page has no status on the server: nothing picked here could be saved. -->
+          <select [(ngModel)]="newEvent.status" [disabled]="newEvent.source === 'meeting'">
+            <option *ngFor="let s of statusOptions" [value]="s.value">{{ s.label }}</option>
+          </select>
+        </div>
+        <div class="sf-field">
+          <label>* Date</label>
+          <input type="date" [(ngModel)]="dateString"
+                 [class.field-error]="eventSubmitted && !newEvent.date"/>
+        </div>
+        <div class="sf-field">
+          <label>All Day</label>
+          <div class="toggle-row">
+            <input type="checkbox" [(ngModel)]="newEvent.allDay" id="all-day"/>
+            <label for="all-day">{{ newEvent.allDay ? 'Yes' : 'No' }}</label>
+          </div>
+        </div>
+        <div class="sf-field" *ngIf="!newEvent.allDay">
+          <label>Start Time</label>
+          <input type="time" [(ngModel)]="newEvent.startTime"/>
+        </div>
+        <div class="sf-field" *ngIf="!newEvent.allDay">
+          <label>End Time</label>
+          <input type="time" [(ngModel)]="newEvent.endTime"/>
+        </div>
+        <div class="sf-field">
+          <label>Location</label>
+          <input type="text" [(ngModel)]="newEvent.location" placeholder="e.g. Zoom, Office"/>
+        </div>
+        <div class="sf-field">
+          <label>Assigned To</label>
+          <input type="text" [value]="newEvent.assignedTo" readonly title="Events are saved to your own calendar"/>
+        </div>
+        <div class="sf-field full-width">
+          <label>Description</label>
+          <textarea [(ngModel)]="newEvent.description" rows="3"></textarea>
+        </div>
+
+        <!-- Meeting: Teams and Outlook -->
+        <div class="sf-field full-width cal-meeting" *ngIf="newEvent.type === 'meeting'">
+          <label for="cal-attendees">Attendees</label>
+          <input id="cal-attendees" type="text" [(ngModel)]="attendeesText"
+                 [class.field-error]="invalidAttendees.length" placeholder="name@company.com, other@company.com"/>
+          <small class="error-msg" *ngIf="invalidAttendees.length">Not an email address: {{ invalidAttendees.join(', ') }}</small>
+
+          <label for="cal-teams-link" class="mt-2">Teams meeting link</label>
+          <input id="cal-teams-link" type="url" [(ngModel)]="newEvent.teamsLink"
+                 [class.field-error]="newEvent.teamsLink && !isTeamsLink(newEvent.teamsLink)"
+                 placeholder="https://teams.microsoft.com/l/meetup-join/..."/>
+          <small class="error-msg" *ngIf="newEvent.teamsLink && !isTeamsLink(newEvent.teamsLink)">
+            Paste the join link from Teams (it starts with https://teams.microsoft.com).
+          </small>
+
+          <div class="cal-meeting-actions">
+            <button type="button" class="btn-white cal-ms-btn" [disabled]="!meetingDetails(newEvent)" (click)="createTeamsMeeting(newEvent)">
+              <svg class="cal-ms-logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="23.5" cy="8.5" r="3.5" fill="#7B83EB"/><rect x="17" y="13" width="13" height="12" rx="3" fill="#7B83EB"/><circle cx="15" cy="7" r="4" fill="#5059C9"/><rect x="8" y="12" width="15" height="15" rx="3" fill="#5059C9"/><rect x="2" y="9" width="15" height="15" rx="2" fill="#4B53BC"/><path d="M5.5 13h8v2.2h-2.8V21H8.3v-5.8H5.5z" fill="#fff"/></svg>
+              Create Teams meeting
+            </button>
+            <button type="button" class="btn-white cal-ms-btn" [disabled]="!meetingDetails(newEvent)" (click)="exportToOutlook(newEvent)">
+              <svg class="cal-ms-logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="11" y="6" width="19" height="20" rx="2" fill="#28A8EA"/><path d="M11 13l9.5 6L30 13v11a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2z" fill="#0078D4"/><rect x="2" y="9" width="15" height="15" rx="2" fill="#0364B8"/><ellipse cx="9.5" cy="16.5" rx="3.6" ry="4.3" fill="none" stroke="#fff" stroke-width="2"/></svg>
+              Add to Outlook (.ics)
+            </button>
+            <button type="button" class="btn-white cal-ms-btn" [disabled]="!meetingDetails(newEvent)" (click)="openInOutlookWeb(newEvent)">
+              <i class="pi pi-globe"></i> Outlook on the web
+            </button>
+            <button type="button" class="btn-white cal-ms-btn" [disabled]="!meetingDetails(newEvent)" (click)="openInGoogleCalendar(newEvent)">
+              <svg class="cal-ms-logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="3" fill="#fff" stroke="#4285F4" stroke-width="2"/><path d="M10 16h12" stroke="#EA4335" stroke-width="2"/><path d="M16 10v12" stroke="#34A853" stroke-width="2"/><path d="M11 11l10 10" stroke="#FBBC05" stroke-width="2"/></svg>
+              Google Calendar
+            </button>
+          </div>
+          <small class="cal-hint">
+            Create Teams meeting opens Teams with this meeting filled in. Save it there, then paste its join link above
+            so it is on the event and in the Outlook file.
+          </small>
+        </div>
+      </div>
+    </div>
+    <div class="cal-save-warning" *ngIf="eventSaveError" role="alert" data-test="event-save-error">
+      <i class="pi pi-exclamation-triangle me-1"></i>
+      <span>{{ eventSaveError }}</span>
+    </div>
+    <div class="sf-modal-footer">
+      <button class="btn-white" [disabled]="savingEvent" (click)="showEventModal = false">Cancel</button>
+<button class="btn-blue" [disabled]="savingEvent" (click)="saveEventFromDialog()">{{ savingEvent ? 'Saving…' : 'Save' }}</button>
+<button class="btn-white" [disabled]="savingEvent" (click)="saveEventAndNew()">Save &amp; New</button>
+     </div>
+  </div>
+
+  <!-- Event Detail -->
+  <div class="modal-overlay" *ngIf="showDetailModal" (click)="showDetailModal = false"></div>
+  <div class="sf-modal detail-modal" *ngIf="showDetailModal && selectedEvent"
+       (click)="$event.stopPropagation()">
+    <div class="sf-modal-header"
+         [ngStyle]="{'background': getEventBg(selectedEvent.type)}">
+      <div class="detail-type-icon"
+           [ngStyle]="{'background': getEventColor(selectedEvent.type)}">
+        <i [class]="getEventIcon(selectedEvent.type)" style="color:#fff;"></i>
+      </div>
+      <div style="flex:1;">
+        <h2 class="crm-text-break" style="font-size:15px;">{{ selectedEvent.title }}</h2>
+        <div style="font-size:12px;color:var(--brand-text-secondary);">
+          {{ selectedEvent.type | titlecase }}
+        </div>
+      </div>
+      <button class="sf-modal-close" (click)="showDetailModal = false">✕</button>
+    </div>
+    <div class="sf-modal-body p-4">
+      <div class="detail-info-grid">
+        <div class="di-row"><span class="di-label">Date</span><span>{{ selectedEvent.date | crmDate:'mediumDate' }}</span></div>
+        <div class="di-row" *ngIf="!selectedEvent.allDay"><span class="di-label">Time</span><span>{{ selectedEvent.startTime }} – {{ selectedEvent.endTime }}</span></div>
+        <div class="di-row" *ngIf="selectedEvent.allDay"><span class="di-label">Time</span><span>All Day</span></div>
+        <div class="di-row" *ngIf="selectedEvent.location"><span class="di-label">Location</span><span class="crm-text-break">{{ selectedEvent.location }}</span></div>
+        <div class="di-row"><span class="di-label">Assigned To</span><span>{{ selectedEvent.assignedTo }}</span></div>
+        <div class="di-row" *ngIf="selectedEvent.relatedTo"><span class="di-label">Related To</span>
+          <a *ngIf="relatedLink(selectedEvent) as link; else relatedText" class="sf-link" [routerLink]="link" (click)="showDetailModal = false">Open {{ selectedEvent.relatedTo }}</a>
+          <ng-template #relatedText><span>{{ selectedEvent.relatedTo }}</span></ng-template>
+        </div>
+        <div class="di-row"><span class="di-label">Status</span>
+          <span class="status-chip"
+                [ngStyle]="{'background': getStatusColor(selectedEvent.status).bg,
+                            'color': getStatusColor(selectedEvent.status).text}">
+            {{ selectedEvent.status | titlecase }}
+          </span>
+        </div>
+        <div class="di-row full" *ngIf="selectedEvent.description">
+          <span class="di-label">Description</span>
+          <crm-description [text]="selectedEvent.description"></crm-description>
+        </div>
+        <div class="di-row full" *ngIf="selectedEvent.type === 'meeting' && selectedEvent.attendees?.length">
+          <span class="di-label">Attendees</span>
+          <span>{{ selectedEvent.attendees!.join(', ') }}</span>
+        </div>
+      </div>
+
+      <div class="cal-meeting-actions mt-3" *ngIf="selectedEvent.type === 'meeting'">
+        <button type="button" class="btn-blue cal-ms-btn" *ngIf="isTeamsLink(selectedEvent.teamsLink)" (click)="joinTeamsMeeting(selectedEvent)">
+          <svg class="cal-ms-logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="23.5" cy="8.5" r="3.5" fill="#7B83EB"/><rect x="17" y="13" width="13" height="12" rx="3" fill="#7B83EB"/><circle cx="15" cy="7" r="4" fill="#5059C9"/><rect x="8" y="12" width="15" height="15" rx="3" fill="#5059C9"/><rect x="2" y="9" width="15" height="15" rx="2" fill="#4B53BC"/><path d="M5.5 13h8v2.2h-2.8V21H8.3v-5.8H5.5z" fill="#fff"/></svg>
+          Join Teams meeting
+        </button>
+        <button type="button" class="btn-white cal-ms-btn" *ngIf="!isTeamsLink(selectedEvent.teamsLink)" (click)="createTeamsMeeting(selectedEvent)">
+          <svg class="cal-ms-logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="23.5" cy="8.5" r="3.5" fill="#7B83EB"/><rect x="17" y="13" width="13" height="12" rx="3" fill="#7B83EB"/><circle cx="15" cy="7" r="4" fill="#5059C9"/><rect x="8" y="12" width="15" height="15" rx="3" fill="#5059C9"/><rect x="2" y="9" width="15" height="15" rx="2" fill="#4B53BC"/><path d="M5.5 13h8v2.2h-2.8V21H8.3v-5.8H5.5z" fill="#fff"/></svg>
+          Create Teams meeting
+        </button>
+        <button type="button" class="btn-white cal-ms-btn" (click)="exportToOutlook(selectedEvent)">
+          <svg class="cal-ms-logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="11" y="6" width="19" height="20" rx="2" fill="#28A8EA"/><path d="M11 13l9.5 6L30 13v11a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2z" fill="#0078D4"/><rect x="2" y="9" width="15" height="15" rx="2" fill="#0364B8"/><ellipse cx="9.5" cy="16.5" rx="3.6" ry="4.3" fill="none" stroke="#fff" stroke-width="2"/></svg>
+          Add to Outlook (.ics)
+        </button>
+        <button type="button" class="btn-white cal-ms-btn" (click)="openInOutlookWeb(selectedEvent)">
+          <i class="pi pi-globe"></i> Outlook on the web
+        </button>
+        <button type="button" class="btn-white cal-ms-btn" (click)="openInGoogleCalendar(selectedEvent)">
+          <svg class="cal-ms-logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="3" fill="#fff" stroke="#4285F4" stroke-width="2"/><path d="M10 16h12" stroke="#EA4335" stroke-width="2"/><path d="M16 10v12" stroke="#34A853" stroke-width="2"/><path d="M11 11l10 10" stroke="#FBBC05" stroke-width="2"/></svg>
+          Google Calendar
+        </button>
+      </div>
+    </div>
+    <div class="sf-modal-footer">
+      <span class="cal-readonly-note" *ngIf="!canChange(selectedEvent)">{{ selectedEvent.assignedTo }}'s event: only they can change it.</span>
+      <button class="btn-white" *ngIf="canChange(selectedEvent)" (click)="deleteEvent(selectedEvent)">
+        <i class="pi pi-trash me-1"></i> Delete
+      </button>
+      <button class="btn-white" *ngIf="canChange(selectedEvent)" (click)="openEditEvent(selectedEvent)">
+        <i class="pi pi-pencil me-1"></i> Edit
+      </button>
+      <button class="btn-blue" *ngIf="selectedEvent.status !== 'completed' && canChange(selectedEvent) && selectedEvent.source === 'task'"
+              (click)="markComplete(selectedEvent)">
+        <i class="pi pi-check me-1"></i> Mark Complete
+      </button>
+    </div>
+  </div>
+<!-- Day Popup (more than 3 events) -->
+  <div class="modal-overlay" *ngIf="showDayPopup" (click)="showDayPopup = false"></div>
+  <div class="sf-modal day-popup-modal" *ngIf="showDayPopup && popupDay"
+       (click)="$event.stopPropagation()">
+    <div class="sf-modal-header">
+      <h2>{{ popupDay | crmDate:'EEEE, MMMM d, y' }}</h2>
+      <button class="sf-modal-close" (click)="showDayPopup = false">✕</button>
+    </div>
+    <div class="sf-modal-body p-4">
+      <div class="day-popup-list" *ngIf="selectedDayEvents.length > 0">
+        <div *ngFor="let ev of selectedDayEvents; trackBy: trackByEventId"
+             class="list-event-row"
+             (click)="showDayPopup = false; openEventDetail(ev)">
+          <div class="list-event-time">{{ ev.startTime }}–{{ ev.endTime }}</div>
+          <div class="list-event-icon"
+               [ngStyle]="{'background': getEventBg(ev.type), 'color': getEventColor(ev.type)}">
+            <i [class]="getEventIcon(ev.type)"></i>
+          </div>
+          <div class="list-event-body">
+            <div class="list-event-title">{{ ev.title }}</div>
+            <div class="list-event-meta">
+              <span *ngIf="ev.relatedTo" class="meta-item">
+                <i class="pi pi-star me-1"></i>{{ ev.relatedTo }}
+              </span>
+              <span *ngIf="ev.location" class="meta-item">
+                <i class="pi pi-map-marker me-1"></i>{{ ev.location }}
+              </span>
+            </div>
+          </div>
+          <span class="list-event-status"
+                [ngStyle]="{'background': getStatusColor(ev.status).bg,
+                            'color': getStatusColor(ev.status).text}">
+            {{ ev.status | titlecase }}
+          </span>
+          <i class="pi pi-chevron-right list-chevron"></i>
+        </div>
+      </div>
+      <div class="day-popup-empty" *ngIf="selectedDayEvents.length === 0">
+        <i class="pi pi-calendar" style="font-size:2.5rem;color:var(--brand-border-strong);"></i>
+        <p>No events on this day.</p>
+      </div>
+    </div>
+    
+    <div class="sf-modal-footer">
+      <button class="btn-white" (click)="showDayPopup = false">Close</button>
+      <button class="btn-blue" (click)="showDayPopup = false; openNewEvent(popupDay!)">
+        <i class="pi pi-plus me-1"></i> New Event
+      </button>
+    </div>
+  </div>
+</div>

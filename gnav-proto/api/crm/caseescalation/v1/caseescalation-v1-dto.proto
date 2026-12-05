@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package api.crm.caseescalation.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.CaseEscalation.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+// Escalating a case raises it to someone above its owner; the case moves to Escalated.
+// The escalating user is recorded as escalated_from.
+message CreateCaseEscalationRequest {
+  string case_id = 1;
+  google.protobuf.StringValue escalated_to = 2;
+  google.protobuf.StringValue reason = 3;
+}
+
+message GetCaseEscalationsRequest {
+  string case_id = 1;
+}
+
+// Escalates every open case past its SLA due date that is not escalated yet.
+message CheckCaseSlaRequest {
+}
+
+message CaseEscalationResponse {
+  string id = 1;
+  string case_id = 2;
+  google.protobuf.StringValue escalated_from = 3;
+  google.protobuf.StringValue escalated_to = 4;
+  google.protobuf.StringValue reason = 5;
+  google.protobuf.Timestamp escalated_at = 6;
+}
+
+message CaseEscalationResDtoMessage {
+  int32 status = 1;
+  CaseEscalationResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message CaseEscalationListResDto {
+  repeated CaseEscalationResponse items = 1;
+}
+
+message CaseEscalationListResDtoMessage {
+  int32 status = 1;
+  CaseEscalationListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message CaseEscalationPageResDto {
+  repeated CaseEscalationResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message CaseEscalationPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  CaseEscalationPageResDto data = 4;
+}
+
+message CheckCaseSlaResDtoMessage {
+  int32 status = 1;
+  // How many cases were escalated.
+  int32 escalated = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}

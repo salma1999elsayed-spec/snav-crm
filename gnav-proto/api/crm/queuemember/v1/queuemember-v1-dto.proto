@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package api.crm.queuemember.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.QueueMember.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateQueueMemberRequest {
+  string queue_id = 1;
+  string user_id = 2;
+}
+
+message GetQueueMembersRequest {
+  string queue_id = 1;
+}
+
+message QueueMemberResponse {
+  string id = 1;
+  string queue_id = 2;
+  string user_id = 3;
+}
+
+message QueueMemberResDtoMessage {
+  int32 status = 1;
+  QueueMemberResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message QueueMemberListResDto {
+  repeated QueueMemberResponse items = 1;
+}
+
+message QueueMemberListResDtoMessage {
+  int32 status = 1;
+  QueueMemberListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message QueueMemberPageResDto {
+  repeated QueueMemberResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message QueueMemberPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  QueueMemberPageResDto data = 4;
+}

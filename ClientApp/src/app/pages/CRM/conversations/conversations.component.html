@@ -1,0 +1,320 @@
+<div class="cv" [class.cv-has-selection]="!!selectedId">
+  <!-- Left: the conversations -->
+  <section class="cv-list" aria-label="Conversations">
+    <header class="cv-list-head">
+      <h1 class="cv-title">Conversations</h1>
+      <span class="cv-live" data-test="realtime-status" [ngClass]="'cv-live-' + realtimeStatus"
+        [pTooltip]="realtimeStatus === 'polling' ? 'Live updates are unavailable; the list refreshes every 30 seconds.' : ''">
+        <i class="pi pi-circle-fill"></i>
+        {{ realtimeStatus === 'connected' ? 'Live' : realtimeStatus === 'reconnecting' || realtimeStatus === 'connecting' ? 'Connecting…' : realtimeStatus === 'polling' ? 'Offline' : '' }}
+      </span>
+    </header>
+
+    <div class="cv-filters">
+      <span class="p-input-icon-left cv-search">
+        <i class="pi pi-search"></i>
+        <input pInputText type="search" data-test="filter-search" placeholder="Search name, handle or message"
+          [maxlength]="200" [ngModel]="filters.search" (ngModelChange)="onSearch($event)" aria-label="Search conversations" />
+      </span>
+      <div class="cv-filter-row">
+        <select data-test="filter-status" class="cv-select" [(ngModel)]="filters.status" (ngModelChange)="applyFilters()" aria-label="Status">
+          <option value="active">Open &amp; pending</option>
+          <option value="Open">Open</option>
+          <option value="Pending">Pending</option>
+          <option value="Closed">Closed</option>
+          <option value="all">All statuses</option>
+        </select>
+        <select data-test="filter-channel" class="cv-select" [(ngModel)]="filters.channelType" (ngModelChange)="applyFilters()" aria-label="Channel">
+          <option value="">All channels</option>
+          <option *ngFor="let type of channelTypes" [value]="type">{{ channelLabels[type] }}</option>
+        </select>
+      </div>
+      <div class="cv-filter-row">
+        <div class="cv-segment" role="group" aria-label="Assignment">
+          <button type="button" data-test="filter-assign-all" [class.active]="filters.assignment === 'all'"
+            (click)="filters.assignment = 'all'; applyFilters()">All</button>
+          <button type="button" data-test="filter-assign-mine" [class.active]="filters.assignment === 'mine'"
+            (click)="filters.assignment = 'mine'; applyFilters()">Mine</button>
+          <button type="button" data-test="filter-assign-unassigned" [class.active]="filters.assignment === 'unassigned'"
+            (click)="filters.assignment = 'unassigned'; applyFilters()">Unassigned</button>
+        </div>
+        <label class="cv-check">
+          <input type="checkbox" data-test="filter-sla" [(ngModel)]="filters.slaBreached" (ngModelChange)="applyFilters()" />
+          SLA breached
+        </label>
+      </div>
+    </div>
+
+    <div class="cv-error" *ngIf="listError" data-test="list-error" role="alert">{{ listError }}</div>
+
+    <ul class="cv-items" data-test="conversation-list">
+      <li *ngFor="let c of conversations; trackBy: trackById">
+        <button type="button" class="cv-item" data-test="conversation-row" [attr.data-id]="c.id"
+          [class.selected]="c.id === selectedId" [class.unread]="c.unreadCount > 0" (click)="select(c.id)">
+          <div class="cv-item-top">
+            <span class="cv-item-name">{{ customerName(c) }}</span>
+            <span class="cv-item-time" *ngIf="c.lastMessageAt">{{ c.lastMessageAt | date: 'short' }}</span>
+          </div>
+          <div class="cv-item-handle" *ngIf="showsHandle(c)">{{ c.customerHandle }}</div>
+          <div class="cv-item-preview" data-test="row-preview">{{ c.lastMessagePreview || 'No messages yet' }}</div>
+          <div class="cv-item-badges">
+            <span class="cv-badge cv-badge-channel" data-test="row-channel">{{ channelLabel(c) }}</span>
+            <span class="cv-badge cv-badge-status" *ngIf="c.status !== 'Open'" data-test="row-status">{{ c.status }}</span>
+            <span class="cv-badge" *ngIf="sla(c) as badge" data-test="row-sla" [ngClass]="'cv-badge-' + badge.tone">{{ badge.label }}</span>
+            <span class="cv-badge cv-badge-owner" *ngIf="!c.ownerId">Unassigned</span>
+            <span class="cv-unread" *ngIf="c.unreadCount > 0" data-test="row-unread" [attr.aria-label]="c.unreadCount + ' unread'">{{ c.unreadCount }}</span>
+          </div>
+        </button>
+      </li>
+    </ul>
+    <p class="cv-empty" *ngIf="!listLoading && !listError && !conversations.length" data-test="list-empty">
+      No conversations match these filters.
+    </p>
+    <div class="cv-list-foot">
+      <span class="cv-muted" *ngIf="listLoading">Loading…</span>
+      <button pButton type="button" class="p-button-text p-button-sm" *ngIf="hasMore && !listLoading" data-test="load-more"
+        label="Load more ({{ conversations.length }} of {{ total }})" (click)="loadMore()"></button>
+    </div>
+  </section>
+
+  <!-- Centre: the thread -->
+  <section class="cv-thread" aria-label="Conversation">
+    <ng-container *ngIf="selectedId; else nothingSelected">
+      <header class="cv-thread-head" *ngIf="conversation">
+        <button type="button" class="cv-back" (click)="closeThread()" aria-label="Back to the list"><i class="pi pi-arrow-left"></i></button>
+        <div class="cv-thread-who">
+          <h2 data-test="thread-title">{{ customerName(conversation) }}</h2>
+          <span class="cv-muted">{{ conversation.customerHandle }} · {{ channelLabel(conversation) }}<ng-container *ngIf="conversation.channelName"> ({{ conversation.channelName }})</ng-container></span>
+        </div>
+        <span class="cv-badge cv-badge-status" data-test="thread-status">{{ conversation.status }}</span>
+      </header>
+
+      <div class="cv-error" *ngIf="threadError" data-test="thread-error" role="alert">{{ threadError }}</div>
+      <p class="cv-muted cv-pad" *ngIf="threadLoading">Loading the conversation…</p>
+
+      <div class="cv-messages" #thread data-test="messages" *ngIf="conversation">
+        <div *ngFor="let m of messages; trackBy: trackById" class="cv-msg" data-test="message"
+          [attr.data-id]="m.id" [ngClass]="m.direction === 'Inbound' ? 'cv-msg-in' : 'cv-msg-out'">
+          <div class="cv-bubble" [class.cv-bubble-failed]="m.deliveryStatus === 'Failed'">
+            <div class="cv-msg-body">{{ m.body }}</div>
+            <div class="cv-msg-meta">
+              <span>{{ m.direction === 'Inbound' ? (m.senderName || m.senderHandle || customerName(conversation)) : (m.senderName || ownerName(m.authorUserId)) }}</span>
+              <span>{{ m.createdAt | date: 'short' }}</span>
+              <span *ngIf="m.direction === 'Outbound'" class="cv-delivery" data-test="delivery" [attr.data-status]="m.deliveryStatus">
+                <i class="pi" [ngClass]="m.deliveryStatus === 'Sent' ? 'pi-check' : m.deliveryStatus === 'Failed' ? 'pi-exclamation-triangle' : 'pi-clock'"></i>
+                {{ m.deliveryStatus }}
+              </span>
+            </div>
+            <div class="cv-msg-error" *ngIf="m.deliveryStatus === 'Failed'" data-test="delivery-error">
+              {{ m.errorMessage || 'Not sent.' }}
+              <ng-container *ngIf="m.nextAttemptAt"> Retrying at {{ m.nextAttemptAt | date: 'shortTime' }}.</ng-container>
+              <ng-container *ngIf="!m.nextAttemptAt"> It will not be retried.</ng-container>
+            </div>
+          </div>
+        </div>
+        <p class="cv-muted cv-pad" *ngIf="!threadLoading && !messages.length">No messages yet.</p>
+      </div>
+
+      <footer class="cv-composer" *ngIf="conversation">
+        <div class="cv-closed" *ngIf="isClosed; else composer" data-test="closed-notice">
+          <i class="pi pi-lock"></i>
+          <span>This conversation is closed, so replies are off. Reopen it to reply.</span>
+          <button pButton type="button" class="p-button-sm p-button-outlined" label="Reopen" data-test="closed-reopen"
+            [disabled]="!!busy" (click)="setStatus('reopen')"></button>
+        </div>
+        <ng-template #composer>
+          <div class="cv-error" *ngIf="replyError" data-test="reply-error" role="alert">{{ replyError }}</div>
+          <div class="cv-ai-notice" *ngIf="aiProblemIn('composer') as problem" data-test="ai-reply-notice" [attr.data-kind]="problem.kind" role="status">
+            {{ problem.text }}
+          </div>
+          <div class="cv-ai-suggestion" *ngIf="aiSuggestion !== null" data-test="ai-suggestion">
+            <div class="cv-ai-suggestion-head">
+              <span><i class="pi pi-bolt"></i> Suggested reply</span>
+              <small class="cv-muted">AI draft: check it before sending.</small>
+            </div>
+            <p class="cv-ai-suggestion-text" data-test="ai-suggestion-text">{{ aiSuggestion }}</p>
+            <div class="cv-inline">
+              <button pButton type="button" class="p-button-sm" icon="pi pi-arrow-down" label="Insert into reply" data-test="ai-insert"
+                (click)="useSuggestion()"></button>
+              <button pButton type="button" class="p-button-sm p-button-text" label="Discard" data-test="ai-discard"
+                (click)="discardSuggestion()"></button>
+            </div>
+          </div>
+          <textarea pInputTextarea data-test="reply-text" rows="3" [maxlength]="replyMaxLength" [(ngModel)]="draft"
+            [disabled]="sending" (keydown)="onComposerKey($event)" placeholder="Write a reply… (Ctrl+Enter to send)"
+            aria-label="Reply"></textarea>
+          <div class="cv-composer-foot">
+            <span class="cv-muted">{{ draft.length }} / {{ replyMaxLength }}</span>
+            <div class="cv-composer-actions">
+              <div class="cv-ai-reply" [pTooltip]="aiAvailable ? '' : 'AI assist is not set up for this workspace.'">
+                <select class="cv-select" data-test="ai-tone" [(ngModel)]="aiTone" [disabled]="!aiAvailable || aiSuggesting" aria-label="Reply tone">
+                  <option *ngFor="let tone of aiTones" [value]="tone">{{ aiToneLabels[tone] }}</option>
+                </select>
+                <button pButton type="button" class="p-button-sm p-button-outlined" icon="pi pi-bolt" label="Suggest reply" data-test="ai-suggest"
+                  [loading]="aiSuggesting" [disabled]="!aiAvailable || aiSuggesting" (click)="suggestReply()"></button>
+              </div>
+              <button pButton type="button" icon="pi pi-send" label="Send" data-test="reply-send" [loading]="sending"
+                [disabled]="!canSend" (click)="send()"></button>
+            </div>
+          </div>
+        </ng-template>
+      </footer>
+    </ng-container>
+    <ng-template #nothingSelected>
+      <div class="cv-placeholder" data-test="no-selection">
+        <i class="pi pi-comments"></i>
+        <p>Select a conversation to read and reply.</p>
+      </div>
+    </ng-template>
+  </section>
+
+  <!-- Right: context and actions -->
+  <aside class="cv-side" aria-label="Details" *ngIf="conversation">
+    <div class="cv-notice" *ngIf="notice" data-test="notice" role="status">{{ notice }}</div>
+    <div class="cv-error" *ngIf="actionError" data-test="action-error" role="alert">{{ actionError }}</div>
+
+    <section class="cv-card cv-ai" data-test="ai-card" aria-label="AI assist">
+      <h3><i class="pi pi-bolt"></i> AI assist</h3>
+      <div class="cv-ai-notice" *ngIf="aiProblemIn('card') as problem" data-test="ai-notice" [attr.data-kind]="problem.kind" role="status">
+        {{ problem.text }}
+      </div>
+      <button pButton type="button" class="p-button-sm p-button-outlined" icon="pi pi-list" label="Summarize thread" data-test="ai-summarize"
+        *ngIf="aiAvailable" [loading]="aiSummarizing" [disabled]="aiSummarizing" (click)="summarize()"></button>
+      <div class="cv-ai-summary" *ngIf="aiSummary" data-test="ai-summary">
+        <div class="cv-ai-summary-head">
+          <span class="cv-badge" data-test="ai-urgency" [ngClass]="'cv-badge-' + urgencyTone[aiSummary.urgency]">{{ aiSummary.urgency }} urgency</span>
+          <span class="cv-ai-intent" data-test="ai-intent">{{ aiSummary.intent }}</span>
+        </div>
+        <ul class="cv-ai-points">
+          <li *ngFor="let point of aiSummary.summary" data-test="ai-point">{{ point }}</li>
+        </ul>
+        <small class="cv-muted">AI-generated from the latest messages: check before acting on it.</small>
+      </div>
+    </section>
+
+    <section class="cv-card">
+      <h3>Owner</h3>
+      <p data-test="owner-name">{{ ownerName(conversation.ownerId) }}</p>
+      <div class="cv-inline">
+        <select class="cv-select" data-test="assign-select" [(ngModel)]="assignee" aria-label="Assign to">
+          <option value="">Unassigned</option>
+          <option *ngFor="let u of users" [value]="u.id">{{ u.name }}</option>
+        </select>
+        <button pButton type="button" class="p-button-sm" label="Assign" data-test="assign-apply"
+          [disabled]="!!busy || (assignee || null) === (conversation.ownerId || null)" (click)="assign(assignee || null)"></button>
+      </div>
+      <button pButton type="button" class="p-button-sm p-button-text" label="Assign to me" data-test="assign-me"
+        *ngIf="meId && conversation.ownerId?.toLowerCase() !== meId.toLowerCase()" [disabled]="!!busy" (click)="assignToMe()"></button>
+    </section>
+
+    <section class="cv-card">
+      <h3>Status</h3>
+      <div class="cv-inline">
+        <button pButton type="button" class="p-button-sm p-button-outlined" label="Mark pending" data-test="status-pending"
+          *ngIf="conversation.status === 'Open'" [disabled]="!!busy" (click)="setStatus('pending')"></button>
+        <button pButton type="button" class="p-button-sm p-button-outlined" label="Reopen" data-test="status-reopen"
+          *ngIf="conversation.status !== 'Open'" [disabled]="!!busy" (click)="setStatus('reopen')"></button>
+        <button pButton type="button" class="p-button-sm p-button-outlined p-button-secondary" label="Close" data-test="status-close"
+          *ngIf="conversation.status !== 'Closed'" [disabled]="!!busy" (click)="setStatus('close')"></button>
+      </div>
+      <p class="cv-muted" *ngIf="sla(conversation) as badge">First response: <span [ngClass]="'cv-text-' + badge.tone">{{ badge.label }}</span></p>
+      <p class="cv-muted" *ngIf="conversation.firstResponseAt">First response {{ conversation.firstResponseAt | date: 'short' }}</p>
+    </section>
+
+    <section class="cv-card" data-test="links-card">
+      <h3>Linked records</h3>
+      <ul class="cv-links" *ngIf="linkedTypes.length; else noLinks">
+        <li *ngFor="let type of linkedTypes" data-test="link-row" [attr.data-type]="type">
+          <span class="cv-badge">{{ type }}</span>
+          <a [routerLink]="recordRoute(type, linkId(type))" data-test="link-open">{{ linkLabel(type) }}</a>
+          <button type="button" class="cv-icon" data-test="link-remove" [disabled]="!!busy" (click)="unlink(type)"
+            [attr.aria-label]="'Unlink the ' + type.toLowerCase()"><i class="pi pi-times"></i></button>
+        </li>
+      </ul>
+      <ng-template #noLinks><p class="cv-muted">Nothing linked yet.</p></ng-template>
+
+      <div class="cv-link-form" *ngIf="unlinkedTypes.length">
+        <div class="cv-inline">
+          <select class="cv-select" data-test="link-type" [(ngModel)]="linkType" (ngModelChange)="onLinkTypeChange()" aria-label="Record type">
+            <option *ngFor="let type of unlinkedTypes" [value]="type">{{ type }}</option>
+          </select>
+          <input pInputText data-test="link-search" [(ngModel)]="linkSearch" (keydown.enter)="searchLinks()"
+            placeholder="Search to link" aria-label="Search records to link" />
+          <button pButton type="button" class="p-button-sm" icon="pi pi-search" data-test="link-search-go"
+            [loading]="linkSearching" [disabled]="!linkSearch.trim()" (click)="searchLinks()" aria-label="Search"></button>
+        </div>
+        <ul class="cv-options" *ngIf="linkOptions">
+          <li *ngFor="let option of linkOptions">
+            <button type="button" data-test="link-option" [disabled]="!!busy" (click)="link(option)">{{ option.label }}</button>
+          </li>
+          <li class="cv-muted" *ngIf="!linkOptions.length" data-test="link-none">No {{ linkType.toLowerCase() }}s found.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="cv-card" *ngIf="!conversation.leadId">
+      <h3>Lead</h3>
+      <button pButton type="button" class="p-button-sm" icon="pi pi-user-plus" label="Create lead" data-test="create-lead-open"
+        *ngIf="!showCreateLead" [disabled]="!!busy" (click)="openCreateLead()"></button>
+      <form class="cv-lead-form" *ngIf="showCreateLead" (ngSubmit)="createLead()" data-test="create-lead-form">
+        <p class="cv-muted">Left empty, a field comes from the conversation (name, e-mail or phone); a missing name or company is "Not provided".</p>
+        <input pInputText name="firstName" [(ngModel)]="leadForm.firstName" placeholder="First name" aria-label="First name" />
+        <input pInputText name="lastName" [(ngModel)]="leadForm.lastName" placeholder="Last name" aria-label="Last name" />
+        <input pInputText name="company" data-test="lead-company" [(ngModel)]="leadForm.company" placeholder="Company" aria-label="Company" />
+        <input pInputText name="email" [(ngModel)]="leadForm.email" placeholder="E-mail" aria-label="E-mail" />
+        <input pInputText name="phone" [(ngModel)]="leadForm.phone" placeholder="Phone" aria-label="Phone" />
+        <div class="cv-inline">
+          <button pButton type="submit" class="p-button-sm" label="Create lead" data-test="create-lead-submit" [loading]="busy === 'create-lead'"
+            [disabled]="!!busy"></button>
+          <button pButton type="button" class="p-button-sm p-button-text" label="Cancel" (click)="showCreateLead = false"></button>
+        </div>
+      </form>
+    </section>
+
+    <section class="cv-card" *ngIf="!conversation.contactId" data-test="contact-card">
+      <h3>Contact</h3>
+      <ng-container *ngIf="conversation.accountId; else needAccount">
+        <button pButton type="button" class="p-button-sm" icon="pi pi-id-card" label="Create contact" data-test="create-contact-open"
+          *ngIf="!showCreateContact" [disabled]="!!busy" (click)="openCreateContact()"></button>
+        <form class="cv-lead-form" *ngIf="showCreateContact" (ngSubmit)="createContact()" data-test="create-contact-form">
+          <p class="cv-muted">Created under the linked account. Left empty, a field comes from the conversation (name, e-mail or phone).</p>
+          <input pInputText name="firstName" [(ngModel)]="contactForm.firstName" placeholder="First name" aria-label="First name" />
+          <input pInputText name="lastName" [(ngModel)]="contactForm.lastName" placeholder="Last name" aria-label="Last name" />
+          <input pInputText name="email" [(ngModel)]="contactForm.email" placeholder="E-mail" aria-label="E-mail" />
+          <input pInputText name="phone" [(ngModel)]="contactForm.phone" placeholder="Phone" aria-label="Phone" />
+          <div class="cv-inline">
+            <button pButton type="submit" class="p-button-sm" label="Create contact" data-test="create-contact-submit"
+              [loading]="busy === 'create-contact'" [disabled]="!!busy"></button>
+            <button pButton type="button" class="p-button-sm p-button-text" label="Cancel" (click)="showCreateContact = false"></button>
+          </div>
+        </form>
+      </ng-container>
+      <ng-template #needAccount>
+        <p class="cv-muted" data-test="contact-needs-account">A contact belongs to an account: link the customer's account above first.</p>
+      </ng-template>
+    </section>
+
+    <section class="cv-card" *ngIf="!conversation.caseId" data-test="case-card">
+      <h3>Case</h3>
+      <button pButton type="button" class="p-button-sm" icon="pi pi-briefcase" label="Create case" data-test="create-case-open"
+        *ngIf="!showCreateCase" [disabled]="!!busy" (click)="openCreateCase()"></button>
+      <form class="cv-lead-form" *ngIf="showCreateCase" (ngSubmit)="createCase()" data-test="create-case-form">
+        <p class="cv-muted">For a complaint, return or delivery problem. Left empty, the subject and description come from the
+          conversation; the linked contact and account go with it.</p>
+        <input pInputText name="subject" data-test="case-subject" [(ngModel)]="caseForm.subject" placeholder="Subject" aria-label="Subject" maxlength="200" />
+        <textarea pInputTextarea name="description" rows="3" [(ngModel)]="caseForm.description" placeholder="Description"
+          aria-label="Description" maxlength="4000"></textarea>
+        <select class="cv-select" name="priority" data-test="case-priority" [(ngModel)]="caseForm.priority" aria-label="Priority">
+          <option value="Low">Low priority</option>
+          <option value="Medium">Medium priority</option>
+          <option value="High">High priority</option>
+        </select>
+        <div class="cv-inline">
+          <button pButton type="submit" class="p-button-sm" label="Create case" data-test="create-case-submit"
+            [loading]="busy === 'create-case'" [disabled]="!!busy"></button>
+          <button pButton type="button" class="p-button-sm p-button-text" label="Cancel" (click)="showCreateCase = false"></button>
+        </div>
+      </form>
+    </section>
+  </aside>
+</div>

@@ -1,0 +1,39 @@
+syntax = "proto3";
+package api.crm.task.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Task.v1";
+
+
+import "api/crm/task/v1/task-v1-dto.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+  
+service CRMTasks {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.task.v1.dto.TaskResDtoMessage);
+  rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+  rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.task.v1.dto.TaskListResDtoMessage);
+  rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+  
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.task.v1.dto.TaskListResDtoMessage);
+  rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+  
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.task.v1.dto.TaskPageResDtoMessage);
+  rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+  
+  rpc Add (api.crm.task.v1.dto.CreateTaskRequest) returns (api.crm.task.v1.dto.TaskResDtoMessage);
+  rpc Update (api.crm.task.v1.dto.UpdateTaskRequest) returns (api.crm.task.v1.dto.TaskResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+
+  rpc LogACall (api.crm.task.v1.dto.LogACallRequest) returns (api.crm.task.v1.dto.LogACallResDtoMessage);
+  rpc GetCalendar (api.crm.task.v1.dto.GetCalendarRequest) returns (api.crm.task.v1.dto.CalendarResDtoMessage);
+  rpc GetActivityTimeline (api.crm.task.v1.dto.GetActivityTimelineRequest) returns (api.crm.task.v1.dto.ActivityTimelineResDtoMessage);
+  rpc GetActivityPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.task.v1.dto.ActivityListPageResDtoMessage);
+}
+
+
+

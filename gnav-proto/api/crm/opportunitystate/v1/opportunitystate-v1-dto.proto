@@ -1,0 +1,67 @@
+
+	syntax = "proto3";
+	package api.crm.opportunitystate.v1.dto;
+
+	option php_namespace = "App\\Grpc\\Protobuf\\crm\\v1\\DTO";
+	option php_metadata_namespace = "App\\Grpc\\Protobuf\\opportunitystate\\v1\\GPBMetadata";
+	option csharp_namespace = "App.Grpc.Protobuf.crm.opportunitystate.v1.DTO";
+
+	import "google/protobuf/wrappers.proto";
+	import "google/protobuf/timestamp.proto";
+	import "api/common/v1/common-dtos.proto";
+
+	message CreateOpportunityStateRequest{
+		google.protobuf.StringValue Name = 1;
+
+	}
+
+	message UpdateOpportunityStateRequest{
+		google.protobuf.StringValue Id = 1;
+		google.protobuf.StringValue Name = 2;
+
+
+	}
+
+	message OpportunityStateResponse {
+		google.protobuf.StringValue Id = 1;
+		google.protobuf.StringValue Name = 2;
+		
+
+	}
+
+	message DeleteOpportunityStateRequest{
+		string Id = 1 ;
+	}
+	message OpportunityStateResDtoMessage{
+			int32 status = 1;
+		OpportunityStateResponse data = 2;
+		map<string, string> errors = 3;
+		google.protobuf.StringValue title = 4;
+	}
+
+
+	message OpportunityStatePageResDto {
+		repeated OpportunityStateResponse items = 1;
+		api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+	}
+
+	message OpportunityStatePageResDtoMessage {
+		int32 status = 1;
+		google.protobuf.StringValue title = 2;
+		map<string, string> errors = 3;
+		OpportunityStatePageResDto data = 4;
+	}
+
+	message OpportunityStateListResDto{
+		repeated OpportunityStateResponse items = 1;
+	}
+
+	message OpportunityStateListResDtoMessage {
+		int32 status = 1;
+		google.protobuf.StringValue title = 2;
+		map<string, string> errors = 3;
+		OpportunityStateListResDto data = 4;
+	}
+
+
+	

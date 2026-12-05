@@ -1,0 +1,59 @@
+
+{
+  "welcome":"welcome",
+ 
+  "Accounts": {
+    "Accounts":"Accounts",
+    "descriptionAcoounts":"Accounts",
+    "id": "Id",
+    "Description": "PO Number",
+    "Name": "PO Data",
+    "poState": "PO State",
+    "deliveryName": "Delivery Name",
+    "contact": "Contact",
+    "shipTo": "Ship To",
+    "totalPrice": "Total Price"
+  },
+  "Inbox": {
+    "Inbox":"Inbox",
+    "descriptionInbox":"f",
+    "Priority": "Priority",
+    "Description": "PO Number",
+    "Name": "PO Data",
+    "poState": "PO State",
+    "deliveryName": "Delivery Name",
+    "contact": "Contact",
+    "shipTo": "Ship To",
+    "totalPrice": "Total Price"
+  },
+"PropsedPo":{
+  "id": "Id",
+  "nO": "NO",
+  "item": "Item",
+  "itemDesc": "Item Description",
+  "originalDate/requiredDate": "Original Date",
+  "ordered": "Ordered",
+  "uOfm": "U Of M",
+  "shipped": "Shipped",
+  "backorder": "Backorder",
+  "unitPrice": "Unit Price",
+  "extPrice": "Extended Price"
+},
+"viewASNs":{
+  "id": "Id",
+  "shipperName": "Shipper Name",
+  "facility": "Facility",
+  "purchaserOrderNo": "Purchaser Order No",
+  "asnNo": "ASN No",
+  "shipTo": "Ship To",
+  "deliveryName": "Delivery Name",
+  "shipDate": "Ship Date",
+  "publishDate": "Publish Date"
+ 
+}}
+
+ 
+
+  
+ 
+

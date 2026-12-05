@@ -1,0 +1,410 @@
+<p-toast></p-toast>
+
+<div class="leads-workspace bg-gray-100 min-h-screen">
+
+  <!-- ══ HEADER ══ -->
+  <div class="page-header">
+    <div class="breadcrumb">Campaigns</div>
+    <div class="page-title-row">
+      <div class="page-icon campaigns-icon">
+        <i class="pi pi-megaphone"></i>
+      </div>
+      <div class="title-area">
+        <div class="list-view-selector" (click)="viewOp.toggle($event)">
+          <h1>{{ selectedViewLabel }}</h1>
+          <span class="dropdown-caret">▾</span>
+        </div>
+      </div>
+    </div>
+    <div class="record-count">{{ paging.total }} items • Updated just now</div>
+  </div>
+
+  <!-- ══ TOOLBAR ══ -->
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <div class="search-list">
+        <i class="pi pi-search"></i>
+        <input type="text" placeholder="Search campaigns..." [(ngModel)]="searchTerm" (input)="onSearch()" />
+      </div>
+    </div>
+    <div class="toolbar-right">
+      <button class="icon-toolbar-btn" title="Refresh" (click)="refreshList()">
+        <i class="pi pi-refresh"></i>
+      </button>
+      <button class="icon-toolbar-btn" title="List view controls" (click)="listViewControlsOp.toggle($event)">
+        <i class="pi pi-sliders-h"></i>
+      </button>
+      <button class="icon-toolbar-btn" [class.active]="isCurrentViewPinned()"
+        [title]="isCurrentViewPinned() ? 'Unpin this view' : 'Pin this view'" (click)="togglePinListView()">
+        <i class="pi" [class.pi-bookmark]="!isCurrentViewPinned()" [class.pi-bookmark-fill]="isCurrentViewPinned()"></i>
+      </button>
+      <button class="icon-toolbar-btn" [class.active]="showQuickFilters" title="Show quick filters" (click)="toggleQuickFilters()">
+        <i class="pi pi-filter"></i>
+      </button>
+      <button class="icon-toolbar-btn" [class.active]="currentDisplayMode === 'Table'" title="Table view" (click)="currentDisplayMode = 'Table'">
+        <i class="pi pi-table"></i>
+      </button>
+      <button class="icon-toolbar-btn" [class.active]="currentDisplayMode === 'Kanban'" title="Kanban view" (click)="currentDisplayMode = 'Kanban'">
+        <i class="pi pi-th-large"></i>
+      </button>
+      <div class="header-actions">
+        <button class="btn-primary" (click)="openNew()">New</button>
+        <button class="btn-danger" (click)="openBulkDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ QUICK FILTER BAR ══ -->
+  <div *ngIf="showQuickFilters"
+       class="quick-filter-bar bg-white px-3 py-2 d-flex align-items-center gap-2 border-bottom">
+    <span class="text-muted small fw-bold">Quick filters:</span>
+    <span *ngFor="let f of quickFilters"
+          class="qf-pill"
+          [class.qf-pill--active]="f.active"
+          (click)="toggleQuickFilter(f)">
+      {{ f.label }}
+    </span>
+    <span class="qf-pill qf-pill--dashed" (click)="addQuickFilter()">
+      <i class="pi pi-plus" style="font-size:10px;"></i> Add filter
+    </span>
+  </div>
+
+  <!-- ══ TABLE ══ -->
+  <div class="table-container p-0">
+    <table *ngIf="currentDisplayMode === 'Table'" class="w-100 sf-table">
+      <thead>
+        <tr>
+          <th style="width:3rem">
+            <p-checkbox [binary]="true" [(ngModel)]="allSelected" (onChange)="toggleSelectAll()"></p-checkbox>
+          </th>
+          <th>Campaign Name <i class="pi pi-chevron-down small"></i></th>
+          <th *ngFor="let f of visibleFields">{{ f.label }} <i class="pi pi-chevron-down small"></i></th>
+          <th style="width:4rem"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of paging.items">
+          <td>
+            <p-checkbox [binary]="true" [(ngModel)]="c.selected" (onChange)="onRowCheckboxChange()"></p-checkbox>
+          </td>
+          <td>
+            <span class="lead-link fw-bold text-primary" style="cursor:pointer"
+                  (click)="goToDetail(c)">
+              {{ c.name }}
+            </span>
+          </td>
+          <td *ngFor="let f of visibleFields">
+            <span *ngIf="f.value === 'status'" class="sf-status-badge" [ngClass]="getStatusClass(c.status)">
+              {{ c.status }}
+            </span>
+            <span *ngIf="f.value === 'startDate'">{{ c.startDate ? (c.startDate | crmDate:'mediumDate') : '—' }}</span>
+            <span *ngIf="f.value === 'endDate'">{{ c.endDate ? (c.endDate | crmDate:'mediumDate') : '—' }}</span>
+            <span *ngIf="f.value === 'budgetedCost'">{{ c.budgetedCost ? ('$' + (c.budgetedCost | number:'1.2-2')) : '—' }}</span>
+            <span *ngIf="f.value === 'expectedRevenue'">{{ c.expectedRevenue ? ('$' + (c.expectedRevenue | number:'1.2-2')) : '—' }}</span>
+            <span *ngIf="f.value === 'type'">{{ c.type || '—' }}</span>
+          </td>
+
+          <!-- ══ Row actions: 7 items ══ -->
+          <td class="text-center">
+            <button pButton type="button" icon="pi pi-ellipsis-v"
+                    class="p-button-text p-button-secondary p-button-sm"
+                    (click)="toggleRowMenu($event, c)">
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Same condition as the table: the Kanban view below shows every card, so a pager under it
+         would be describing rows that are not there. -->
+    <crm-list-paginator *ngIf="currentDisplayMode === 'Table'" [paging]="paging"></crm-list-paginator>
+
+    <!-- ══ KANBAN VIEW (grouped by Status) ══ -->
+    <div *ngIf="currentDisplayMode === 'Kanban'" class="d-flex gap-3 p-3" style="overflow-x:auto;">
+      <div *ngFor="let group of campaignKanbanGroups" style="min-width:260px;max-width:300px;flex:1;">
+        <div class="d-flex justify-content-between align-items-center p-2 bg-white border-round-top border"
+             style="font-weight:700;font-size:13px;">
+          <span>{{ group.status }}</span>
+          <span class="badge bg-secondary rounded-pill">{{ group.campaigns.length }}</span>
+        </div>
+        <div class="d-flex flex-column gap-2 p-2 border border-top-0 bg-light" style="min-height:100px;">
+          <div *ngFor="let c of group.campaigns"
+               class="bg-white p-2 border-round shadow-sm cursor-pointer"
+               (click)="goToDetail(c)">
+            <div class="fw-semibold small" style="color:var(--brand-primary);">{{ c.name }}</div>
+            <div class="text-muted" style="font-size:11px;">{{ c.type || '—' }}</div>
+            <div class="text-muted" style="font-size:11px;" *ngIf="c.budgetedCost">
+              ${{ c.budgetedCost | number:'1.2-2' }}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div *ngIf="campaignKanbanGroups.length === 0" class="text-center text-muted py-5 w-100">
+        No campaigns to display.
+      </div>
+    </div>
+
+    <div *ngIf="paging.loading && !paging.items.length" class="text-center text-muted py-5" data-test="list-loading">
+      <i class="pi pi-spin pi-spinner me-1"></i>Loading campaigns...
+    </div>
+    <div *ngIf="paging.error && !paging.loading" class="text-center py-4" role="alert" data-test="list-error">
+      <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The campaigns could not be read from the server.</p>
+      <p class="text-muted small mb-2">{{ paging.error }}</p>
+      <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="paging.load()"></button>
+    </div>
+    <div *ngIf="paging.total === 0 && !paging.loading && !paging.error && currentDisplayMode === 'Table'" class="text-center py-5">
+      <i class="pi pi-megaphone" style="font-size:3rem;color:var(--brand-border-strong);"></i>
+      <p class="text-muted mt-3">No campaigns found.</p>
+      <button pButton label="Create Your First Campaign"
+        class="p-button-outlined mt-2" (click)="openNew()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ROW ACTIONS MENU (7 items) ══ -->
+<p-menu #rowMenu [model]="rowActions" [popup]="true" styleClass="sf-row-menu" appendTo="body"></p-menu>
+
+<!-- ══ LIST VIEW CONTROLS OVERLAY ══ -->
+<p-overlayPanel #listViewControlsOp styleClass="sf-lv-controls-panel">
+  <div class="lv-controls-menu" style="min-width:210px;">
+    <div *ngFor="let item of listViewControlItems"
+         class="lv-ctrl-item"
+         [class.lv-ctrl-item--danger]="item.danger"
+         (click)="item.command && item.command(); listViewControlsOp.hide()">
+      <i [class]="'pi ' + item.icon"></i>
+      <span>{{ item.label }}</span>
+    </div>
+  </div>
+</p-overlayPanel>
+
+<!-- ══ NEW / EDIT DIALOG ══ -->
+<p-dialog
+  [(visible)]="displayNewCampaignDialog"
+  [header]="isEditMode ? 'Edit ' + newCampaign.name : 'New Campaign'"
+  [modal]="true" [style]="{width: '850px'}" styleClass="sf-dialog" appendTo="body">
+  <div class="p-4">
+    <h6 class="text-primary mb-3">Campaign Information</h6>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="small fw-bold"><span class="text-danger">*</span> Campaign Name</label>
+        <input type="text" pInputText class="w-100" [(ngModel)]="newCampaign.name"
+          placeholder="Enter campaign name">
+      </div>
+      <div class="col-md-6">
+        <label class="small fw-bold">Status</label>
+        <p-dropdown [options]="campaignStatuses" [(ngModel)]="newCampaign.status"
+          class="w-100" styleClass="w-100"></p-dropdown>
+      </div>
+      <div class="col-md-6">
+        <label class="small fw-bold">Type</label>
+        <p-dropdown [options]="campaignTypes" [(ngModel)]="newCampaign.type"
+          class="w-100" styleClass="w-100"></p-dropdown>
+      </div>
+      <div class="col-md-6 d-flex align-items-end gap-2 pb-1">
+        <p-checkbox [(ngModel)]="newCampaign.isActive" [binary]="true" inputId="newCampaignActive"></p-checkbox>
+        <label for="newCampaignActive" class="small fw-bold mb-0">Active</label>
+      </div>
+      <div class="col-md-6">
+        <label class="small fw-bold">Parent Campaign</label>
+        <p-dropdown [options]="availableCampaigns"
+          [(ngModel)]="newCampaign.parentCampaignId"
+          [placeholder]="parentsLoading ? 'Loading campaigns…' : '-- None --'" [showClear]="true" [disabled]="parentsLoading"
+          class="w-100" styleClass="w-100"></p-dropdown>
+        <div *ngIf="parentsError && !parentsLoading" class="small text-danger mt-1" role="alert">
+          The campaigns could not be read from the server: {{ parentsError }}
+          <a href="javascript:void(0)" (click)="retryParents()">Try again</a>
+        </div>
+      </div>
+      <div class="col-12">
+        <label class="small fw-bold">Description</label>
+        <textarea pInputText class="w-100" rows="2"
+          [(ngModel)]="newCampaign.description"></textarea>
+      </div>
+    </div>
+    <h6 class="text-primary mb-3 mt-4">Planning</h6>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="small fw-bold mb-1 d-block">Start Date</label>
+        <p-calendar [(ngModel)]="newCampaign.startDate" [showIcon]="true"
+          appendTo="body" styleClass="w-100" placeholder="mm/dd/yyyy"></p-calendar>
+      </div>
+      <div class="col-md-6">
+        <label class="small fw-bold mb-1 d-block">End Date</label>
+        <p-calendar [(ngModel)]="newCampaign.endDate" [showIcon]="true"
+          appendTo="body" styleClass="w-100" placeholder="mm/dd/yyyy"></p-calendar>
+      </div>
+      <div class="col-md-6">
+        <label class="small fw-bold mb-1 d-block">Num Sent in Campaign</label>
+        <p-inputNumber [(ngModel)]="newCampaign.numSent"
+          class="w-100" styleClass="w-100" placeholder="0"></p-inputNumber>
+      </div>
+      <div class="col-md-6">
+        <label class="small fw-bold mb-1 d-block">Expected Revenue</label>
+        <p-inputNumber [(ngModel)]="newCampaign.expectedRevenue"
+          mode="currency" currency="USD" locale="en-US"
+          class="w-100" styleClass="w-100" placeholder="$0.00"></p-inputNumber>
+      </div>
+      <div class="col-md-6">
+        <label class="small fw-bold mb-1 d-block">Budgeted Cost</label>
+        <p-inputNumber [(ngModel)]="newCampaign.budgetedCost"
+          mode="currency" currency="USD" locale="en-US"
+          class="w-100" styleClass="w-100" placeholder="$0.00"></p-inputNumber>
+      </div>
+      <div class="col-md-6">
+        <label class="small fw-bold mb-1 d-block">Actual Cost</label>
+        <p-inputNumber [(ngModel)]="newCampaign.actualCost"
+          mode="currency" currency="USD" locale="en-US"
+          class="w-100" styleClass="w-100" placeholder="$0.00"></p-inputNumber>
+      </div>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary"
+      (click)="displayNewCampaignDialog = false"></button>
+    <button pButton label="Save" class="p-button-primary px-4" [loading]="saving" [disabled]="saving"
+      (click)="saveCampaign()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- ══ DELETE DIALOG ══ -->
+<p-dialog header="Delete Campaign" [(visible)]="displayDeleteDialog"
+  [modal]="true" [style]="{width:'450px'}" styleClass="sf-dialog">
+  <div class="p-3 text-center">
+    <p class="m-0">Are you sure you want to delete
+      <strong>"{{ selectedCampaign?.name }}"</strong>?
+    </p>
+  </div>
+  <ng-template pTemplate="footer">
+    <div class="d-flex justify-content-center gap-2">
+      <button pButton label="Cancel" class="p-button-outlined p-button-secondary"
+        (click)="displayDeleteDialog = false"></button>
+      <button pButton label="Delete" class="p-button-danger" [loading]="saving" [disabled]="saving"
+        (click)="confirmDelete()"></button>
+    </div>
+  </ng-template>
+</p-dialog>
+<!-- ══ BULK DELETE DIALOG ══ -->
+<p-dialog header="Delete Campaigns" [(visible)]="displayBulkDeleteDialog"
+  [modal]="true" [style]="{width:'450px'}" styleClass="sf-dialog">
+  <div class="p-3 text-center">
+    <p class="m-0">Are you sure you want to delete <strong>{{ getSelectedIds().length }}</strong> campaign(s)?</p>
+    <p class="text-muted small mt-2 mb-0">This action cannot be undone.</p>
+  </div>
+  <ng-template pTemplate="footer">
+    <div class="d-flex justify-content-center gap-2">
+      <button pButton label="Cancel" class="p-button-outlined p-button-secondary"
+        (click)="displayBulkDeleteDialog = false"></button>
+      <button pButton label="Delete" class="p-button-danger" [loading]="saving" [disabled]="saving"
+        (click)="confirmBulkDelete()"></button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+ <!-- ══ CHANGE OWNER DIALOG ══ -->
+
+<!-- ══ NEW/RENAME/CLONE LIST VIEW DIALOG ══ -->
+<p-dialog [header]="dialogHeader" [(visible)]="displayNewListDialog"
+  [modal]="true" [style]="{width:'450px'}" styleClass="sf-dialog">
+  <div class="p-3">
+    <label class="small fw-bold d-block mb-2">List View Name</label>
+    <input type="text" pInputText [(ngModel)]="listName" class="w-100">
+    <div *ngIf="!isRenameMode" class="mt-3">
+      <label class="small fw-bold d-block mb-2">Who sees this list view?</label>
+      <div class="field-radiobutton flex align-items-start mb-2">
+        <p-radioButton name="visibility" value="only-me" [(ngModel)]="visibility" inputId="clv1"></p-radioButton>
+        <label for="clv1" class="cursor-pointer ms-2 mb-0">Only I can see this list view</label>
+      </div>
+      <div class="field-radiobutton flex align-items-start">
+        <p-radioButton name="visibility" value="all-users" [(ngModel)]="visibility" inputId="clv2"></p-radioButton>
+        <label for="clv2" class="cursor-pointer ms-2 mb-0">All users can see this list view</label>
+      </div>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary"
+      (click)="displayNewListDialog = false"></button>
+    <button pButton [label]="isCloneMode ? 'Clone' : 'Save'" class="p-button-primary px-4"
+      [disabled]="!listName.trim() || views.saving" [loading]="views.saving" (click)="saveListView()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- ══ SHARING SETTINGS DIALOG ══ -->
+<p-dialog header="Sharing Settings" [(visible)]="displaySharingDialog" [modal]="true" [style]="{width: '500px'}"
+  [draggable]="false" [resizable]="false" styleClass="sf-dialog">
+  <div class="p-fluid mt-2 p-3">
+    <p class="text-sm text-600 mb-4">Who should be able to see this list view?</p>
+    <div class="flex flex-column gap-4">
+      <div class="field-radiobutton flex align-items-start">
+        <p-radioButton name="sharing" value="private" [(ngModel)]="visibility" inputId="csh1"></p-radioButton>
+        <label for="csh1" class="font-bold text-900 block cursor-pointer ms-2">Only I can see this list view</label>
+      </div>
+      <div class="field-radiobutton flex align-items-start">
+        <p-radioButton name="sharing" value="public" [(ngModel)]="visibility" inputId="csh2"></p-radioButton>
+        <label for="csh2" class="font-bold text-900 block cursor-pointer ms-2">All users can see this list view</label>
+      </div>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-outlined p-button-secondary px-4"
+      (click)="displaySharingDialog = false"></button>
+    <button pButton label="Save" class="p-button-primary px-5" (click)="saveSharingSettings()"
+      [disabled]="views.saving" [loading]="views.saving"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- ══ SELECT FIELDS TO DISPLAY DIALOG ══ -->
+<p-dialog header="Select Fields to Display" [(visible)]="displayFieldsDialog" [modal]="true"
+  [style]="{width: '750px'}" [draggable]="false" [resizable]="false" styleClass="sf-dialog">
+  <div class="mt-2">
+    <p-pickList [source]="availableFields" [target]="visibleFields" sourceHeader="Available Fields"
+      targetHeader="Visible Fields" [dragdrop]="true" [responsive]="true" [sourceStyle]="{height: '300px'}"
+      [targetStyle]="{height: '300px'}" breakpoint="800px">
+      <ng-template let-field pTemplate="item">
+        <div class="text-sm p-1">{{ field.label }}</div>
+      </ng-template>
+    </p-pickList>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-outlined p-button-secondary px-4"
+      (click)="displayFieldsDialog = false"></button>
+    <button pButton label="Save" class="p-button-primary px-5" (click)="saveFields()"></button>
+  </ng-template>
+</p-dialog>
+<!-- ══ VIEW OPTIONS ══ -->
+<p-overlayPanel #viewOp>
+  <div class="list-view-options" style="width:250px;">
+    <div class="p-3 border-bottom bg-light fw-bold text-muted small">LIST VIEWS</div>
+    <div class="options-container py-2">
+      <div *ngFor="let view of listViews"
+        class="view-item p-2 px-3 cursor-pointer d-flex justify-content-between align-items-center"
+        [class.active-view]="!views.selected && view.label === selectedViewLabel"
+        (click)="onViewChange(view); viewOp.hide()">
+        <span>{{ view.label }}</span>
+        <i *ngIf="!views.selected && view.label === selectedViewLabel"
+           class="pi pi-check text-primary small"></i>
+      </div>
+    </div>
+    <div *ngIf="views.loading" class="px-3 py-2 border-top small text-muted" data-test="saved-views-loading">
+      <i class="pi pi-spin pi-spinner me-2"></i>Loading saved views…
+    </div>
+    <div *ngIf="views.error && !views.loading" class="px-3 py-2 border-top small" role="alert" data-test="saved-views-error">
+      <span class="text-danger">Saved views could not be read from the server: {{ views.error }}</span>
+      <a href="javascript:void(0)" class="ms-1" (click)="views.reload()">Try again</a>
+    </div>
+    <ng-container *ngIf="!views.loading && !views.error && views.savedViews.length">
+      <div class="px-3 pt-2 pb-1 border-top fw-bold text-muted small">SAVED VIEWS</div>
+      <div class="options-container pb-2">
+        <div *ngFor="let view of views.savedViews"
+          class="view-item p-2 px-3 cursor-pointer d-flex justify-content-between align-items-center"
+          [class.active-view]="views.selected?.id === view.id" (click)="onSavedViewChange(view); viewOp.hide()">
+          <span>
+            {{ view.name }}
+            <i *ngIf="view.visibility === 'AllUsers'" class="pi pi-users text-muted ms-1" style="font-size:11px;"
+              [title]="view.isMine ? 'Shared with all users' : 'Shared by another user'"></i>
+          </span>
+          <i *ngIf="views.selected?.id === view.id" class="pi pi-check text-primary small"></i>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</p-overlayPanel>

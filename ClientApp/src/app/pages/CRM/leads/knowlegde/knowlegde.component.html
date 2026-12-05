@@ -1,0 +1,367 @@
+<div class="kb">
+
+  <!-- Subnav (kept consistent with Cases/Analytics) -->
+  <nav class="svc-subnav">
+    <span class="svc-subnav__title">Service</span>
+    <div class="svc-subnav__links">
+      <span *ngFor="let tab of tabs"
+          class="svc-subnav__item"
+          [class.active]="activeTab === tab.key"
+          (click)="navigate(tab)">
+      {{ tab.label }}
+      <i *ngIf="tab.hasDropdown" class="pi pi-chevron-down"></i>
+    </span>
+    </div>
+  </nav>
+
+  <!-- Alert --> 
+  <div class="kb-alert" *ngIf="alertMessage">
+    <i class="pi pi-info-circle kb-alert__icon"></i>
+    <span>{{ alertMessage }}</span>
+    <button class="kb-alert__close" (click)="alertMessage = ''">
+      <i class="pi pi-times"></i>
+    </button>
+  </div>
+
+  <!-- List Header -->
+  <div class="kb-header">
+    <div class="kb-header__left">
+      <span class="kb-header__breadcrumb">Knowledge</span>
+
+      <div class="kb-header__title-row">
+        <div class="kb-header__icon"><i class="pi pi-book"></i></div>
+
+        <div class="kb-views" (clickOutside)="showViewMenu = false">
+          <h1 class="kb-header__title" (click)="toggleViewMenu()">
+            {{ activeView }}
+            <i class="pi pi-chevron-down"></i>
+          </h1>
+
+          <div class="kb-views__dropdown" *ngIf="showViewMenu">
+            <div class="kb-views__search">
+              <i class="pi pi-search"></i>
+              <input type="text" placeholder="Search views..."
+                     [(ngModel)]="viewSearch"
+                     (click)="$event.stopPropagation()" />
+            </div>
+            <div class="kb-views__item"
+                 *ngFor="let v of filteredViews"
+                 [class.active]="activeView === v"
+                 (click)="selectView(v)">
+              <i class="pi pi-check" *ngIf="activeView === v"></i>
+              <span>{{ v }}</span>
+            </div>
+          </div>
+        </div>
+
+        <i class="pi" [ngClass]="isPinned ? 'pi-bookmark-fill' : 'pi-bookmark'"
+           pTooltip="{{ isPinned ? 'Unpin from Nav Bar' : 'Pin to Nav Bar' }}" tooltipPosition="top"
+           style="cursor:pointer" (click)="togglePin()"></i>
+      </div>
+
+      <p class="kb-header__meta">
+        {{ paging.total }} item{{ paging.total === 1 ? '' : 's' }}
+      </p>
+    </div>
+
+    <div class="kb-header__actions" [class.kb-header__actions--busy]="busy">
+      <span class="kb-action-link" (click)="openNewArticle()">New</span>
+      <span class="kb-action-link" (click)="onPublish()">Publish</span>
+      <span class="kb-action-link" (click)="onAssign()">Assign</span>
+      <span class="kb-action-link" (click)="onArchive()">Archive</span>
+      <span class="kb-action-link" (click)="onDeleteArticles()">Delete Article</span>
+      <i class="pi pi-spin pi-spinner" *ngIf="busy" aria-label="Saving"></i>
+      <div class="kb-more" (clickOutside)="showMoreMenu = false">
+        <i class="pi pi-chevron-down kb-more__trigger" (click)="toggleMoreMenu()"></i>
+        <div class="kb-more__menu" *ngIf="showMoreMenu">
+          <div (click)="deleteDraftSelected()">Delete Draft</div>
+          <div (click)="restoreSelected()">Restore</div>
+          <div (click)="changeOwnerFromMenu()">Change Owner</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table Controls -->
+  <div class="kb-table-controls">
+    <div class="kb-search">
+      <i class="pi pi-search"></i>
+      <input type="text" placeholder="Search this list..." [(ngModel)]="searchTerm" />
+    </div>
+    <div class="kb-table-controls__right">
+      <div class="kb-list-settings" (clickOutside)="showListSettingsMenu = false">
+        <button class="ctrl-icon-btn" pTooltip="List Settings" tooltipPosition="top" (click)="toggleListSettingsMenu()">
+          <i class="pi pi-cog"></i>
+        </button>
+        <div class="kb-list-settings__menu" *ngIf="showListSettingsMenu">
+          <div (click)="openNewView()">New</div>
+          <div (click)="openCloneView()">Clone</div>
+          <div (click)="openRenameView()">Rename</div>
+          <div (click)="openSharingSettings()">Sharing Settings</div>
+          <div (click)="openFieldsDialog()">Select Fields to Display</div>
+          <div (click)="deleteCurrentView()">Delete</div>
+          <div (click)="resetColumnWidths()">Reset Column Widths</div>
+        </div>
+      </div>
+      <button class="ctrl-icon-btn" pTooltip="Table view" tooltipPosition="top" (click)="toggleTableView()">
+        <i class="pi pi-table"></i>
+      </button>
+      <button class="ctrl-icon-btn" pTooltip="Refresh" tooltipPosition="top" (click)="refreshArticles()">
+        <i class="pi pi-refresh"></i>
+      </button>
+      <button class="ctrl-icon-btn" pTooltip="Sort" tooltipPosition="top" (click)="toggleSort()">
+        <i class="pi pi-sort-alt"></i>
+      </button>
+      <button class="ctrl-icon-btn" pTooltip="History" tooltipPosition="top" (click)="toggleHistoryPanel()">
+        <i class="pi pi-history"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="kb-table-wrap">
+    <div class="kb-state" *ngIf="paging.loading" data-test="articles-loading">
+      <i class="pi pi-spin pi-spinner"></i> Loading articles…
+    </div>
+    <div class="kb-state kb-state--error" *ngIf="paging.error && !paging.loading" role="alert" data-test="articles-error">
+      <i class="pi pi-times-circle"></i> The articles could not be read from the server: {{ paging.error }}
+      <a href="javascript:void(0)" (click)="paging.load()">Try again</a>
+    </div>
+    <table class="kb-table" *ngIf="!paging.loading && !paging.error && articles.length > 0">
+      <thead>
+        <tr>
+          <th class="col-check">
+            <input type="checkbox" [checked]="allSelected" (change)="toggleSelectAll($event)" />
+          </th>
+          <th (click)="sortBy('title')">Article Title <i class="pi" [ngClass]="sortColumn === 'title' ? (sortDir === 'asc' ? 'pi-chevron-up' : 'pi-chevron-down') : 'pi-chevron-down'"></i></th>
+          <th *ngIf="visibleColumns.summary" (click)="sortBy('summary')">Summary <i class="pi pi-chevron-down"></i></th>
+          <th *ngIf="visibleColumns.articleNumber" (click)="sortBy('articleNumber')">Article Number <i class="pi pi-chevron-down"></i></th>
+          <th *ngIf="visibleColumns.publishedDate" (click)="sortBy('publishedDate')">Published Date <i class="pi pi-chevron-down"></i></th>
+          <th *ngIf="visibleColumns.publicationStatus" (click)="sortBy('publicationStatus')">Publication Status <i class="pi pi-chevron-down"></i></th>
+          <th *ngIf="visibleColumns.validationStatus" (click)="sortBy('validationStatus')">Validation Status <i class="pi pi-chevron-down"></i></th>
+          <th class="col-action"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let a of filteredArticles" [class.kb-table__row--selected]="a.selected">
+          <td class="col-check">
+            <input type="checkbox" [(ngModel)]="a.selected" (change)="onRowSelect()" />
+          </td>
+          <td><span class="kb-link" (click)="viewArticle(a)">{{ a.title }}</span></td>
+          <td *ngIf="visibleColumns.summary" class="kb-summary-cell">{{ a.summary }}</td>
+          <td *ngIf="visibleColumns.articleNumber">{{ a.articleNumber }}</td>
+          <td *ngIf="visibleColumns.publishedDate">{{ a.publishedDate ? (a.publishedDate | crmDate:'MMM d, y') : '—' }}</td>
+          <td *ngIf="visibleColumns.publicationStatus"><span class="badge" [ngClass]="'badge--' + a.publicationStatus.toLowerCase()">{{ a.publicationStatus }}</span></td>
+          <td *ngIf="visibleColumns.validationStatus"><span class="badge" [ngClass]="'badge--' + a.validationStatus.toLowerCase().replace(' ','-')">{{ a.validationStatus }}</span></td>
+          <td class="col-action" (clickOutside)="openRowMenuId = null">
+            <button class="row-action-btn" (click)="toggleRowMenu(a.id)"><i class="pi pi-chevron-down"></i></button>
+            <div class="kb-row-menu" *ngIf="openRowMenuId === a.id">
+              <div (click)="viewArticle(a)"><i class="pi pi-eye"></i> View</div>
+              <div (click)="editArticle(a)"><i class="pi pi-pencil"></i> Edit</div>
+              <div (click)="onPublish(a)" *ngIf="a.publicationStatus !== 'Published'"><i class="pi pi-upload"></i> Publish</div>
+              <div (click)="onArchive(a)" *ngIf="a.publicationStatus !== 'Archived'"><i class="pi pi-box"></i> Archive</div>
+              <div (click)="onDeleteArticles(a)" class="kb-row-menu__danger"><i class="pi pi-trash"></i> Delete</div>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="paging.total === 0 && !paging.loading">
+          <td colspan="8" class="kb-empty-row">No articles match "{{ activeView }}".</td>
+        </tr>
+      </tbody>
+    </table>
+    <crm-list-paginator [paging]="paging"></crm-list-paginator>
+
+    <!-- Empty State (no articles at all yet) -->
+    <div class="kb-empty" *ngIf="!paging.loading && !paging.error && articles.length === 0">
+      <div class="kb-empty__illustration">
+        <div class="kb-empty__circle">
+          <i class="pi pi-book kb-empty__book"></i>
+          <div class="kb-empty__spark"><i class="pi pi-sparkles"></i></div>
+        </div>
+      </div>
+      <h3 class="kb-empty__title">Solve issues faster with Knowledge</h3>
+      <p class="kb-empty__desc">
+        Find or create articles with answers to frequent questions, service procedures, how-to's, FAQs, and more.
+        Give people the information they need across channels.
+      </p>
+      <button class="sf-btn sf-btn--primary" (click)="openNewArticle()">Add an Article</button>
+    </div>
+  </div>
+
+  <!-- New / Edit Knowledge Dialog -->
+  <p-dialog [header]="editingId ? 'Edit Knowledge' : 'New Knowledge'" [(visible)]="showArticleDialog" [modal]="true"
+            [style]="{width:'700px'}" styleClass="sf-dialog" (onShow)="onDialogShow()">
+    <p class="sf-form__required-note">* = Required Information</p>
+
+    <div class="sf-form__section">Information</div>
+    <div class="sf-form__field sf-form__field--full">
+      <label>* Title</label>
+      <input type="text" class="sf-form__input" [(ngModel)]="draftArticle.title" (input)="onTitleInput()" />
+    </div>
+    <div class="sf-form__field sf-form__field--full mt-2">
+      <label>* URL Name</label>
+      <input type="text" class="sf-form__input" [(ngModel)]="draftArticle.urlName" (input)="onUrlNameInput()" />
+    </div>
+
+    <div class="sf-form__field sf-form__field--full mt-2">
+      <label>Article Body</label>
+      <div class="kb-editor">
+        <div class="kb-editor__toolbar">
+          <button type="button" class="kb-editor__btn" (click)="exec('undo')" pTooltip="Undo" tooltipPosition="top"><i class="pi pi-undo"></i></button>
+          <button type="button" class="kb-editor__btn" (click)="exec('redo')" pTooltip="Redo" tooltipPosition="top"><i class="pi pi-refresh"></i></button>
+          <select class="kb-editor__format" (change)="exec('formatBlock', $any($event.target).value)">
+            <option value="p">Paragraph</option>
+            <option value="h1">Heading 1</option>
+            <option value="h2">Heading 2</option>
+            <option value="h3">Heading 3</option>
+          </select>
+          <button type="button" class="kb-editor__btn" (click)="exec('bold')" pTooltip="Bold" tooltipPosition="top"><b>B</b></button>
+          <button type="button" class="kb-editor__btn" (click)="exec('italic')" pTooltip="Italic" tooltipPosition="top"><i>I</i></button>
+          <button type="button" class="kb-editor__btn" (click)="exec('underline')" pTooltip="Underline" tooltipPosition="top"><u>U</u></button>
+          <button type="button" class="kb-editor__btn" (click)="exec('strikeThrough')" pTooltip="Strikethrough" tooltipPosition="top"><s>S</s></button>
+          <button type="button" class="kb-editor__btn" (click)="exec('justifyLeft')" pTooltip="Align left" tooltipPosition="top"><i class="pi pi-align-left"></i></button>
+          <button type="button" class="kb-editor__btn" (click)="exec('justifyCenter')" pTooltip="Align center" tooltipPosition="top"><i class="pi pi-align-center"></i></button>
+          <button type="button" class="kb-editor__btn" (click)="exec('justifyRight')" pTooltip="Align right" tooltipPosition="top"><i class="pi pi-align-right"></i></button>
+        </div>
+        <div class="kb-editor__body" #editorRef contenteditable="true" (input)="onEditorInput()"></div>
+        <div class="kb-editor__footer">{{ wordCount }} words</div>
+      </div>
+    </div>
+
+    <div class="sf-form__section mt-2">Visibility</div>
+    <div class="kb-visibility-row">
+      <label class="kb-checkbox"><input type="checkbox" [(ngModel)]="draftArticle.visibleInternal" /> Visible In Internal App</label>
+      <label class="kb-checkbox"><input type="checkbox" [(ngModel)]="draftArticle.visibleCustomer" /> Visible to Customer</label>
+    </div>
+
+    <div class="sf-form__section mt-2">Details</div>
+    <div class="kb-details-grid">
+      <div class="kb-details-grid__item">
+        <span>Article Created Date</span>
+        <strong>{{ (editingId && currentArticle?.createdDate) ? (currentArticle!.createdDate | crmDate:'MMM d, y, h:mm a') : '—' }}</strong>
+      </div>
+      <div class="kb-details-grid__item">
+        <span>Article Number</span>
+        <strong>{{ editingId ? (currentArticle?.articleNumber || '—') : 'Given when saved' }}</strong>
+      </div>
+      <div class="kb-details-grid__item">
+        <span>Article Archived Date</span>
+        <strong>{{ (editingId && currentArticle?.archivedDate) ? (currentArticle!.archivedDate | crmDate:'MMM d, y, h:mm a') : '—' }}</strong>
+      </div>
+      <div class="kb-details-grid__item">
+        <span>Last Modified By</span>
+        <strong>{{ editingId ? (currentArticle?.lastModifiedBy || '—') : '—' }}</strong>
+      </div>
+      <div class="kb-details-grid__item">
+        <span>Article Total View Count</span>
+        <strong>{{ editingId ? (currentArticle?.viewCount ?? 0) : '—' }}</strong>
+      </div>
+      <div class="kb-details-grid__item">
+        <span>Archived By</span>
+        <strong>{{ editingId ? (currentArticle?.archivedBy || '—') : '—' }}</strong>
+      </div>
+    </div>
+
+    <p class="kb-state kb-state--error mt-2 mb-0" *ngIf="saveError" role="alert" data-test="article-save-error">
+      <i class="pi pi-times-circle"></i> {{ saveError }}
+    </p>
+
+    <ng-template pTemplate="footer">
+      <div class="sf-dialog__footer-actions">
+        <button class="sf-btn sf-btn--neutral" [disabled]="busy" (click)="showArticleDialog = false">Cancel</button>
+        <button class="sf-btn sf-btn--neutral" *ngIf="!editingId" [disabled]="busy" (click)="saveAndNew()">Save &amp; New</button>
+        <button class="sf-btn sf-btn--primary" [disabled]="busy" (click)="saveArticle()">{{ busy ? 'Saving…' : 'Save' }}</button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Quick View Dialog -->
+  <p-dialog [header]="quickViewArticle?.title || ''" [(visible)]="showQuickView" [modal]="true"
+            [style]="{width:'560px'}" styleClass="sf-dialog">
+    <div class="kb-quickview" *ngIf="quickViewArticle">
+      <div class="kb-quickview__row"><span>Article Number</span><strong>{{ quickViewArticle.articleNumber }}</strong></div>
+      <div class="kb-quickview__row"><span>Owner</span><strong>{{ quickViewArticle.owner }}</strong></div>
+      <div class="kb-quickview__row"><span>Publication Status</span><strong>{{ quickViewArticle.publicationStatus }}</strong></div>
+      <div class="kb-quickview__row"><span>Validation Status</span><strong>{{ quickViewArticle.validationStatus }}</strong></div>
+      <div class="kb-quickview__row"><span>Total Views</span><strong>{{ quickViewArticle.viewCount }}</strong></div>
+      <div class="kb-quickview__row" *ngIf="quickViewArticle.publishedDate"><span>Published</span><strong>{{ quickViewArticle.publishedDate | crmDate:'MMM d, y' }}</strong></div>
+      <div class="kb-quickview__body crm-text-break" [innerHTML]="quickViewArticle.body || 'No content has been added to this article yet.'"></div>
+    </div>
+    <ng-template pTemplate="footer">
+      <button class="sf-btn sf-btn--primary" (click)="showQuickView = false">Close</button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Assign Dialog -->
+  <p-dialog header="Assign" [(visible)]="showAssign" [modal]="true" [style]="{width:'460px'}" styleClass="sf-dialog">
+    <div class="sf-form">
+      <p class="sf-form__selected-info">You've selected {{ selectedCount }} article{{ selectedCount > 1 ? 's' : '' }}.</p>
+      <div class="sf-form__field mt-2">
+        <label>* New Owner</label>
+        <p-dropdown [options]="assignTargets" [(ngModel)]="assignOwner" optionLabel="name" optionValue="name"
+          [filter]="true" filterBy="name" [editable]="true" placeholder="Choose or type the new owner"
+          styleClass="w-full" appendTo="body"></p-dropdown>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <div class="sf-dialog__footer-actions">
+        <button class="sf-btn sf-btn--neutral" [disabled]="busy" (click)="showAssign = false">Cancel</button>
+        <button class="sf-btn sf-btn--primary" [disabled]="busy || !assignOwner?.trim()" (click)="submitAssign()">{{ busy ? 'Saving…' : 'Assign' }}</button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Delete Confirm Dialog -->
+  <p-dialog header="Delete Article" [(visible)]="showDeleteConfirm" [modal]="true" [style]="{width:'400px'}" styleClass="sf-dialog">
+    <p>Delete {{ pendingDeleteIds.length }} article{{ pendingDeleteIds.length > 1 ? 's' : '' }}? This can't be undone.</p>
+    <ng-template pTemplate="footer">
+      <div class="sf-dialog__footer-actions">
+        <button class="sf-btn sf-btn--neutral" [disabled]="busy" (click)="cancelDelete()">Cancel</button>
+        <button class="sf-btn sf-btn--danger" [disabled]="busy" (click)="confirmDelete()">{{ busy ? 'Deleting…' : 'Delete' }}</button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- New / Clone / Rename List View Dialog -->
+  <p-dialog [header]="viewDialogMode === 'rename' ? 'Rename List View' : (viewDialogMode === 'clone' ? 'Clone List View' : 'New List View')"
+            [(visible)]="showViewNameDialog" [modal]="true" [style]="{width:'400px'}" styleClass="sf-dialog">
+    <div class="sf-form__field sf-form__field--full">
+      <label>* List View Name</label>
+      <input type="text" class="sf-form__input" [(ngModel)]="newViewName" />
+    </div>
+    <ng-template pTemplate="footer">
+      <div class="sf-dialog__footer-actions">
+        <button class="sf-btn sf-btn--neutral" (click)="showViewNameDialog = false">Cancel</button>
+        <button class="sf-btn sf-btn--primary" (click)="saveViewName()">Save</button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Select Fields to Display Dialog -->
+  <p-dialog header="Select Fields to Display" [(visible)]="showFieldsDialog" [modal]="true" [style]="{width:'380px'}" styleClass="sf-dialog">
+    <div class="kb-fields-list">
+      <label class="kb-fields-list__item kb-fields-list__item--locked">
+        <input type="checkbox" checked disabled /> Article Title
+      </label>
+      <label class="kb-fields-list__item">
+        <input type="checkbox" [(ngModel)]="visibleColumns.summary" /> Summary
+      </label>
+      <label class="kb-fields-list__item">
+        <input type="checkbox" [(ngModel)]="visibleColumns.articleNumber" /> Article Number
+      </label>
+      <label class="kb-fields-list__item">
+        <input type="checkbox" [(ngModel)]="visibleColumns.publishedDate" /> Published Date
+      </label>
+      <label class="kb-fields-list__item">
+        <input type="checkbox" [(ngModel)]="visibleColumns.publicationStatus" /> Publication Status
+      </label>
+      <label class="kb-fields-list__item">
+        <input type="checkbox" [(ngModel)]="visibleColumns.validationStatus" /> Validation Status
+      </label>
+    </div>
+    <ng-template pTemplate="footer">
+      <button class="sf-btn sf-btn--primary" (click)="showFieldsDialog = false">Done</button>
+    </ng-template>
+  </p-dialog>
+
+</div>

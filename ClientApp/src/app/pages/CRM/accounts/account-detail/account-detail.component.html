@@ -1,0 +1,1121 @@
+<p-toast></p-toast>
+
+<div class="lead-workspace p-4" style="background-color: var(--brand-surface-subtle); min-height: 100vh;"
+     *ngIf="loadState === 'ready'; else accountLoadState">
+
+  <!-- ── Header ── -->
+  <div class="sf-unified-header d-flex align-items-center justify-content-between p-3 mb-4 shadow-sm"
+       style="border-left: 4px solid #3b5998;">
+    <div class="header-left d-flex align-items-center gap-3">
+      <div class="account-avatar-circle">
+        {{ getInitials() }}
+      </div>
+      <div class="d-flex flex-column">
+        <span class="sf-entity-label">Account</span>
+        <h4 class="mb-0 sf-entity-name">{{ accountData?.name }}
+          <span class="ad-status-chip" [class.ad-status-inactive]="accountData?.isActive === false"
+                role="status">{{ accountData?.isActive === false ? 'Inactive' : 'Active' }}</span></h4>
+        <span class="text-muted small" *ngIf="accountData?.type">
+          <i class="pi pi-tag me-1" style="font-size:11px;"></i>{{ accountData?.type }}
+        </span>
+        <crm-record-labels class="mt-1" recordType="account" [recordId]="accountId"></crm-record-labels>
+      </div>
+    </div>
+
+    <div class="header-right d-flex align-items-center gap-2">
+      <div class="d-flex align-items-center gap-2 me-3" style="cursor:pointer;"
+           (click)="openOwnerDialog()">
+        <div class="owner-avatar-sm">
+          {{ (accountData?.owner || 'S')[0].toUpperCase() }}
+        </div>
+      </div>
+
+    <button type="button" class="sf-btn-new-opp" (click)="showNewContactDialog = true">
+  New Contact
+</button>
+<button type="button" class="sf-btn-new-opp" (click)="openNewOpportunity()" [disabled]="!!opportunityRefusal"
+  [title]="opportunityRefusal || 'New Opportunity'">
+  New Opportunity
+</button>
+      <button type="button" class="sf-btn-edit" [disabled]="!access.canUpdate" [title]="access.canUpdate ? 'Edit' : 'You do not have permission to edit accounts.'" (click)="openEditDialog()">
+        Edit
+      </button>
+      <button type="button" class="sf-btn-dropdown" aria-label="More actions" data-test="record-more" (click)="menu.toggle($event)">
+        <i class="pi pi-caret-down"></i>
+      </button>
+      <p-menu #menu [model]="moreActions" [popup]="true" appendTo="body"></p-menu>
+    </div>
+  </div>
+  <div class="ad-inactive-banner mb-3" *ngIf="accountData?.isActive === false" role="status">
+    <i class="pi pi-ban me-2"></i>
+    <div class="flex-grow-1">
+      <strong>Inactive account.</strong>
+      <span *ngIf="accountData?.deactivation?.reason" class="crm-text-break"> Reason: {{ accountData.deactivation.reason }}.</span>
+      <span class="text-muted" *ngIf="accountData?.deactivation?.at">
+        Deactivated {{ accountData.deactivation.at | crmDate:'mediumDate' }}<ng-container *ngIf="accountData.deactivation.by"> by {{ accountData.deactivation.by }}</ng-container>.
+      </span>
+    </div>
+    <button type="button" class="sf-btn-edit" *ngIf="canChangeActive" [disabled]="activationSaving" (click)="toggleActive()">Activate</button>
+  </div>
+
+<div class="sf-highlights-metrics d-flex align-items-center gap-4 p-3 mb-4 bg-white shadow-sm border-round">
+  <div class="metric-block">
+    <div class="metric-label text-muted small">Total Open Value</div>
+    <div class="metric-value fw-bold text-primary" style="font-size:1.1rem;">
+      {{ totalOpenValue | currency:'USD':'symbol':'1.0-0' }}
+    </div>
+    <div class="text-muted small">{{ openOpportunityCount }} open</div>
+  </div>
+  <div class="metric-block">
+    <div class="metric-label text-muted small">Total Won Value</div>
+    <div class="metric-value fw-bold" style="font-size:1.1rem;color:var(--brand-success);">
+      {{ totalWonValue | currency:'USD':'symbol':'1.0-0' }}
+    </div>
+    <div class="text-muted small">{{ wonOpportunityCount }} won</div>
+  </div>
+  <div class="metric-block">
+    <div class="metric-label text-muted small">Total Pipeline</div>
+    <div class="metric-value fw-bold" style="font-size:1.1rem;">
+      {{ totalPipelineValue | currency:'USD':'symbol':'1.0-0' }}
+    </div>
+    <div class="text-muted small">{{ relatedOpportunities.length }} opportunit{{ relatedOpportunities.length === 1 ? 'y' : 'ies' }}</div>
+  </div>
+  <div class="metric-block flex-grow-1" style="max-width: 260px;">
+    <div class="metric-label text-muted small d-flex justify-content-between">
+      <span>Data Completeness</span>
+      <span class="fw-bold" [style.color]="completenessScore >= 80 ? 'var(--brand-success)' : completenessScore >= 50 ? 'var(--brand-warning)' : 'var(--brand-danger)'">
+        {{ completenessScore }}%
+      </span>
+    </div>
+    <div style="height:6px;background:var(--brand-border);border-radius:4px;overflow:hidden;margin-top:4px;">
+      <div [style.width.%]="completenessScore" [style.background]="completenessScore >= 80 ? 'var(--brand-success)' : completenessScore >= 50 ? 'var(--brand-warning)' : 'var(--brand-danger)'"
+        style="height:100%;transition:width 0.3s ease;"></div>
+    </div>
+  </div>
+</div>
+  <!-- ── 3-Column SLDS Layout: Record Details (left) + Activity Hub (center, front-and-center) + Related Lists (right) ── -->
+  <div class="row g-3">
+
+    <!-- ══ LEFT — Record Details & Metadata ══ -->
+    <div class="col-12 col-md-4">
+      <p-tabView styleClass="sf-detail-tabs">
+      <p-tabPanel header="Details">
+      <div class="sf-detail-card">
+
+        <!-- Account Information -->
+        <div class="sf-detail-section">
+          <div class="sf-section-header">Account Information</div>
+          <div class="sf-field-list">
+
+            <div class="sf-field-item">
+              <span class="sf-field-label">Account Name</span>
+              <span class="sf-field-val fw-semibold">{{ accountData?.name || '—' }}</span>
+              <button class="sf-inline-edit" (click)="openEditDialog()" [attr.aria-label]="'Edit Account Name'">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+            <div class="sf-field-item">
+              <span class="sf-field-label">Parent Account</span>
+              <span class="sf-field-val">
+                <a *ngIf="accountData?.parentAccountId; else noParent" class="text-primary sf-parent-link"
+                  [routerLink]="['/crm/leads/account-detail', accountData.parentAccountId]">{{ parentAccountName || 'View parent account' }}</a>
+                <ng-template #noParent>—</ng-template>
+              </span>
+              <button class="sf-inline-edit" (click)="openEditDialog()" [attr.aria-label]="'Edit Parent Account'">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+            <div class="sf-field-item">
+              <span class="sf-field-label">Type</span>
+              <span class="sf-field-val">{{ accountData?.type || '—' }}</span>
+              <button class="sf-inline-edit" (click)="openEditDialog()" [attr.aria-label]="'Edit Type'">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+            <div class="sf-field-item">
+              <span class="sf-field-label">Industry</span>
+              <span class="sf-field-val">{{ accountData?.industry || '—' }}</span>
+              <button class="sf-inline-edit" (click)="openEditDialog()" [attr.aria-label]="'Edit Industry'">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+            <div class="sf-field-item" *ngIf="accountLookupLists.classifications.length">
+              <span class="sf-field-label">Rating</span>
+              <span class="sf-field-val">{{ accountData?.rating || '—' }}</span>
+              <button class="sf-inline-edit" (click)="openEditDialog()" aria-label="Edit Rating">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+            <div class="sf-field-item" *ngIf="accountLookupLists.lifecycleStatuses.length">
+              <span class="sf-field-label">Lifecycle Status</span>
+              <span class="sf-field-val">{{ accountData?.lifecycleStatus || '—' }}</span>
+              <button class="sf-inline-edit" (click)="openEditDialog()" aria-label="Edit Lifecycle Status">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+            <div class="sf-field-item">
+              <span class="sf-field-label">Employees</span>
+              <span class="sf-field-val">{{ accountData?.employees || '—' }}</span>
+              <button class="sf-inline-edit" (click)="openEditDialog()" [attr.aria-label]="'Edit Employees'">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+            <div class="sf-field-item">
+              <span class="sf-field-label">Annual Revenue</span>
+              <span class="sf-field-val">
+                {{ accountData?.annualRevenue ? (accountData.annualRevenue | currency:(accountData.currencyCode || 'USD'):'symbol':'1.0-0') : '—' }}
+              </span>
+              <button class="sf-inline-edit" (click)="openEditDialog()" [attr.aria-label]="'Edit Annual Revenue'">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+            <div class="sf-field-item" data-test="account-currency">
+              <span class="sf-field-label">Currency</span>
+              <span class="sf-field-val">{{ accountData?.currencyCode || '—' }}</span>
+              <button class="sf-inline-edit" (click)="openEditDialog()" [attr.aria-label]="'Edit Currency'">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+            <div class="sf-field-item">
+              <span class="sf-field-label">Description</span>
+              <crm-description class="sf-field-val sf-field-wrap" [text]="accountData?.description"></crm-description>
+              <button class="sf-inline-edit" (click)="openEditDialog()" [attr.aria-label]="'Edit Description'">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+            <div class="sf-field-item">
+              <span class="sf-field-label">Account Owner</span>
+              <span class="sf-field-val">
+                <i class="pi pi-user text-primary me-1" style="font-size:11px;"></i>
+                <span class="text-primary" style="cursor:pointer;" (click)="openOwnerDialog()">{{ accountData?.owner || '—' }}</span>
+              </span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Contact Information -->
+        <div class="sf-detail-section">
+          <div class="sf-section-header">Contact Information</div>
+          <div class="sf-field-list">
+
+            <div class="sf-field-item">
+              <span class="sf-field-label">Phone</span>
+              <span class="sf-field-val">
+                <a *ngIf="accountData?.phone; else noPhone" [href]="'tel:' + accountData.phone" class="text-primary">{{ accountData.phone }}</a>
+                <ng-template #noPhone>—</ng-template>
+              </span>
+              <button class="sf-inline-edit" (click)="openEditDialog()" [attr.aria-label]="'Edit Phone'">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+            <div class="sf-field-item">
+              <span class="sf-field-label">Website</span>
+              <span class="sf-field-val">
+                <a *ngIf="accountData?.website; else noWebsite" [href]="websiteHref" target="_blank" rel="noopener" class="text-primary">{{ accountData.website }}</a>
+                <ng-template #noWebsite>—</ng-template>
+              </span>
+              <button class="sf-inline-edit" (click)="openEditDialog()" [attr.aria-label]="'Edit Website'">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Address Information: billing and shipping, each on its own. -->
+        <div class="sf-detail-section">
+          <div class="sf-section-header">Address Information</div>
+          <div class="sf-field-list">
+
+            <div class="sf-field-item">
+              <span class="sf-field-label">Billing Address</span>
+              <span class="sf-field-val sf-address">
+                <ng-container *ngIf="billingAddressLines.length; else noBilling">
+                  <span *ngFor="let line of billingAddressLines">{{ line }}</span>
+                </ng-container>
+                <ng-template #noBilling>—</ng-template>
+              </span>
+              <button class="sf-inline-edit" (click)="openEditDialog()" [attr.aria-label]="'Edit Billing Address'">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+            <div class="sf-field-item">
+              <span class="sf-field-label">Shipping Address</span>
+              <span class="sf-field-val sf-address">
+                <ng-container *ngIf="shippingAddressLines.length; else noShipping">
+                  <span *ngFor="let line of shippingAddressLines">{{ line }}</span>
+                </ng-container>
+                <ng-template #noShipping>—</ng-template>
+              </span>
+              <button class="sf-inline-edit" (click)="openEditDialog()" [attr.aria-label]="'Edit Shipping Address'">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+      </p-tabPanel>
+      </p-tabView>
+    </div><!-- /col-md-4 left column -->
+
+    <!-- ══ CENTER — Activity Hub, placed front-and-center for optimal UX focus ══ -->
+    <div class="col-12 col-md-5">
+
+      <div class="sf-activity-card">
+        <crm-activity-toolbar class="mb-3" [wrap]="true" [emails]="accountData?.email" [subject]="'Regarding ' + (accountData?.name || 'account')"
+          (email)="openComposer('email')" (call)="openComposer('call')"
+          (meeting)="openComposer('meeting')" (task)="openComposer('task')"></crm-activity-toolbar>
+
+        <crm-activity-timeline [upcoming]="timelineUpcoming" [past]="timelinePast"
+          [loading]="activitiesLoading" [error]="activitiesError" (retry)="loadServerTimeline()"
+          (completeTask)="completeTask($event)" (createFollowUp)="onFollowUp($event)"></crm-activity-timeline>
+      </div>
+
+      <!-- Updates: the account's collaboration feed (Chatter), saved on the server. -->
+      <crm-account-feed [accountId]="accountId" [updates]="accountFeed"
+        (accountChanged)="onFeedChanged($event)"></crm-account-feed>
+
+    </div><!-- /col-md-5 activity center -->
+
+    <!-- ══ RIGHT — Related Lists: Contacts / Opportunities / Cases / Files / Quotes / Orders / Invoices / History ══ -->
+    <div class="col-12 col-md-3">
+      <div class="sf-related-lists-main">
+
+      <!-- Opportunities -->
+      <div class="sf-related-card mb-3">
+        <div class="sf-related-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="sf-related-icon opp-icon"><i class="pi pi-star-fill"></i></div>
+            <span class="fw-bold" style="font-size:13px;">
+              Opportunities ({{ relatedOpportunities.length }})
+            </span>
+          </div>
+          <button class="sf-related-action" (click)="openNewOpportunity()" [disabled]="!!opportunityRefusal"
+            [title]="opportunityRefusal || 'New Opportunity'">
+            <i class="pi pi-plus" style="font-size:11px;"></i>
+          </button>
+        </div>
+
+        <div class="sf-related-body" *ngIf="relatedOpportunities.length > 0">
+          <div *ngFor="let opp of relatedOpportunities.slice(0,3)" class="sf-related-item">
+            <a class="sf-related-item-name text-primary" [routerLink]="['/crm/leads/opportunity-detail', opp.id]">{{ opp.name }}</a>
+            <div class="sf-related-item-meta">
+              Stage: {{ opp.stage || '—' }}
+              <span *ngIf="opp.amount"> · {{ opp.amount | currency:(opp.currencyCode || 'USD'):'symbol':'1.0-0' }}</span>
+            </div>
+            <div class="sf-related-item-meta" *ngIf="opp.closeDate">
+              {{ opp.closeDate | crmDate:'mediumDate' }}
+            </div>
+          </div>
+          <div *ngIf="relatedOpportunities.length > 3" class="sf-related-view-all text-primary"
+               (click)="viewAllOpportunities()" style="cursor:pointer;">
+            View All ({{ relatedOpportunities.length }})
+          </div>
+        </div>
+        <div *ngIf="relatedOpportunities.length === 0" class="sf-related-empty">
+          No opportunities found.
+        </div>
+      </div>
+
+      <!-- Quotes -->
+      <div class="sf-related-card mb-3">
+        <div class="sf-related-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="sf-related-icon quotes-icon"><i class="pi pi-file"></i></div>
+            <span class="fw-bold" style="font-size:13px;">
+              Quotes ({{ quotesCount }})
+            </span>
+          </div>
+          <button *ngIf="quotesCount > 0" class="sf-related-view-all-link" (click)="viewAllQuotes()" data-test="quotes-view-all">
+            View All
+          </button>
+        </div>
+
+        <div class="sf-related-body" *ngIf="shownQuotes.length > 0">
+          <div *ngFor="let q of shownQuotes.slice(0,3)" class="sf-related-item" data-test="quote-row">
+            <div class="sf-related-item-name">
+              <a class="text-primary" [routerLink]="['/crm/quotes', q.id]" style="text-decoration:none;">
+                {{ q.quoteNumber }}<ng-container *ngIf="q.name"> · {{ q.name }}</ng-container>
+              </a>
+            </div>
+            <div class="sf-related-item-meta d-flex align-items-center gap-2 flex-wrap">
+              <span [ngStyle]="quoteStatusStyle(q.status)"
+                style="padding:0 8px;border-radius:10px;font-size:10px;font-weight:700;">{{ q.status }}</span>
+              <span>{{ q.grandTotal | currency:q.currency:'code':'1.0-2' }}</span>
+              <span *ngIf="q.isSyncing" class="text-success fw-semibold">
+                <i class="pi pi-check-circle" style="font-size:10px;"></i> Synced
+              </span>
+            </div>
+            <div class="sf-related-item-meta">Opportunity: {{ q.opportunityName }}</div>
+          </div>
+        </div>
+        <div *ngIf="quotesLoading" class="sf-related-empty" data-test="quotes-loading">
+          <i class="pi pi-spin pi-spinner me-1"></i>Loading quotes...
+        </div>
+        <div *ngIf="quotesError && !quotesLoading" class="sf-related-empty" role="alert" style="color:var(--brand-danger);" data-test="quotes-error">
+          <i class="pi pi-times-circle me-1"></i>The quotes could not be read from the server: {{ quotesError }}
+        </div>
+        <div *ngIf="shownQuotes.length === 0 && !quotesLoading && !quotesError" class="sf-related-empty" data-test="quotes-empty">
+          {{ 'No quotes found. A quote is added on its opportunity.' }}
+        </div>
+      </div>
+
+      <!-- Contracts -->
+      <div class="sf-related-card mb-3">
+        <div class="sf-related-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="sf-related-icon" style="background:var(--brand-success);"><i class="pi pi-file-edit"></i></div>
+            <span class="fw-bold" style="font-size:13px;">Contracts ({{ relatedContracts.length }})</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button *ngIf="relatedContracts.length > 0" class="sf-related-view-all-link"
+              [routerLink]="['/crm/leads/contracts']" [queryParams]="{ account: accountId }">View All</button>
+            <button type="button" class="sf-related-action" id="account-new-contract"
+              [disabled]="!contractAccess.canAdd" (click)="openNewContract()"
+              aria-label="New Contract"
+              [title]="contractAccess.canAdd ? 'New Contract' : 'You do not have permission to create contracts (CRM.Contracts.Add).'">
+              <i class="pi pi-plus" style="font-size:11px;"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="sf-related-body" *ngIf="relatedContracts.length > 0">
+          <div *ngFor="let c of relatedContracts.slice(0,3)" class="sf-related-item">
+            <div class="sf-related-item-name">
+              <a class="text-primary" [routerLink]="['/crm/leads/contracts', c.id]"
+                style="text-decoration:none;">{{ c.contractNumber }}</a>
+            </div>
+            <div class="sf-related-item-meta d-flex align-items-center gap-2 flex-wrap">
+              <span style="padding:0 8px;border-radius:10px;font-size:10px;font-weight:700;background:var(--brand-surface-subtle);">{{ c.displayStatus }}</span>
+              <span>{{ c.startDate | crmDate:'mediumDate' }} – {{ c.endDate | crmDate:'mediumDate' }}</span>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="contractsLoading" class="sf-related-empty" data-test="contracts-loading">
+          <i class="pi pi-spin pi-spinner me-1"></i>Loading contracts...
+        </div>
+        <div *ngIf="contractsError && !contractsLoading" class="sf-related-empty" role="alert" style="color:var(--brand-danger);" data-test="contracts-error">
+          <i class="pi pi-times-circle me-1"></i>The contracts could not be read from the server: {{ contractsError }}
+          <a href="javascript:void(0)" class="ms-1" (click)="loadContracts()">Try again</a>
+        </div>
+        <div *ngIf="relatedContracts.length === 0 && !contractsLoading && !contractsError" class="sf-related-empty">
+          No contracts yet. An order can be placed under an activated contract.
+        </div>
+      </div>
+
+      <!-- Orders -->
+      <div class="sf-related-card mb-3">
+        <div class="sf-related-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="sf-related-icon orders-icon"><i class="pi pi-shopping-cart"></i></div>
+            <span class="fw-bold" style="font-size:13px;">Orders ({{ ordersTotal }})</span>
+          </div>
+          <button *ngIf="ordersTotal > 0" class="sf-related-view-all-link" (click)="viewAllOrders()">
+            View All
+          </button>
+        </div>
+        <div class="sf-related-body" *ngIf="shownOrders.length > 0">
+          <div *ngFor="let o of shownOrders.slice(0,3)" class="sf-related-item" data-test="order-row">
+            <div class="sf-related-item-name">
+              <a class="text-primary" [routerLink]="['/crm/orders', o.id]" style="text-decoration:none;">
+                {{ o.orderNumber }} · {{ o.opportunityName }}
+              </a>
+            </div>
+            <div class="sf-related-item-meta d-flex align-items-center gap-2 flex-wrap">
+              <span [ngStyle]="orderStatusStyle(o.status)"
+                style="padding:0 8px;border-radius:10px;font-size:10px;font-weight:700;">{{ o.status }}</span>
+              <span>{{ o.totalAmount | currency:o.currency:'code':'1.0-2' }}</span>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="ordersLoading" class="sf-related-empty" data-test="orders-loading">
+          <i class="pi pi-spin pi-spinner me-1"></i>Loading orders...
+        </div>
+        <div *ngIf="ordersError && !ordersLoading" class="sf-related-empty" role="alert" style="color:var(--brand-danger);" data-test="orders-error">
+          <i class="pi pi-times-circle me-1"></i>The orders could not be read from the server: {{ ordersError }}
+          <a href="javascript:void(0)" class="ms-1" (click)="loadOrders()">Try again</a>
+        </div>
+        <div *ngIf="shownOrders.length === 0 && !ordersLoading && !ordersError" class="sf-related-empty" data-test="orders-empty">
+          {{ 'No orders found. Orders are created from a won opportunity or an accepted quote.' }}
+        </div>
+      </div>
+
+      <!-- Invoices -->
+      <div class="sf-related-card mb-3">
+        <div class="sf-related-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="sf-related-icon invoices-icon"><i class="pi pi-money-bill"></i></div>
+            <span class="fw-bold" style="font-size:13px;">Invoices ({{ invoicesTotal }})</span>
+          </div>
+          <button *ngIf="invoicesTotal > 0" class="sf-related-view-all-link" (click)="viewAllInvoices()">
+            View All
+          </button>
+        </div>
+        <div class="sf-related-body" *ngIf="relatedInvoices.length > 0">
+          <div *ngFor="let i of relatedInvoices.slice(0,3)" class="sf-related-item">
+            <div class="sf-related-item-name">
+              <a class="text-primary" [routerLink]="['/crm/invoices', i.id]" style="text-decoration:none;">
+                {{ i.invoiceNumber }}<ng-container *ngIf="i.orderNumber"> · Order {{ i.orderNumber }}</ng-container>
+              </a>
+            </div>
+            <div class="sf-related-item-meta d-flex align-items-center gap-2 flex-wrap">
+              <span [ngStyle]="paymentStatusStyle(invoiceStatus(i))"
+                style="padding:0 8px;border-radius:10px;font-size:10px;font-weight:700;">{{ invoiceStatus(i) }}</span>
+              <span>Balance {{ i.balanceDue | currency:i.currency:'code':'1.0-2' }}</span>
+              <span>Due {{ i.dueDate | crmDate:'mediumDate' }}</span>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="invoicesLoading" class="sf-related-empty" data-test="invoices-loading">
+          <i class="pi pi-spin pi-spinner me-1"></i>Loading invoices...
+        </div>
+        <div *ngIf="invoicesError && !invoicesLoading" class="sf-related-empty" role="alert" style="color:var(--brand-danger);" data-test="invoices-error">
+          <i class="pi pi-times-circle me-1"></i>The invoices could not be read from the server: {{ invoicesError }}
+          <a href="javascript:void(0)" class="ms-1" (click)="loadInvoices()">Try again</a>
+        </div>
+        <div *ngIf="relatedInvoices.length === 0 && !invoicesLoading && !invoicesError" class="sf-related-empty">
+          No invoices found. Invoices are generated from activated orders.
+        </div>
+      </div>
+
+      <!-- Account History -->
+      <div class="sf-related-card mb-3">
+        <div class="sf-related-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="sf-related-icon history-icon"><i class="pi pi-history"></i></div>
+            <span class="fw-bold" style="font-size:13px;">Account History<ng-container *ngIf="!historyLoading && !historyError"> ({{ accountHistory.length }})</ng-container></span>
+          </div>
+        </div>
+        <div *ngIf="historyLoading" class="sf-related-empty" data-test="history-loading">
+          <i class="pi pi-spin pi-spinner"></i> Loading history…
+        </div>
+        <div *ngIf="historyError && !historyLoading" class="sf-related-empty" role="alert" data-test="history-error">
+          The history could not be read from the server: {{ historyError }}
+          <a href="javascript:void(0)" (click)="loadHistory()">Try again</a>
+        </div>
+        <div class="sf-related-body sf-history" *ngIf="!historyLoading && !historyError && accountHistory.length > 0">
+          <div *ngFor="let h of accountHistory.slice(0, historyShown)" class="sf-history-row">
+            <ng-container *ngIf="h.field; else historyNote">
+              <div class="sf-history-head">
+                <span class="sf-history-field">{{ h.field }}</span>
+                <span class="sf-history-meta">{{ h.date | crmDate:'MMM d, y, h:mm a' }}<span *ngIf="h.changedBy"> · {{ h.changedBy }}</span></span>
+              </div>
+              <div class="sf-history-values">
+                <span class="sf-history-old" [title]="h.oldValue || ''">{{ h.oldValue || '—' }}</span>
+                <i class="pi pi-arrow-right"></i>
+                <span class="sf-history-new" [title]="h.newValue || ''">{{ h.newValue || '—' }}</span>
+              </div>
+            </ng-container>
+            <ng-template #historyNote>
+              <div class="sf-history-head">
+                <span class="sf-history-field">{{ h.action }}</span>
+                <span class="sf-history-meta">{{ h.date | crmDate:'MMM d, y, h:mm a' }}</span>
+              </div>
+              <div class="sf-history-detail" *ngIf="h.detail">{{ h.detail }}</div>
+            </ng-template>
+          </div>
+          <button *ngIf="accountHistory.length > historyShown" type="button" class="sf-history-more"
+            (click)="historyShown = historyShown + 10">View more ({{ accountHistory.length - historyShown }})</button>
+        </div>
+        <div *ngIf="!historyLoading && !historyError && accountHistory.length === 0" class="sf-related-empty">
+          No changes recorded yet.
+        </div>
+      </div>
+
+     
+    <!-- Account Hierarchy: the accounts above this one, and its branches. -->
+      <div class="sf-related-card mb-3" *ngIf="hierarchyAncestors.length || hierarchyChildren.length">
+        <div class="sf-related-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="sf-related-icon contacts-icon"><i class="pi pi-sitemap"></i></div>
+            <span class="fw-bold" style="font-size:13px;">Account Hierarchy</span>
+          </div>
+        </div>
+        <div class="sf-related-body sf-hierarchy">
+          <div *ngFor="let a of hierarchyAncestors; let i = index" class="sf-hierarchy-row" [style.padding-left.px]="i * 14">
+            <i class="pi pi-building me-1"></i>
+            <a class="text-primary" [routerLink]="['/crm/leads/account-detail', a.id]">{{ a.name }}</a>
+          </div>
+          <div class="sf-hierarchy-row sf-hierarchy-self" [style.padding-left.px]="hierarchyAncestors.length * 14">
+            <i class="pi pi-building me-1"></i><strong>{{ accountData?.name }}</strong>
+            <span class="text-muted small ms-1">(this account)</span>
+          </div>
+          <div *ngFor="let c of hierarchyChildren" class="sf-hierarchy-row" [style.padding-left.px]="(hierarchyAncestors.length + 1) * 14">
+            <i class="pi pi-angle-right me-1"></i>
+            <a class="text-primary" [routerLink]="['/crm/leads/account-detail', c.id]">{{ c.name }}</a>
+            <span *ngIf="c.below" class="text-muted small ms-1">+{{ c.below }} below</span>
+          </div>
+        </div>
+      </div>
+
+    <!-- Contacts -->
+      <div class="sf-related-card mb-3">
+        <div class="sf-related-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="sf-related-icon contacts-icon">
+              <i class="pi pi-users"></i>
+            </div>
+            <span class="fw-bold" style="font-size:13px;">
+              Contacts ({{ relatedContacts.length }})
+            </span>
+          </div>
+          <button class="sf-related-action" (click)="showNewContactDialog = true">
+            <i class="pi pi-plus" style="font-size:11px;"></i>
+          </button>
+        </div>
+
+        <div class="sf-related-body" *ngIf="relatedContacts.length > 0">
+          <div *ngFor="let c of relatedContacts.slice(0,3)" class="sf-related-item d-flex align-items-center gap-2">
+            <div class="sf-related-item-avatar">
+              {{ (c.firstName || c.lastName || '?')[0].toUpperCase() }}
+            </div>
+            <div class="flex-grow-1">
+              <a class="sf-related-item-name text-primary" [routerLink]="['/crm/leads/contact-detail', c.id]">{{ c.firstName }} {{ c.lastName }}</a>
+              <span *ngIf="accountData?.primaryContactId === c.id" class="sf-key-contact-badge ms-1">Key Contact</span>
+              <div class="sf-related-item-meta">{{ c.title ? 'Role: ' + c.title : (c.email || '—') }}</div>
+            </div>
+            <!-- The account's key contact: one at a time. -->
+            <button type="button" class="sf-key-contact-btn" [class.on]="accountData?.primaryContactId === c.id"
+              [disabled]="savingKeyContact"
+              [title]="accountData?.primaryContactId === c.id ? 'Key contact (click to clear)' : 'Make key contact'"
+              (click)="toggleKeyContact(c)">
+              <i class="pi" [ngClass]="accountData?.primaryContactId === c.id ? 'pi-star-fill' : 'pi-star'"></i>
+            </button>
+          </div>
+          <div class="sf-related-view-all text-primary"
+               (click)="viewAllContacts()" style="cursor:pointer;">
+            View All ({{ relatedContacts.length }})
+          </div>
+        </div>
+        <div *ngIf="relatedContacts.length === 0" class="sf-related-empty">
+          No contacts found.
+        </div>
+      </div>
+
+      <!-- Cases -->
+      <div class="sf-related-card mb-3">
+        <div class="sf-related-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="sf-related-icon case-icon"><i class="pi pi-info-circle"></i></div>
+            <span class="fw-bold" style="font-size:13px;">
+              Cases ({{ casesLoading ? '…' : casesTotal }})
+            </span>
+          </div>
+          <button class="sf-related-action" (click)="openNewCase()">
+            <i class="pi pi-plus" style="font-size:11px;"></i>
+          </button>
+        </div>
+
+        <div *ngIf="casesLoading" class="sf-related-empty" data-test="cases-loading">
+          <i class="pi pi-spin pi-spinner me-1"></i>Loading cases...
+        </div>
+        <div *ngIf="casesError && !casesLoading" class="sf-related-empty" role="alert" style="color:var(--brand-danger);" data-test="cases-error">
+          <i class="pi pi-times-circle me-1"></i>The cases could not be read from the server: {{ casesError }}
+          <a href="javascript:void(0)" class="ms-1" (click)="loadRelatedCases()">Try again</a>
+        </div>
+        <div class="sf-related-body" *ngIf="!casesLoading && !casesError && relatedCases.length > 0">
+          <div style="font-size:11px;color:var(--brand-text-secondary);padding:4px 8px;display:flex;gap:8px;flex-wrap:wrap;">
+            <span>{{ caseRollup.open }} open</span>
+            <span>·</span>
+            <span>{{ caseRollup.closed }} closed</span>
+            <span *ngIf="caseRollup.openHighPriority > 0" style="color:var(--brand-danger);font-weight:700;">
+              <i class="pi pi-exclamation-triangle" style="font-size:10px;"></i>
+              {{ caseRollup.openHighPriority }} High priority open
+            </span>
+          </div>
+          <div *ngFor="let cs of relatedCases.slice(0,3)" class="sf-related-item">
+            <a class="sf-related-item-name text-primary" [routerLink]="['/crm/leads/service/cases', cs.id]">{{ cs.caseNumber }}</a>
+            <div class="sf-related-item-meta">{{ cs.subject }}</div>
+            <div class="sf-related-item-meta">Priority: {{ cs.priority }} · Status: {{ cs.status }}</div>
+          </div>
+          <div *ngIf="casesTotal > 3" class="sf-related-view-all text-primary"
+               (click)="viewAllCases()" style="cursor:pointer;">
+            View All ({{ casesTotal }})
+          </div>
+        </div>
+        <div *ngIf="!casesLoading && !casesError && relatedCases.length === 0" class="sf-related-empty">
+          No cases found.
+        </div>
+      </div>
+
+      <!-- Custom fields: hidden while the workspace has none for accounts -->
+      <div class="sf-related-card mb-3 p-3" [style.display]="accountCustomFields.isHidden ? 'none' : null" data-test="custom-fields-card">
+        <crm-custom-fields #accountCustomFields entityType="Account" [recordId]="accountId"></crm-custom-fields>
+      </div>
+
+      <!-- Files -->
+      <div class="sf-related-card mb-3 p-3">
+        <crm-record-files recordType="account" [recordId]="accountId"></crm-record-files>
+      </div>
+      <div class="sf-related-card mb-3 p-3">
+        <crm-record-notes recordType="account" [recordId]="accountId"></crm-record-notes>
+      </div>
+
+      </div><!-- /sf-related-lists-main -->
+    </div><!-- /col-md-3 right column -->
+
+  </div>
+
+  <!-- ══ Edit Dialog ══ -->
+  <p-dialog header="Edit Account" [(visible)]="displayEditDialog" (onHide)="onEditDialogHide()"
+    [modal]="true" [style]="{width:'760px'}" [breakpoints]="{'800px': '95vw'}" [draggable]="false" [resizable]="false"
+    styleClass="acct-edit-modal">
+    <div class="sf-edit-form-container sf-account-form">
+      <div class="text-end small text-muted mb-2"><span class="text-danger">*</span> = Required Information</div>
+
+      <div class="sf-form-section">
+        <h3 class="sf-section-title">Account Information</h3>
+        <div class="row g-2">
+          <div class="col-12">
+            <label class="sf-label" for="ae-name"><span class="text-danger">*</span> Account Name</label>
+            <input id="ae-name" pInputText [(ngModel)]="accountData.name" class="w-100"
+              [class.field-error]="editSubmitted && !accountData.name?.trim()"/>
+            <small class="field-error-msg" *ngIf="editSubmitted && !accountData.name?.trim()" role="alert">
+              <i class="pi pi-exclamation-circle"></i> Complete this field.</small>
+          </div>
+          <!-- One Type: the server's account types. -->
+          <div class="col-md-6">
+            <label class="sf-label">Type</label>
+            <p-dropdown [options]="typeChoices" [(ngModel)]="accountData.accountTypeId"
+              optionLabel="label" optionValue="value" placeholder="--None--" [showClear]="true"
+              styleClass="w-100" appendTo="body"></p-dropdown>
+          </div>
+          <!-- A server account's Industry is the server's (industryId), always: the built-in names were a
+               text the server has no field for, so a change made there was gone after a refresh. -->
+          <ng-container>
+            <div class="col-md-6">
+              <label class="sf-label">Industry</label>
+              <p-dropdown [options]="accountLookupLists.industries" [(ngModel)]="accountData.industryId"
+                emptyMessage="The industries have not loaded; try again in a moment."
+                optionLabel="label" optionValue="value" placeholder="--None--" [showClear]="true"
+                [filter]="true" filterBy="label" styleClass="w-100" appendTo="body"></p-dropdown>
+            </div>
+            <div class="col-md-6" *ngIf="accountLookupLists.classifications.length">
+              <label class="sf-label">Rating</label>
+              <p-dropdown [options]="accountLookupLists.classifications" [(ngModel)]="accountData.accountClassificationId"
+                optionLabel="label" optionValue="value" placeholder="--None--" [showClear]="true"
+                styleClass="w-100" appendTo="body"></p-dropdown>
+            </div>
+            <div class="col-md-6" *ngIf="accountLookupLists.lifecycleStatuses.length">
+              <label class="sf-label">Lifecycle Status</label>
+              <p-dropdown [options]="accountLookupLists.lifecycleStatuses" [(ngModel)]="accountData.accountLifecycleStatusId"
+                optionLabel="label" optionValue="value" placeholder="--None--" [showClear]="true"
+                styleClass="w-100" appendTo="body"></p-dropdown>
+            </div>
+          </ng-container>
+          <div class="col-md-6">
+            <label class="sf-label">Sector</label>
+            <p-dropdown [options]="sectorLookups" [(ngModel)]="accountData.sectorId" optionLabel="label"
+              optionValue="value" placeholder="--None--" [showClear]="true" styleClass="w-100" appendTo="body"></p-dropdown>
+          </div>
+          <div class="col-md-6">
+            <label class="sf-label">Parent Account</label>
+            <crm-record-picker entity="Accounts" [(ngModel)]="accountData.parentAccountId"
+              [excludeIds]="parentExcludedIds" placeholder="--None--"></crm-record-picker>
+          </div>
+          <div class="col-md-6">
+            <label class="sf-label">Employees</label>
+            <input pInputText type="number" min="0" [(ngModel)]="accountData.employees" class="w-100"/>
+          </div>
+          <div class="col-md-6">
+            <label class="sf-label">Annual Revenue</label>
+            <input pInputText type="number" min="0" [(ngModel)]="accountData.annualRevenue" class="w-100"/>
+          </div>
+          <div class="col-md-6">
+            <label class="sf-label" for="acctEditCurrency">Currency</label>
+            <p-dropdown inputId="acctEditCurrency" [options]="currencyOptions" [(ngModel)]="accountData.currencyCode" optionLabel="label"
+              optionValue="value" [filter]="true" filterBy="label" [showClear]="true" placeholder="--None--" styleClass="w-100"
+              appendTo="body"></p-dropdown>
+          </div>
+          <div class="col-12">
+            <label class="sf-label">Description</label>
+            <textarea pInputTextarea [(ngModel)]="accountData.description" rows="3" class="w-100"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="sf-form-section">
+        <h3 class="sf-section-title">Contact Information</h3>
+        <div class="row g-2">
+          <div class="col-md-6">
+            <label class="sf-label" for="ae-phone">Phone</label>
+            <input id="ae-phone" pInputText [(ngModel)]="accountData.phone" class="w-100"
+              [class.field-error]="!isEditPhoneValid"/>
+            <small class="field-error-msg" *ngIf="!isEditPhoneValid" role="alert">
+              <i class="pi pi-exclamation-circle"></i> Enter a valid phone number</small>
+          </div>
+          <div class="col-md-6">
+            <label class="sf-label" for="ae-website">Website</label>
+            <input id="ae-website" pInputText [(ngModel)]="accountData.website" class="w-100" placeholder="https://"
+              [class.field-error]="!isEditWebsiteValid"/>
+            <small class="field-error-msg" *ngIf="!isEditWebsiteValid" role="alert">
+              <i class="pi pi-exclamation-circle"></i> Enter a valid website address</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="sf-form-section">
+        <h3 class="sf-section-title">Address Information</h3>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="sf-subsection-title">Billing Address</div>
+            <div class="row g-2">
+              <div class="col-12">
+                <label class="sf-label">Billing Street</label>
+                <textarea pInputTextarea [(ngModel)]="accountData.billingStreet" (ngModelChange)="onBillingFieldChange()"
+                  rows="2" class="w-100"></textarea>
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Billing City</label>
+                <input pInputText [(ngModel)]="accountData.billingCity" (ngModelChange)="onBillingFieldChange()" class="w-100"/>
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Billing State</label>
+                <input pInputText [(ngModel)]="accountData.billingState" (ngModelChange)="onBillingFieldChange()" class="w-100"/>
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Billing Zip / Postal Code</label>
+                <input pInputText [(ngModel)]="accountData.billingZip" (ngModelChange)="onBillingFieldChange()" class="w-100"/>
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Billing Country</label>
+                <input pInputText [(ngModel)]="accountData.billingCountry" (ngModelChange)="onBillingFieldChange()" class="w-100"/>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="sf-subsection-title d-flex align-items-center justify-content-between gap-2 flex-wrap">
+              <span>Shipping Address</span>
+              <span class="d-flex align-items-center gap-2 fw-normal">
+                <p-checkbox [binary]="true" [(ngModel)]="shippingSameAsBilling"
+                  (onChange)="onShippingSameAsBillingToggle()" inputId="acctDetailSameAsBilling"></p-checkbox>
+                <label for="acctDetailSameAsBilling" class="small text-muted cursor-pointer mb-0">Same as billing</label>
+              </span>
+            </div>
+            <div class="row g-2">
+              <div class="col-12">
+                <label class="sf-label">Shipping Street</label>
+                <textarea pInputTextarea [(ngModel)]="accountData.shippingStreet"
+                  rows="2" class="w-100" [disabled]="shippingSameAsBilling"></textarea>
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Shipping City</label>
+                <input pInputText [(ngModel)]="accountData.shippingCity" class="w-100" [disabled]="shippingSameAsBilling"/>
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Shipping State</label>
+                <input pInputText [(ngModel)]="accountData.shippingState" class="w-100" [disabled]="shippingSameAsBilling"/>
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Shipping Zip / Postal Code</label>
+                <input pInputText [(ngModel)]="accountData.shippingZip" class="w-100" [disabled]="shippingSameAsBilling"/>
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Shipping Country</label>
+                <input pInputText [(ngModel)]="accountData.shippingCountry" class="w-100" [disabled]="shippingSameAsBilling"/>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <div class="sf-modal-footer">
+        <button pButton label="Cancel" class="sf-btn-outline" [disabled]="savingAccount"
+          (click)="displayEditDialog = false"></button>
+        <button pButton [label]="savingAccount ? 'Saving...' : 'Save'" class="sf-btn-primary px-4"
+          [loading]="savingAccount" [disabled]="savingAccount" (click)="saveAccount()"></button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Delete Dialog -->
+  <p-dialog header="Delete Account" [(visible)]="displayDeleteDialog"
+    [modal]="true" [style]="{width:'460px'}"
+    styleClass="sf-delete-dialog" [draggable]="false">
+    <div class="sf-delete-body text-center py-4">
+      <i class="pi pi-exclamation-triangle text-warning mb-3"
+         style="font-size:2.5rem;display:block;"></i>
+      <p class="fw-semibold mb-1">Are you sure you want to delete
+        <strong>"{{ accountData?.name }}"</strong>?
+      </p>
+      <p class="text-muted small">This action cannot be undone.</p>
+    </div>
+    <ng-template pTemplate="footer">
+      <div class="sf-modal-footer d-flex justify-content-end gap-2 p-3">
+        <button pButton label="Cancel" class="sf-btn-outline"
+          (click)="displayDeleteDialog = false"></button>
+        <button pButton label="Delete" class="p-button-danger sf-delete-btn"
+          (click)="confirmDelete()"></button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- New Contract: the same form as the Contracts list, opened here for this account. -->
+  <crm-contract-form-dialog (saved)="onContractSaved($event)"></crm-contract-form-dialog>
+
+  <!-- Change Owner: the same dialog on every page (CrmChangeOwnerDialog) -->
+  <crm-change-owner-dialog kind="account" [records]="ownerTargets" [(visible)]="displayOwnerDialog"
+    (changed)="onOwnerChanged($event)"></crm-change-owner-dialog>
+
+  <!-- Email Dialog -->
+  <!-- Send Email, Log a Call, New Task, New Event: the same dialogs on every record page. -->
+  <crm-activity-dialogs #activityDialogs [context]="activityContext" [activities]="activities"
+    [saving]="savingActivity" (save)="onActivitySave($event)"></crm-activity-dialogs>
+
+  <!-- New Opportunity Dialog -->
+  <p-dialog header="New Opportunity" [(visible)]="showNewOpportunityDialog"
+    [modal]="true" [style]="{width:'680px'}" [draggable]="false" [resizable]="false">
+    <div class="p-3">
+      <div class="text-end small text-muted mb-3">* = Required Information</div>
+      <div class="mb-3">
+        <label class="sf-label"><span class="text-danger">*</span> Opportunity Name</label>
+        <input pInputText [(ngModel)]="newOpp.name" class="w-100" placeholder="New Business"/>
+      </div>
+      <div class="mb-3">
+        <label class="sf-label"><span class="text-danger">*</span> Account Name</label>
+        <input pInputText [(ngModel)]="newOpp.accountName" class="w-100" readonly
+          style="background:var(--brand-surface-hover);"/>
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-md-7">
+          <label class="sf-label" for="new-opp-contact">Primary Contact</label>
+          <p-dropdown inputId="new-opp-contact" [options]="opportunityContactOptions" [(ngModel)]="newOpp.primaryContactId"
+            optionLabel="label" optionValue="value" [filter]="true" filterBy="label,detail" [showClear]="true"
+            placeholder="Search this account's contacts..." emptyMessage="This account has no contacts yet"
+            emptyFilterMessage="No contact of this account matches" styleClass="w-100" appendTo="body">
+            <ng-template let-c pTemplate="item">
+              <div class="acct-contact-option"><span>{{ c.label }}</span><small *ngIf="c.detail">{{ c.detail }}</small></div>
+            </ng-template>
+          </p-dropdown>
+        </div>
+        <div class="col-md-5">
+          <label class="sf-label" for="new-opp-role">Contact Role</label>
+          <p-dropdown inputId="new-opp-role" [options]="contactRoleOptions" [(ngModel)]="newOpp.contactRole"
+            [disabled]="!newOpp.primaryContactId" styleClass="w-100" appendTo="body"></p-dropdown>
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="sf-label"><span class="text-danger">*</span> Close Date</label>
+        <p-calendar [(ngModel)]="newOpp.closeDate" [showIcon]="true"
+          dateFormat="dd/mm/yy" appendTo="body" styleClass="w-100"></p-calendar>
+      </div>
+      <div class="mb-3">
+        <label class="sf-label"><span class="text-danger">*</span> Stage</label>
+        <p-dropdown [options]="stageOptions" [(ngModel)]="newOpp.stage"
+          placeholder="Select Stage" styleClass="w-100" appendTo="body"></p-dropdown>
+      </div>
+      <div class="mb-3">
+        <label class="sf-label">Amount</label>
+        <input pInputText type="number" [(ngModel)]="newOpp.amount" class="w-100"/>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <div class="d-flex justify-content-end gap-2 px-2">
+        <button pButton label="Cancel" class="sf-btn-outline"
+          (click)="showNewOpportunityDialog = false"></button>
+        <button pButton label="Save" class="sf-btn-primary px-4" [loading]="savingOpportunity" [disabled]="savingOpportunity"
+          (click)="saveNewOpportunity()"></button>
+      </div>
+    </ng-template>
+  </p-dialog>
+<!-- New Contact Dialog -->
+<p-dialog header="New Contact" [(visible)]="showNewContactDialog"
+  [modal]="true" [style]="{width:'650px'}" [draggable]="false" [resizable]="false">
+  <div class="p-3">
+    <div class="text-end small text-muted mb-3">* = Required Information</div>
+
+    <div class="mb-3">
+      <label class="sf-label">Account Name</label>
+      <input pInputText [value]="accountData?.name" class="w-100" readonly style="background:var(--brand-surface-hover);">
+      <small class="text-muted">Every contact person added below belongs to this account — each can have
+        their own name, role, phone, and email; a large account's contact team isn't forced to share one
+        record's details.</small>
+    </div>
+
+    <h6 class="fw-bold border-bottom pb-2 mt-4">Contact Person 1</h6>
+    <div class="mb-3">
+      <label class="sf-label">First Name</label>
+      <input pInputText [(ngModel)]="newQuickContact.firstName" class="w-100">
+    </div>
+
+    <div class="mb-3">
+      <label class="sf-label"><span class="text-danger">*</span> Last Name</label>
+      <input pInputText [(ngModel)]="newQuickContact.lastName" class="w-100"
+        [class.field-error]="quickContactSubmitted && !newQuickContact.lastName?.trim()">
+      <small class="field-error-msg" *ngIf="quickContactSubmitted && !newQuickContact.lastName?.trim()">Required</small>
+    </div>
+
+    <div class="mb-3">
+      <label class="sf-label">Title / Role at this Account</label>
+      <input pInputText [(ngModel)]="newQuickContact.title" class="w-100">
+    </div>
+
+    <small class="text-muted d-block mb-2 crm-reach-hint">{{ phoneOrEmailHint }}</small>
+    <div class="mb-3">
+      <label class="sf-label">Phone</label>
+      <input pInputText [(ngModel)]="newQuickContact.phone" class="w-100"
+        [class.field-error]="(quickContactSubmitted && !quickContactReachable) || !isQuickContactPhoneValid">
+      <small class="field-error-msg" *ngIf="quickContactSubmitted && !quickContactReachable" role="alert"><i class="pi pi-exclamation-circle"></i> {{ phoneOrEmailMessage }}</small>
+      <small class="field-error-msg" *ngIf="newQuickContact.phone?.trim() && !isQuickContactPhoneValid" role="alert"><i class="pi pi-exclamation-circle"></i> Enter a valid phone number</small>
+    </div>
+
+    <div class="mb-2">
+      <label class="sf-label">Email</label>
+      <input pInputText [(ngModel)]="newQuickContact.email" class="w-100" placeholder="example@domain.com"
+        [class.field-error]="(quickContactSubmitted && !quickContactReachable) || (newQuickContact.email && !isQuickContactEmailValid)">
+      <small class="field-error-msg" *ngIf="newQuickContact.email && !isQuickContactEmailValid" role="alert"><i class="pi pi-exclamation-circle"></i> Enter a valid email address</small>
+    </div>
+
+    <div *ngFor="let row of extraQuickContacts; let i = index">
+      <h6 class="fw-bold border-bottom pb-2 mt-4 d-flex justify-content-between align-items-center">
+        <span>Contact Person {{ i + 2 }}</span>
+        <button pButton type="button" icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm"
+          (click)="removeQuickContact(i)" pTooltip="Remove this contact person"></button>
+      </h6>
+      <div class="mb-3">
+        <label class="sf-label">First Name</label>
+        <input pInputText [(ngModel)]="row.firstName" class="w-100">
+      </div>
+      <div class="mb-3">
+        <label class="sf-label"><span class="text-danger">*</span> Last Name</label>
+        <input pInputText [(ngModel)]="row.lastName" class="w-100"
+          [class.field-error]="quickContactSubmitted && !row.lastName.trim()">
+        <small class="field-error-msg" *ngIf="quickContactSubmitted && !row.lastName.trim()">Required</small>
+      </div>
+      <div class="mb-3">
+        <label class="sf-label">Title / Role at this Account</label>
+        <input pInputText [(ngModel)]="row.title" class="w-100">
+      </div>
+      <div class="mb-3">
+        <label class="sf-label">Phone</label>
+        <input pInputText [(ngModel)]="row.phone" class="w-100"
+          [class.field-error]="quickContactSubmitted && !row.phone.trim() && !row.email.trim()">
+        <small class="field-error-msg" *ngIf="quickContactSubmitted && !row.phone.trim() && !row.email.trim()" role="alert"><i class="pi pi-exclamation-circle"></i> {{ phoneOrEmailMessage }}</small>
+      </div>
+      <div class="mb-2">
+        <label class="sf-label">Email</label>
+        <input pInputText [(ngModel)]="row.email" class="w-100" placeholder="example@domain.com">
+      </div>
+    </div>
+
+    <button pButton type="button" label="Add Another Contact Person" icon="pi pi-plus"
+      class="p-button-outlined p-button-sm mt-2" (click)="addAnotherQuickContact()"></button>
+  </div>
+  <ng-template pTemplate="footer">
+    <div class="d-flex justify-content-end gap-2 px-2">
+      <button pButton label="Cancel" class="sf-btn-outline" (click)="showNewContactDialog = false"></button>
+      <button pButton [label]="extraQuickContacts.length > 0 ? 'Save All' : 'Save'" class="sf-btn-primary px-4" (click)="saveNewContact()"></button>
+    </div>
+  </ng-template>
+</p-dialog>
+<!-- All Contacts (dedicated sub-view scoped to this account) -->
+<p-dialog header="Contacts on {{ accountData?.name }}" [(visible)]="showAllContactsDialog"
+  [modal]="true" [style]="{width:'600px'}" [draggable]="false" [resizable]="false">
+  <div class="p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <span class="fw-bold">{{ relatedContacts.length }} contact{{ relatedContacts.length === 1 ? '' : 's' }}</span>
+      <button pButton label="Add Contact" icon="pi pi-plus" class="sf-btn-outline"
+        (click)="showAllContactsDialog = false; showNewContactDialog = true"></button>
+    </div>
+    <div *ngFor="let c of relatedContacts" class="sf-related-item d-flex align-items-center gap-2 py-2 border-bottom">
+      <div class="sf-related-item-avatar">{{ (c.firstName || c.lastName || '?')[0].toUpperCase() }}</div>
+      <div class="flex-grow-1">
+        <a class="sf-related-item-name text-primary" [routerLink]="['/crm/leads/contact-detail', c.id]" (click)="showAllContactsDialog = false">{{ c.firstName }} {{ c.lastName }}</a>
+        <div class="sf-related-item-meta">{{ c.title ? 'Role: ' + c.title : (c.email || '—') }}</div>
+      </div>
+    </div>
+    <div *ngIf="relatedContacts.length === 0" class="sf-related-empty">No contacts found.</div>
+  </div>
+  <ng-template pTemplate="footer">
+    <div class="d-flex justify-content-end px-2">
+      <button pButton label="Close" class="sf-btn-outline" (click)="showAllContactsDialog = false"></button>
+    </div>
+  </ng-template>
+</p-dialog>
+<!-- New Case Dialog -->
+<p-dialog header="New Case" [(visible)]="showNewCaseDialog"
+  [modal]="true" [style]="{width:'600px'}" [draggable]="false" [resizable]="false">
+  <div class="p-3">
+    <div class="text-end small text-muted mb-3">* = Required Information</div>
+
+    <div class="mb-3">
+      <label class="sf-label"><span class="text-danger">*</span> Subject</label>
+      <input pInputText [(ngModel)]="newQuickCase.subject" class="w-100"
+        [class.field-error]="quickCaseSubmitted && !newQuickCase.subject?.trim()">
+      <small class="field-error-msg" *ngIf="quickCaseSubmitted && !newQuickCase.subject?.trim()">Required</small>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="sf-label">Priority</label>
+        <p-dropdown [options]="casePriorityOptions" [(ngModel)]="newQuickCase.priority" styleClass="w-100"></p-dropdown>
+      </div>
+      <div class="col-md-6">
+        <label class="sf-label">Origin</label>
+        <p-dropdown [options]="caseOriginOptions" [(ngModel)]="newQuickCase.origin" styleClass="w-100"></p-dropdown>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="sf-label">Description</label>
+      <textarea pInputTextarea [(ngModel)]="newQuickCase.description" rows="3" class="w-100"></textarea>
+    </div>
+
+    <div class="mb-2">
+      <label class="sf-label">Account Name</label>
+      <input pInputText [value]="accountData?.name" class="w-100" readonly style="background:var(--brand-surface-hover);">
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <div class="d-flex justify-content-end gap-2 px-2">
+      <button pButton label="Cancel" class="sf-btn-outline" [disabled]="savingCase" (click)="showNewCaseDialog = false"></button>
+      <button pButton label="Save" class="sf-btn-primary px-4" [loading]="savingCase" [disabled]="savingCase" (click)="saveNewCase()"></button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+</div>
+
+<ng-template #accountLoadState>
+  <div class="ad-load-state">
+    <ng-container *ngIf="loadState === 'loading'">
+      <i class="pi pi-spin pi-spinner"></i>
+      <p class="mb-0">Loading account…</p>
+    </ng-container>
+    <ng-container *ngIf="loadState === 'error'">
+      <i class="pi pi-exclamation-triangle"></i>
+      <h5>The account could not be loaded</h5>
+      <p class="text-muted" role="alert">{{ loadErrorDetail }}</p>
+      <button pButton type="button" class="p-button-outlined p-button-sm" icon="pi pi-refresh"
+              label="Try again" (click)="loadAccount()" data-test="account-retry"></button>
+    </ng-container>
+    <ng-container *ngIf="loadState === 'notFound'">
+      <i class="pi pi-building"></i>
+      <h5>Account not available</h5>
+      <p class="text-muted">{{ loadErrorDetail }}</p>
+      <button pButton type="button" class="p-button-outlined p-button-sm" icon="pi pi-arrow-left"
+              label="Back to Accounts" routerLink="/crm/leads/accounts"></button>
+    </ng-container>
+  </div>
+</ng-template>
+
+<crm-deactivate-dialog [(visible)]="showDeactivateDialog" title="Deactivate Account"
+  hint="The account and its records stay in the CRM; it is marked inactive and left out of the active accounts list."
+  [reasons]="deactivationReasons" [saving]="activationSaving" [error]="activationError"
+  (confirmed)="saveActive(false, $event.reason)"></crm-deactivate-dialog>

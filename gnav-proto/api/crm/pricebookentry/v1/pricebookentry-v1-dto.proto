@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package api.crm.pricebookentry.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.PricebookEntry.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+message CreatePricebookEntryRequest {
+  string PriceBookId = 1;
+  string ProductId = 2;
+  double ListPrice = 3;
+  // Unset means active.
+  google.protobuf.BoolValue IsActive = 4;
+  // Follow the product's Standard Price Book price; ListPrice is then ignored.
+  bool UseStandardPrice = 5;
+}
+
+message UpdatePricebookEntryRequest {
+  string id = 6;
+  double ListPrice = 3;
+  // Unset keeps the stored value.
+  google.protobuf.BoolValue IsActive = 4;
+  // Unset keeps the stored value.
+  google.protobuf.BoolValue UseStandardPrice = 5;
+}
+
+// Changing a price in the Standard Price Book also moves every entry that uses the standard price.
+message PricebookEntryResponse {
+  google.protobuf.StringValue id = 1;
+  google.protobuf.StringValue PriceBookId = 2;
+  google.protobuf.StringValue ProductId = 3;
+  google.protobuf.StringValue ProductName = 4;
+  google.protobuf.StringValue ProductCode = 5;
+  google.protobuf.DoubleValue ListPrice = 6;
+  google.protobuf.BoolValue IsActive = 7;
+  google.protobuf.BoolValue UseStandardPrice = 8;
+}
+
+message PricebookEntryResDtoMessage {
+  int32 status = 1;
+  PricebookEntryResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message PricebookEntryListResDto { repeated PricebookEntryResponse items = 1; }
+
+message PricebookEntryListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  PricebookEntryListResDto data = 4;
+}
+
+message PricebookEntryPageResDto {
+  repeated PricebookEntryResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message PricebookEntryPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  PricebookEntryPageResDto data = 4;
+}

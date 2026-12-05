@@ -1,0 +1,33 @@
+<p-dropdown
+  [inputId]="inputId"
+  [options]="options"
+  [styleClass]="styleClass"
+  [(ngModel)]="value"
+  [placeholder]="placeholder"
+  (blur)="onTouched()"
+  [disabled]="disabled"
+  
+  (ngModelChange)="onValueChange($event)"
+  (focus)="markAsTouched()"
+  appendTo="body"
+  [optionLabel]="optionLabel"
+  [optionValue]="optionValue"
+  [filter]="true"
+  [filterBy]="filterBy"
+  [ngClass]="{ 'ng-invalid ng-dirty': isInvalid }"
+>
+  <!-- [selectId]="value" -->
+  <ng-template pTemplate="selectedItem">
+    <div class="d-flex gap-2" *ngIf="value">
+      <span>{{ getOptionName() | apiMergedLocale }}</span>
+    </div>
+  </ng-template>
+  <ng-template let-option pTemplate="item">
+    <div class="d-flex gap-2">
+      <span>{{ option[optionLabel] | apiMergedLocale }}</span>
+    </div>
+  </ng-template>
+</p-dropdown>
+
+
+

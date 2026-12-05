@@ -1,0 +1,297 @@
+syntax = "proto3";
+
+package api.crm.account.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Account.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+message CreateAccountRequest {
+  // Name: first-class account display name (path B). Field 27 is the next free tag in
+  // CreateAccountRequest (1–26 are used below). Adding it stops the client's account name
+  // from having to travel inside Description. Requires protoc regeneration of the generated
+  // C#/TS stubs before it takes effect.
+  string Name = 27;
+
+ string Code = 1;
+  string Description = 2;
+  string ArabicDescription = 3;
+  string Email = 4;
+  string Phone = 5;
+  string Fax = 6;
+  string Url = 7;
+  string Address = 8;
+  string CityId = 9;
+  string Note = 10;
+  string AccountTypeId = 11;
+  string SectorId = 12;
+  int32 TotalEmployees = 13;
+  float AnnualRevenue = 14;
+  string OwnerName = 15;
+  string BoardChairmanName = 16;
+  string HrdirectorName = 17;
+  string SalesDirectorName = 18;
+  string ChiefExecutiveOfficerName = 19;
+  string TrainingDirectorName = 20;
+  string ServiceSupportDirectorName = 21;
+  string FinancialDirectorName = 22;
+  string ItdirectorName = 23;
+  string OperationsDirectorName = 24;
+  string Environment = 25;
+  string LocationOnMap = 26;
+
+  // References to the account lookups (CRMIndustries, CRMAccountClassifications,
+  // CRMAccountLifecycleStatuses) and to a parent account. "" means none.
+  string IndustryId = 28;
+  string AccountClassificationId = 29;
+  string AccountLifecycleStatusId = 30;
+  string ParentAccountId = 31;
+  // The billing and shipping addresses, and the account's key contact. Unset ("") keeps the stored
+  // value, so a client that does not send them (or a gateway that does not know them yet) does not
+  // wipe the billing address a lead conversion filled in.
+  string BillingStreet = 32;
+  string BillingCity = 33;
+  string BillingState = 34;
+  string BillingZip = 35;
+  string BillingCountry = 36;
+  string ShippingStreet = 37;
+  string ShippingCity = 38;
+  string ShippingState = 39;
+  string ShippingZip = 40;
+  string ShippingCountry = 41;
+  string PrimaryContactId = 42;
+  // The user confirmed this is a different company from the accounts that match it (same name,
+  // website or phone). Without it the create is refused with 409 when such an account exists, so a
+  // lead conversion cannot add a duplicate account by skipping the Convert dialog.
+  bool AllowDuplicate = 43;
+}
+
+message UpdateAccountRequest {
+  // Name: first-class account display name (path B). Tag 27 is taken by `id`, so Name uses 28.
+  string Name = 28;
+  string id = 27;
+      string Code = 1;
+  string Description = 2;
+  string ArabicDescription = 3;
+  string Email = 4;
+  string Phone = 5;
+  string Fax = 6;
+  string Url = 7;
+  string Address = 8;
+  string CityId = 9;
+  string Note = 10;
+  string AccountTypeId = 11;
+  string SectorId = 12;
+  int32 TotalEmployees = 13;
+  float AnnualRevenue = 14;
+  string OwnerName = 15;
+  string BoardChairmanName = 16;
+  string HrdirectorName = 17;
+  string SalesDirectorName = 18;
+  string ChiefExecutiveOfficerName = 19;
+  string TrainingDirectorName = 20;
+  string ServiceSupportDirectorName = 21;
+  string FinancialDirectorName = 22;
+  string ItdirectorName = 23;
+  string OperationsDirectorName = 24;
+  string Environment = 25;
+  string LocationOnMap = 26;
+
+  // As on CreateAccountRequest; tags 27 and 28 are id and Name here. "" clears the reference.
+  string IndustryId = 29;
+  string AccountClassificationId = 30;
+  string AccountLifecycleStatusId = 31;
+  string ParentAccountId = 32;
+  // The billing and shipping addresses, and the account's key contact. Unset ("") keeps the stored
+  // value, so a client that does not send them (or a gateway that does not know them yet) does not
+  // wipe the billing address a lead conversion filled in.
+  string BillingStreet = 33;
+  string BillingCity = 34;
+  string BillingState = 35;
+  string BillingZip = 36;
+  string BillingCountry = 37;
+  string ShippingStreet = 38;
+  string ShippingCity = 39;
+  string ShippingState = 40;
+  string ShippingZip = 41;
+  string ShippingCountry = 42;
+  string PrimaryContactId = 43;
+  // Active or Inactive, as Accounts/v1/SetActive does (the gateway has no route for it): "" keeps
+  // the stored state. Inactive needs StatusReason, the reason the account is no longer worked.
+  string Status = 44;
+  string StatusReason = 45;
+  // The address parts to empty (BillingStreet, BillingCity, ..., ShippingCountry): a blank part
+  // alone means "not sent" and keeps the stored one.
+  repeated string ClearedFields = 46;
+  // An Account Update (Chatter post), or a comment on one, to save instead of changing the
+  // account: when set, nothing else in this request is applied. The gateway has no route of its
+  // own for the feed, so it travels with the account.
+  AccountFeedPost FeedPost = 47;
+}
+
+// A post on an account's feed, or a comment on one of its posts (update_id). Mentions are written
+// in the content as @[Name](userId); the server reads them from there and notifies each user.
+message AccountFeedPost {
+  string content = 1;
+  // The post this comments on; empty for a new post.
+  string update_id = 2;
+}
+
+
+message AccountTypeRes {
+  string description = 3;
+}
+
+message Sector {
+  string description = 3;
+}
+
+message CityRespons {
+  string description = 3;
+}
+
+message AccountResponse {
+  // Name: first-class account display name (path B). Tags 28–30 are account_type/city/sector,
+  // so Name uses 31. Returned so the client can read the real name instead of Description.
+  google.protobuf.StringValue Name = 31;
+
+  google.protobuf.StringValue id = 27;
+      google.protobuf.StringValue Code = 1;
+  google.protobuf.StringValue Description = 2;
+  google.protobuf.StringValue ArabicDescription = 3;
+  google.protobuf.StringValue Email = 4;
+  google.protobuf.StringValue Phone = 5;
+  google.protobuf.StringValue Fax = 6;
+  google.protobuf.StringValue Url = 7;
+  google.protobuf.StringValue Address = 8;
+  google.protobuf.StringValue CityId = 9;
+  google.protobuf.StringValue Note = 10;
+  google.protobuf.StringValue AccountTypeId = 11;
+  google.protobuf.StringValue SectorId = 12;
+  int32 TotalEmployees = 13;
+  float AnnualRevenue = 14;
+  google.protobuf.StringValue OwnerName = 15;
+  google.protobuf.StringValue BoardChairmanName = 16;
+  google.protobuf.StringValue HrdirectorName = 17;
+  google.protobuf.StringValue SalesDirectorName = 18;
+  google.protobuf.StringValue ChiefExecutiveOfficerName = 19;
+  google.protobuf.StringValue TrainingDirectorName = 20;
+  google.protobuf.StringValue ServiceSupportDirectorName = 21;
+  google.protobuf.StringValue FinancialDirectorName = 22;
+  google.protobuf.StringValue ItdirectorName = 23;
+  google.protobuf.StringValue OperationsDirectorName = 24;
+  google.protobuf.StringValue Environment = 25;
+  google.protobuf.StringValue LocationOnMap = 26;
+
+  
+  AccountTypeRes account_type = 28;
+  CityRespons city = 29;
+  Sector sector = 30;
+
+  // The account lookups and the parent account; the client reads each label from its lookup list.
+  google.protobuf.StringValue IndustryId = 32;
+  google.protobuf.StringValue AccountClassificationId = 33;
+  google.protobuf.StringValue AccountLifecycleStatusId = 34;
+  google.protobuf.StringValue ParentAccountId = 35;
+
+  // An inactive account is kept but no longer worked; the reason, when and by whom.
+  google.protobuf.BoolValue IsActive = 36;
+  google.protobuf.StringValue DeactivationReason = 37;
+  google.protobuf.Timestamp DeactivatedAt = 38;
+  google.protobuf.StringValue DeactivatedBy = 39;
+  // The user who created the account.
+  google.protobuf.StringValue CreatedBy = 40;
+  // The billing address; a converted lead's address lands here.
+  google.protobuf.StringValue BillingStreet = 41;
+  google.protobuf.StringValue BillingCity = 42;
+  google.protobuf.StringValue BillingState = 43;
+  google.protobuf.StringValue BillingZip = 44;
+  google.protobuf.StringValue BillingCountry = 45;
+  // The shipping address, and the account's key contact.
+  google.protobuf.StringValue ShippingStreet = 46;
+  google.protobuf.StringValue ShippingCity = 47;
+  google.protobuf.StringValue ShippingState = 48;
+  google.protobuf.StringValue ShippingZip = 49;
+  google.protobuf.StringValue ShippingCountry = 50;
+  google.protobuf.StringValue PrimaryContactId = 51;
+  // When the account was created, for lists that show the newest first.
+  google.protobuf.Timestamp CreatedAt = 52;
+  // The account's field history, newest first. Filled by GetById only: the gateway has no
+  // RecordHistories route, so Account History is read with the account.
+  repeated AccountHistoryItem History = 53;
+  // The account's Updates feed, newest first, each with its comments. Filled by GetById only.
+  repeated AccountUpdateItem Updates = 54;
+}
+
+// A post on an account's Updates feed (AccountUpdates).
+message AccountUpdateItem {
+  string id = 1;
+  // The user id of who posted it.
+  string user_id = 2;
+  string content = 3;
+  google.protobuf.Timestamp created_at = 4;
+  // Oldest first, as a conversation reads.
+  repeated AccountUpdateCommentItem comments = 5;
+  // The users the post mentions.
+  repeated string mentioned_user_ids = 6;
+}
+
+// A comment on an account update (UpdateComments).
+message AccountUpdateCommentItem {
+  string id = 1;
+  string update_id = 2;
+  string user_id = 3;
+  string comment_text = 4;
+  google.protobuf.Timestamp created_at = 5;
+  repeated string mentioned_user_ids = 6;
+}
+
+// One change to an account field: its old and new value as users read them, who and when.
+message AccountHistoryItem {
+  string id = 1;
+  string field = 2;
+  google.protobuf.StringValue old_value = 3;
+  google.protobuf.StringValue new_value = 4;
+  // The user id of who made the change.
+  string changed_by = 5;
+  google.protobuf.Timestamp changed_at = 6;
+}
+
+message AccountResDtoMessage {
+  int32 status = 1;
+  AccountResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message AccountPageResDto { 
+  repeated AccountResponse items = 1; 
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2; 
+}
+
+message AccountPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  AccountPageResDto data = 4;
+}
+
+message AccountListResDto { repeated AccountResponse items = 1; }
+
+message AccountListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  AccountListResDto data = 4;
+}
+// Deactivates an account (reason required) or reactivates it (the reason is cleared).
+message SetAccountActiveRequest {
+  string id = 1;
+  bool active = 2;
+  google.protobuf.StringValue reason = 3;
+}

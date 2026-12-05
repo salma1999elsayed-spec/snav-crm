@@ -1,0 +1,326 @@
+syntax = "proto3";
+
+package api.crm.task.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Task.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+message CreateTaskRequest {
+ 
+  string code = 1;
+  string description = 2;
+  string arabic_description = 3;
+  string assigned_to = 4;
+  google.protobuf.Timestamp delivery_date = 5;
+  string task_priority_id = 6;
+  string activity_id = 7;
+  string attached_file = 8;
+  string attached_file_name = 9;
+  // What the record is about and where it stands. The Task table and CreateTask already carry
+  // these; they were never exposed here, so nothing could be logged against a lead.
+  string status = 10;
+  string call_disposition = 11;
+  string lead_id = 12;
+  string contact_id = 13;
+  string account_id = 14;
+  string opportunity_id = 15;
+  string case_id = 16;
+  // The task, call, meeting or email this one follows up on, so a customer interaction reads as one thread.
+  string parent_task_id = 17;
+  // Related To a contract.
+  string contract_id = 18;
+  // Set Reminder: when the assignee is notified, and how long before it is due that was (for
+  // showing it again). An update without them keeps the reminder; minutes -1 removes it.
+  google.protobuf.Timestamp reminder_at = 19;
+  google.protobuf.Int32Value reminder_minutes_before = 20;
+}
+
+message UpdateTaskRequest {
+  string id = 10;
+  string code = 1;
+  string description = 2;
+  string arabic_description = 3;
+  string assigned_to = 4;
+  google.protobuf.Timestamp delivery_date = 5;
+  string task_priority_id = 6;
+  string activity_id = 7;
+  string attached_file = 8;
+  string attached_file_name = 9;
+  // Unset ("" / null) leaves the stored value as it is, so an older client that does not send
+  // these does not wipe them.
+  string status = 11;
+  string call_disposition = 12;
+  google.protobuf.Timestamp completed_date_time = 13;
+  string lead_id = 14;
+  string contact_id = 15;
+  string account_id = 16;
+  string opportunity_id = 17;
+  string case_id = 18;
+  // Unset ("") keeps the current link.
+  string parent_task_id = 19;
+  // Related To a contract; unset keeps it, the empty Guid removes it.
+  string contract_id = 20;
+  // Set Reminder: when the assignee is notified, and how long before it is due that was (for
+  // showing it again). An update without them keeps the reminder; minutes -1 removes it.
+  google.protobuf.Timestamp reminder_at = 21;
+  google.protobuf.Int32Value reminder_minutes_before = 22;
+}
+
+ 
+
+
+message TaskResponse {
+  google.protobuf.StringValue id = 1;
+  google.protobuf.StringValue code = 2;
+  google.protobuf.StringValue description = 3;
+  google.protobuf.StringValue arabic_description = 4;
+  google.protobuf.StringValue assigned_to = 5;
+  google.protobuf.Timestamp delivery_date = 6;
+  google.protobuf.StringValue task_priority_id = 7;
+  google.protobuf.StringValue activity_id = 8;
+  google.protobuf.StringValue attached_file = 9; 
+  google.protobuf.StringValue attached_file_name = 10; 
+   
+  google.protobuf.StringValue activity = 15;
+  google.protobuf.StringValue task_priority = 16;
+
+  google.protobuf.StringValue status = 17;
+  google.protobuf.StringValue call_disposition = 18;
+  google.protobuf.Timestamp completed_date_time = 19;
+  google.protobuf.StringValue lead_id = 20;
+  google.protobuf.StringValue contact_id = 21;
+  google.protobuf.StringValue account_id = 22;
+  google.protobuf.StringValue opportunity_id = 23;
+  google.protobuf.StringValue case_id = 24;
+  google.protobuf.StringValue parent_task_id = 25;
+  // Who logged it (user id).
+  google.protobuf.StringValue created_by = 26;
+  // When it was created, for lists that show the newest first.
+  google.protobuf.Timestamp created_at = 27;
+  // What it is (Salesforce TaskSubtype): Call (it has a call result) or Task.
+  google.protobuf.StringValue task_subtype = 28;
+  // Who and what it is about (WhoId / WhatId), by name. Filled on GetById only.
+  google.protobuf.StringValue lead_name = 29;
+  google.protobuf.StringValue contact_name = 30;
+  google.protobuf.StringValue account_name = 31;
+  google.protobuf.StringValue opportunity_name = 32;
+  // The activity it follows up on (parent_task_id): its subject, and Call, Task, Event or Email.
+  google.protobuf.StringValue parent_subject = 33;
+  google.protobuf.StringValue parent_type = 34;
+  google.protobuf.StringValue contract_id = 35;
+  google.protobuf.Timestamp reminder_at = 36;
+  google.protobuf.Int32Value reminder_minutes_before = 37;
+}
+
+ 
+
+message TaskPriorityres {
+  google.protobuf.StringValue description = 3;
+}
+
+message ActivityResponse {
+  google.protobuf.StringValue description = 3;
+}
+message TaskResDtoMessage {
+  int32 status = 1;
+  TaskResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message TaskPageResDto { 
+  repeated TaskResponse items = 1; 
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2; 
+}
+
+message TaskPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  TaskPageResDto data = 4;
+}
+
+message TaskListResDto { repeated TaskResponse items = 1; }
+
+message TaskListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  TaskListResDto data = 4;
+}
+message LogACallRequest {
+  string description = 1;
+  google.protobuf.StringValue call_disposition = 2;
+  google.protobuf.StringValue lead_id = 3;
+  google.protobuf.StringValue contact_id = 4;
+  google.protobuf.StringValue account_id = 5;
+  google.protobuf.StringValue opportunity_id = 6;
+}
+
+message LogACallResponse {
+  string id = 1;
+  string description = 2;
+  google.protobuf.StringValue call_disposition = 3;
+  string status = 4;
+  google.protobuf.Timestamp completed_date_time = 5;
+  google.protobuf.StringValue lead_id = 6;
+  google.protobuf.StringValue contact_id = 7;
+  google.protobuf.StringValue account_id = 8;
+  google.protobuf.StringValue opportunity_id = 9;
+}
+
+message LogACallResDtoMessage {
+  int32 status = 1;
+  LogACallResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message GetCalendarRequest {
+  google.protobuf.Timestamp start_date = 1;
+  google.protobuf.Timestamp end_date = 2;
+  google.protobuf.StringValue owner_id = 3;
+  // "team": the caller and everyone reporting to them; anything else: the caller alone.
+  google.protobuf.StringValue scope = 4;
+}
+
+message CalendarEventItemDto {
+  string id = 1;
+  google.protobuf.StringValue subject = 2;
+  google.protobuf.Timestamp start_date_time = 3;
+  google.protobuf.Timestamp end_date_time = 4;
+  bool all_day = 5;
+  string item_type = 6;
+  google.protobuf.StringValue owner_id = 7;
+  google.protobuf.StringValue description = 8;
+  google.protobuf.StringValue meeting_url = 9;
+  google.protobuf.StringValue account_id = 10;
+  google.protobuf.StringValue opportunity_id = 11;
+  google.protobuf.StringValue contact_id = 12;
+}
+
+message CalendarTaskItemDto {
+  string id = 1;
+  google.protobuf.StringValue description = 2;
+  google.protobuf.Timestamp due_date = 3;
+  string status = 4;
+  google.protobuf.StringValue assigned_to = 5;
+  string item_type = 6;
+  google.protobuf.StringValue owner_id = 7;
+  google.protobuf.StringValue call_disposition = 8;
+  google.protobuf.Timestamp completed_date_time = 9;
+  google.protobuf.StringValue lead_id = 10;
+  google.protobuf.StringValue contact_id = 11;
+  google.protobuf.StringValue account_id = 12;
+  google.protobuf.StringValue opportunity_id = 13;
+}
+
+message CalendarResultDto {
+  repeated CalendarEventItemDto events = 1;
+  repeated CalendarTaskItemDto tasks = 2;
+  // The users the calendar may show: the caller first, then their reports.
+  repeated string team_user_ids = 3;
+}
+
+message CalendarResDtoMessage {
+  int32 status = 1;
+  CalendarResultDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message GetActivityTimelineRequest {
+  google.protobuf.StringValue lead_id = 1;
+  google.protobuf.StringValue contact_id = 2;
+  google.protobuf.StringValue account_id = 3;
+  google.protobuf.StringValue opportunity_id = 4;
+  google.protobuf.StringValue case_id = 5;
+}
+
+message TimelineTaskItemDto {
+  string id = 1;
+  google.protobuf.StringValue description = 2;
+  string status = 3;
+  google.protobuf.Timestamp due_date = 4;
+  google.protobuf.Timestamp completed_date_time = 5;
+  google.protobuf.StringValue call_disposition = 6;
+  string item_type = 7;
+  google.protobuf.StringValue parent_task_id = 8;
+  // Who it is assigned to and who logged it (user ids).
+  google.protobuf.StringValue assigned_to = 9;
+  google.protobuf.StringValue created_by = 10;
+}
+
+message TimelineEventItemDto {
+  string id = 1;
+  google.protobuf.StringValue subject = 2;
+  google.protobuf.Timestamp start_date_time = 3;
+  google.protobuf.Timestamp end_date_time = 4;
+  string item_type = 5;
+  google.protobuf.StringValue parent_task_id = 6;
+  google.protobuf.StringValue created_by = 7;
+  // What the meeting is about, shown under its title.
+  google.protobuf.StringValue agenda = 8;
+}
+
+message TimelineEmailItemDto {
+  string id = 1;
+  string subject = 2;
+  google.protobuf.StringValue to_address = 3;
+  google.protobuf.Timestamp sent_date_time = 4;
+  string item_type = 5;
+  google.protobuf.StringValue parent_task_id = 6;
+  google.protobuf.StringValue created_by = 7;
+}
+
+message ActivityTimelineResultDto {
+  repeated TimelineTaskItemDto upcoming_tasks = 1;
+  repeated TimelineEventItemDto upcoming_events = 2;
+  repeated TimelineTaskItemDto history_tasks_and_calls = 3;
+  repeated TimelineEventItemDto history_events = 4;
+  repeated TimelineEmailItemDto history_emails = 5;
+}
+
+message ActivityTimelineResDtoMessage {
+  int32 status = 1;
+  ActivityTimelineResultDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+// One row of the activities list: a meeting or event (kind "activity") or a task or call (kind "task").
+message ActivityListPageItemDto {
+  string id = 1;
+  string kind = 2;
+  google.protobuf.StringValue subject = 3;
+  google.protobuf.StringValue activity_type = 4;
+  google.protobuf.StringValue activity_type_id = 5;
+  google.protobuf.StringValue account_id = 6;
+  google.protobuf.StringValue account_name = 7;
+  google.protobuf.Timestamp due_date = 8;
+  google.protobuf.StringValue status = 9;
+  google.protobuf.StringValue priority = 10;
+  google.protobuf.StringValue assigned_to = 11;
+  google.protobuf.StringValue created_by = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.StringValue description = 14;
+  bool completed = 15;
+}
+
+message ActivityListPageResDto {
+  repeated ActivityListPageItemDto items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message ActivityListPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ActivityListPageResDto data = 4;
+}

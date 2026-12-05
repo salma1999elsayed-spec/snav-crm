@@ -1,0 +1,62 @@
+.sf-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--brand-text);
+  margin-bottom: 6px;
+  display: block;
+
+  &.required::after {
+    content: " *";
+    color: var(--brand-danger);
+  }
+}
+
+.sf-form-section-head {
+  background: var(--brand-surface-subtle);
+  border: 1px solid var(--brand-border);
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin: 20px 0 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--brand-text);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.sf-info-banner {
+  border: none !important;
+  padding-left: 25px;
+  font-size: 12px;
+  background: transparent !important;
+}
+
+.field-error {
+  border-color: var(--brand-danger) !important;
+
+  &:focus {
+    box-shadow: 0 0 0 0.2rem rgba(234, 0, 30, 0.15) !important;
+  }
+}
+
+.field-error-msg {
+  color: var(--brand-danger);
+  font-size: 11px;
+  display: block;
+  margin-top: 4px;
+}
+
+// The duplicate lead found on Save, with the link to it.
+.lf-duplicate {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--brand-text);
+  background: var(--brand-danger-tint);
+  border: 1px solid var(--brand-danger-tint);
+  border-radius: 6px;
+  > i { color: var(--brand-danger); margin-top: 2px; }
+  a { color: var(--brand-primary); font-weight: 600; text-decoration: underline; }
+}

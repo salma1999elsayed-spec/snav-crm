@@ -1,0 +1,32 @@
+syntax = "proto3";
+package api.crm.currency.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Currency.v1";
+
+
+import "api/crm/currency/v1/currency-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+service CRMCurrencies {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.currency.v1.dto.CurrencyResDtoMessage);
+  rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+  rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.currency.v1.dto.CurrencyListResDtoMessage);
+  rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.currency.v1.dto.CurrencyListResDtoMessage);
+  rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.currency.v1.dto.CurrencyPageResDtoMessage);
+  rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+
+  rpc Add (api.crm.currency.v1.dto.CreateCurrencyRequest) returns (api.crm.currency.v1.dto.CurrencyResDtoMessage);
+  rpc Update (api.crm.currency.v1.dto.UpdateCurrencyRequest) returns (api.crm.currency.v1.dto.CurrencyResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+
+  rpc ConvertCurrency (api.crm.currency.v1.dto.ConvertCurrencyRequest) returns (api.crm.currency.v1.dto.ConvertCurrencyResDtoMessage);
+}

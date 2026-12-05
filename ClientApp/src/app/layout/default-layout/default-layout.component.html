@@ -1,0 +1,44 @@
+<div class="layout-wrapper" >
+  <div class=" "></div>
+  <app-header *ngIf="!authPage"></app-header>
+  <app-sidebar *ngIf="showSidebar && !authPage"></app-sidebar>
+  <div class="layout-main-container outter-shadow {{ showSidebar? '' : 'px-0' }}">
+    <div class="layout-main main-tabs">
+      <div class="main-tabs-header {{ showSidebar? '' : 'full' }}">
+        <div class="d-flex gap-2">
+          <ng-container *ngIf="tabs.length > 1">
+            <ng-container *ngFor="let item of tabs">
+              <p-button (click)="activeIndex = item.index" styleClass="main {{ activeIndex === item.index ? 'active' : '' }}"
+                label="Tab {{ item.index + 1 }}"></p-button>
+            </ng-container>
+          </ng-container>
+        </div>
+      </div>
+      <!-- Moved in from app.component.html: it used to render there, OUTSIDE this padded
+           container, meaning it sat unprotected at the true document top — directly under
+           the fixed .layout-topbar/.sidebar (position:fixed, z-index 997) with nothing to
+           push it clear the way .layout-main-container's own padding:4rem 0 0 5rem pushes
+           everything else. Rendering it here, as plain in-flow content at the top of the
+           already-correctly-offset main area, stacks it cleanly above each page's own content
+           (e.g. the Leads pipeline tabs) with no fixed/z-index collision possible. -->
+      <crm-breadcrumb *ngIf="!authPage"></crm-breadcrumb>
+      <p-tabView [(activeIndex)]="activeIndex">
+        <p-tabPanel header="Header I">
+          <ng-template pTemplate="header">
+          </ng-template>
+          <router-outlet></router-outlet>
+        </p-tabPanel>
+        <ng-container *ngFor="let item of tabs">
+          <ng-container *ngIf="item.outlet !== 'primary'">
+            <p-tabPanel header="Header {{ item.index }}">
+              <ng-template pTemplate="header">
+              </ng-template>
+              <router-outlet name="{{ item.outlet }}"></router-outlet>
+            </p-tabPanel>
+          </ng-container>
+        </ng-container>
+      </p-tabView>
+    </div>
+  </div>
+  <div class="layout-mask"></div>
+</div>

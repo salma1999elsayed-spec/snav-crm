@@ -1,0 +1,77 @@
+<p-toast></p-toast>
+
+<div class="pb-page">
+  <a class="ct-back" [routerLink]="['/crm/leads/contracts']"><i class="pi pi-arrow-left"></i> All Contracts</a>
+
+  <div class="pb-card p-4 text-center text-muted" *ngIf="loading && !contract" data-test="contract-loading">
+    <i class="pi pi-spin pi-spinner me-1"></i>Loading the contract...
+  </div>
+
+  <div class="pb-card p-4 text-center" *ngIf="loadError && !loading" role="alert" data-test="contract-error">
+    <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The contract could not be read from the server.</p>
+    <p class="text-muted small mb-2">{{ loadError }}</p>
+    <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="load()"></button>
+  </div>
+
+  <div *ngIf="notFound" class="pb-card p-4 text-center" role="alert">
+    <i class="pi pi-file-edit d-block mb-2" style="font-size:2.5rem;opacity:.3;"></i>
+    <p class="fw-bold mb-1">Contract not found</p>
+    <p class="text-muted small mb-0">It may have been deleted. <a class="pb-link" [routerLink]="['/crm/leads/contracts']">See all contracts</a></p>
+  </div>
+
+  <ng-container *ngIf="contract as c">
+    <div class="pb-card mb-3 p-3">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div>
+          <div class="text-muted extra-small">Contract</div>
+          <h4 class="fw-bold mb-1">
+            {{ c.contractNumber }}
+            <span class="pb-badge ms-1" [ngClass]="statusClass(c.displayStatus)">{{ c.displayStatus }}</span>
+            <span *ngIf="expiringSoon" class="ct-ending">ends in {{ c.daysToEnd }}d</span>
+          </h4>
+          <a *ngIf="c.accountId" class="pb-link small" [routerLink]="['/crm/leads/account-detail', c.accountId]">
+            <i class="pi pi-building"></i> {{ c.accountName || 'Account' }}
+          </a>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button *ngIf="canEdit" pButton type="button" label="Edit" icon="pi pi-pencil" class="p-button-sm p-button-outlined" (click)="edit()"></button>
+          <button *ngFor="let s of nextStatuses" pButton type="button" [label]="transitionLabel(s)" class="p-button-sm"
+            [class.p-button-danger]="s === 'Terminated'" [disabled]="busy" (click)="changeStatus(s)"></button>
+          <button pButton type="button" icon="pi pi-chevron-down" class="p-button-sm p-button-outlined" aria-label="More actions"
+            data-test="record-more" (click)="moreMenu.toggle($event)"></button>
+          <p-menu #moreMenu [model]="moreActions" [popup]="true" appendTo="body"></p-menu>
+        </div>
+      </div>
+    </div>
+
+    <div class="pb-card mb-3 p-3">
+      <h6 class="fw-bold mb-3">Contract Details</h6>
+      <div class="ct-detail-grid">
+        <div><span class="ct-label">Account</span>{{ c.accountName || '—' }}</div>
+        <div><span class="ct-label">Opportunity</span>
+          <a *ngIf="c.opportunityId; else noOpp" class="pb-link" [routerLink]="['/crm/leads/opportunity-detail', c.opportunityId]">{{ c.opportunityName || '—' }}</a>
+          <ng-template #noOpp>—</ng-template>
+        </div>
+        <div><span class="ct-label">Owner</span>{{ c.owner || '—' }}</div>
+        <div><span class="ct-label">Status</span>{{ c.displayStatus }}</div>
+        <div><span class="ct-label">Start / End</span>{{ c.startDate | crmDate:'mediumDate' }} – {{ c.endDate | crmDate:'mediumDate' }}</div>
+        <div><span class="ct-label">Term</span>{{ c.termMonths }} months</div>
+        <div><span class="ct-label">Value</span>{{ c.contractValue === null ? '—' : (c.contractValue | number:'1.2-2') }}</div>
+        <div><span class="ct-label">Activated</span>{{ c.activatedDate ? (c.activatedDate | crmDate:'medium') : '—' }}</div>
+        <div class="ct-wide"><span class="ct-label">Renewal Terms</span><crm-description [text]="c.renewalTerms"></crm-description></div>
+        <div class="ct-wide"><span class="ct-label">Description</span><crm-description [text]="c.description"></crm-description></div>
+        <div><span class="ct-label">Created</span>{{ c.createdDate | crmDate:'medium' }}</div>
+        <div><span class="ct-label">Last Modified</span>{{ c.lastModifiedDate | crmDate:'medium' }}</div>
+      </div>
+    </div>
+
+    <div class="pb-card mb-3 p-3">
+      <h6 class="fw-bold mb-2">History</h6>
+      <div *ngFor="let h of history" class="ct-history">
+        <span class="text-muted">{{ h.date | crmDate:'medium' }}</span> · {{ h.action }}<ng-container *ngIf="h.detail"> — {{ h.detail }}</ng-container>
+      </div>
+    </div>
+  </ng-container>
+</div>
+
+<crm-contract-form-dialog (saved)="onSaved($event)"></crm-contract-form-dialog>

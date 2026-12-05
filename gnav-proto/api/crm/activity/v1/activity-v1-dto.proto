@@ -1,0 +1,183 @@
+syntax = "proto3";
+
+package api.crm.activity.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Activity.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message AccountResponse {
+  google.protobuf.StringValue Description = 3;
+}
+
+message ActivityPriorityres {
+  google.protobuf.StringValue Description = 3;
+}
+
+message ActivityStateRes {
+  google.protobuf.StringValue Description = 3;
+}
+
+message ActivityTyperesponse {
+  google.protobuf.StringValue Description = 3;
+}
+
+
+message CreateActivityRequest {
+ 
+   string Code = 1;
+    string Description = 2;
+    string ArabicDescription = 3;
+    string ActivityTypeId = 4;
+    string ActivityStateId = 5;
+    string ActivityPriorityId = 6;
+    string AccountId = 7;
+    google.protobuf.Timestamp StartDateTime = 8;
+    google.protobuf.Timestamp EndDateTime = 9;
+    bool AllDay = 10;
+    string Subject = 11;
+    string Agenda = 12;
+    string Summary = 13;
+    string Result = 14;
+    string Interest = 15;
+    string NextSteps = 16;
+    google.protobuf.Timestamp NextIntermediateDate = 17;
+    string ActionPoints = 18;
+    string AttachedFile = 19;
+    string AttachedFileName = 20;
+    // The opportunity the meeting is about.
+    string OpportunityId = 21;
+
+
+    // The task, call, meeting or email this meeting follows up on.
+    string ParentTaskId = 22;
+    // Who the meeting is with (Salesforce WhoId): a contact or a lead. On the meeting itself, so a
+    // contact's or lead's meetings are found without the attendee tables the gateway does not route.
+    string ContactId = 23;
+    string LeadId = 24;
+    // Where it takes place: a room, an address or a meeting link.
+    string Location = 25;
+    // Related To a contract or a case.
+    string ContractId = 26;
+    string CaseId = 27;
+    // Set Reminder: when the organiser is notified, and how long before the start that was. An
+    // update without them keeps the reminder; minutes -1 removes it.
+    google.protobuf.Timestamp ReminderAt = 28;
+    google.protobuf.Int32Value ReminderMinutesBefore = 29;
+}
+
+message UpdateActivityRequest {
+    string id = 21;
+    string Code = 1;
+    string Description = 2;
+    string ArabicDescription = 3;
+    string ActivityTypeId = 4;
+    string ActivityStateId = 5;
+    string ActivityPriorityId = 6;
+    string AccountId = 7;
+    google.protobuf.Timestamp StartDateTime = 8;
+    google.protobuf.Timestamp EndDateTime = 9;
+    bool AllDay = 10;
+    string Subject = 11;
+    string Agenda = 12;
+    string Summary = 13;
+    string Result = 14;
+    string Interest = 15;
+    string NextSteps = 16;
+    google.protobuf.Timestamp NextIntermediateDate = 17;
+    string ActionPoints = 18;
+    string AttachedFile = 19;
+    string AttachedFileName = 20;
+    // The opportunity the meeting is about; unsent keeps the current one.
+    string OpportunityId = 22;
+ 
+    // Unset keeps the current link.
+    string ParentTaskId = 23;
+    // Who the meeting is with; unsent keeps the current one, the empty Guid removes it.
+    string ContactId = 24;
+    string LeadId = 25;
+    // Where it takes place: a room, an address or a meeting link.
+    string Location = 26;
+    // Related To a contract or a case.
+    string ContractId = 27;
+    string CaseId = 28;
+    // Set Reminder: when the organiser is notified, and how long before the start that was. An
+    // update without them keeps the reminder; minutes -1 removes it.
+    google.protobuf.Timestamp ReminderAt = 29;
+    google.protobuf.Int32Value ReminderMinutesBefore = 30;
+}
+
+message ActivityResponse {
+  google.protobuf.StringValue id = 21;
+     google.protobuf.StringValue Code = 1;
+    google.protobuf.StringValue Description = 2;
+    google.protobuf.StringValue ArabicDescription = 3;
+    google.protobuf.StringValue ActivityTypeId = 4;
+    google.protobuf.StringValue ActivityStateId = 5;
+    google.protobuf.StringValue ActivityPriorityId = 6;
+    google.protobuf.StringValue AccountId = 7;
+    google.protobuf.Timestamp StartDateTime = 8;
+    google.protobuf.Timestamp EndDateTime = 9;
+    bool AllDay = 10;
+    google.protobuf.StringValue Subject = 11;
+    google.protobuf.StringValue Agenda = 12;
+    google.protobuf.StringValue Summary = 13;
+    google.protobuf.StringValue Result = 14;
+    google.protobuf.StringValue Interest = 15;
+    google.protobuf.StringValue NextSteps = 16;
+    google.protobuf.Timestamp NextIntermediateDate = 17;
+    google.protobuf.StringValue ActionPoints = 18;
+    google.protobuf.StringValue AttachedFile = 19;
+    google.protobuf.StringValue AttachedFileName = 20;
+
+
+     google.protobuf.StringValue Account = 22;
+      google.protobuf.StringValue ActivityPriority = 23;
+      google.protobuf.StringValue ActivityState = 24;
+      google.protobuf.StringValue ActivityType = 25;
+      google.protobuf.StringValue OpportunityId = 26;
+      google.protobuf.StringValue ParentTaskId = 27;
+      google.protobuf.StringValue CreatedBy = 28;
+      // When the meeting or event was created, for lists that show the newest first.
+      google.protobuf.Timestamp CreatedAt = 29;
+      // Who the meeting is with: a contact or a lead.
+      google.protobuf.StringValue ContactId = 30;
+      google.protobuf.StringValue LeadId = 31;
+      google.protobuf.StringValue Location = 32;
+      google.protobuf.StringValue ContractId = 33;
+      google.protobuf.StringValue CaseId = 34;
+      google.protobuf.Timestamp ReminderAt = 35;
+      google.protobuf.Int32Value ReminderMinutesBefore = 36;
+}
+
+message ActivityResDtoMessage {
+  int32 status = 1;
+  ActivityResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message ActivityPageResDto { 
+  repeated ActivityResponse items = 1; 
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2; 
+}
+
+message ActivityPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ActivityPageResDto data = 4;
+}
+
+message ActivityListResDto { repeated ActivityResponse items = 1; }
+
+message ActivityListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ActivityListResDto data = 4;
+}

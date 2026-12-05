@@ -1,0 +1,134 @@
+<div class="p-card-header ng-star-inserted ">
+  <div class=" pb-2 ng-star-inserted">
+    <div class="row g-2">
+      <div class="col-12">
+        <div class="d-flex   flex-md-row align-items-center justify-content-md-between">
+          <div>
+            <span class="fs-4 fw-bold m-0 text-capitalize">
+              {{(gridInfo.title!)}}
+            </span>
+            <p class="p-text-secondary">
+              {{((gridInfo.description!))}}
+             </p>
+          </div>
+          <div class="d-flex  flex-md-row gap-2 gap-md-3 align-items-center">
+            <!-- <div class="d-flex align-items-center">-->
+              <div class="flex">
+                <!-- <div  pbadge class="p-element align-items-center cursor-pointer d-flex filter-container justify-content-center p-button-raised p-button-text"></div>
+                   <button type="button" pButton pRipple icon="pi pi-file" (click)="exportToCSV(Table)" class="mr-2 m-1 p-button-outlined "
+                       pTooltip="CSV" tooltipPosition="bottom"></button>
+                   <button type="button" pButton  pRipple icon="pi pi-file-excel" (click)="exportExcel()"
+                       class="p-button-outlined  mr-2 m-1 " pTooltip="XLS" tooltipPosition="bottom"></button>
+                   <button type="button" pButton pRipple icon="pi pi-file-pdf" (click)="exportPdf()"
+                       class="p-button-outlined  mr-2 m-1" pTooltip="PDF" tooltipPosition="bottom"></button>
+                   <button type="button" pButton pRipple icon="pi pi-copy" (click)="copy(Table)"
+                       class="p-button-outlined  mr-2 m-1" pTooltip="Copy" tooltipPosition="bottom"></button>
+        
+               </div> -->
+        
+        
+        
+                    <p-button *ngFor="let i of columnConfiguration?.headerRendererParams" [icon]="i.icon!"
+                      (click)="onActionClick(i.cellOperations)" [label]="i.label!"  styleClass=" {{i.class}}"></p-button>
+        
+        
+                    <div>
+                    </div>
+                  </div>  
+              <span class="p-input-icon-left"><i class="pi pi-search"></i><input pinputtext type="text"
+                  [(ngModel)]="searchText" (input)="onSearch()"  style="width: 250px;" [placeholder]="('Search Here')"
+                  class="p-inputtext p-component p-element  "></span>
+           <!--   < class="mx-2">
+
+
+              </div>
+<button pInputText>
+              <div  pbadge class="p-element align-items-center cursor-pointer d-flex filter-container justify-content-center p-button-raised p-button-text">
+                <div>
+                  <svg  xmlns="http://www.w3.org/2000/svg" width="19" height="20" viewBox="0 0 19 20" fill="none">
+                    <path  d="M4.76615 9.8702H14.2526M2.39453 5.12695H16.6243M7.13777 14.6134H11.881" stroke="#344054" stroke-width="1.58424" stroke-linecap="round" stroke-linejoin="round">
+
+                    </path>
+                  </svg>
+                </div>
+              </div>
+            </button>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            </div> -->
+
+
+
+    
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="px-2 pb-2 ng-star-inserted d-flex justify-content-between ng-star-inserted pb-2 px-2">
+
+
+
+</div>
+
+<p-table #Table styleClass="custom-table" [value]="filteredData" [scrollable]="true" [paginator]="true" [rows]="rows"
+  [totalRecords]="totalRecords" [tableStyle]="{ 'min-width': '50rem' }"
+  currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries" [lazy]="true"
+  [rowsPerPageOptions]="[10, 25, 50]" (onLazyLoad)="loadData($event)" [globalFilterFields]="globalFilterValue">
+
+
+  <ng-template pTemplate="header" class="" style="border-radius: 50px;">
+    <tr class="">
+      <th class="radus-left">
+        <p-tableHeaderCheckbox></p-tableHeaderCheckbox>
+
+      </th>
+
+      <ng-container *ngFor="let column of columnConfiguration.columns">
+        <th  [class]="{'radus-right':(columnConfiguration.columns[columnConfiguration.columns.length-1]==column)&&!columnConfiguration?.hasAction}" [pSortableColumn]="column.field">{{(column.header)}} <p-sortIcon
+            [field]="column.field"></p-sortIcon>
+        </th>
+      </ng-container>
+      <th *ngIf="columnConfiguration?.hasAction"  class="text-center" >
+        {{'Actions'}}</th>
+    </tr>
+  </ng-template>
+  <ng-template pTemplate="body" let-item>
+    <tr>
+      <td>
+        <p-tableCheckbox [value]="item"></p-tableCheckbox>
+      </td>
+      <td *ngFor="let column of columnConfiguration?.columns" [class]="column.addClass">
+        {{ getNestedValue(item, column.field) }}
+      </td>
+      <td *ngIf="columnConfiguration?.hasAction">
+        <div class="d-flex gap-2 justify-content-center">
+          <button *ngFor="let i of columnConfiguration?.cellRendererParams" 
+                  icon="p-button-icon {{i.icon!}}"
+                  pButton
+                  styleClass="mb-2 mr-2 p-button p-button-icon-only p-button-rounded p-button-text p-component p-element p-ripple"
+                  class="p-button-link" 
+                  (click)="onActionClick(i.cellOperations, item)">
+          </button>
+        </div>
+      </td>
+    </tr>
+  </ng-template>
+
+
+</p-table>

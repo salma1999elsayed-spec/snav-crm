@@ -1,0 +1,33 @@
+﻿syntax = "proto3";
+package api.crm.activitypriority.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.ActivityPriority.v1";
+
+
+import "api/crm/activitypriority/v1/activitypriority-v1-dto.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+  
+service CRMActivityPrioritys {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.activitypriority.v1.dto.ActivityPriorityResDtoMessage);
+  rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+  rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.activitypriority.v1.dto.ActivityPriorityListResDtoMessage);
+  rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+  
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.activitypriority.v1.dto.ActivityPriorityListResDtoMessage);
+  rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+  
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.activitypriority.v1.dto.ActivityPriorityPageResDtoMessage);
+  rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+  
+  rpc Add (api.crm.activitypriority.v1.dto.CreateActivityPriorityRequest) returns (api.crm.activitypriority.v1.dto.ActivityPriorityResDtoMessage);
+  rpc Update (api.crm.activitypriority.v1.dto.UpdateActivityPriorityRequest) returns (api.crm.activitypriority.v1.dto.ActivityPriorityResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}
+
+

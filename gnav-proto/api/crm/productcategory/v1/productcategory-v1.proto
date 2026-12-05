@@ -1,0 +1,19 @@
+syntax = "proto3";
+package api.crm.productcategory.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.ProductCategory.v1";
+
+
+import "api/crm/productcategory/v1/productcategory-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+// "Add to Category": the links between products and categories.
+service CRMProductCategories {
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.productcategory.v1.dto.ProductCategoryListResDtoMessage);
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.productcategory.v1.dto.ProductCategoryPageResDtoMessage);
+  rpc Add (api.crm.productcategory.v1.dto.CreateProductCategoryRequest) returns (api.crm.productcategory.v1.dto.ProductCategoryResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

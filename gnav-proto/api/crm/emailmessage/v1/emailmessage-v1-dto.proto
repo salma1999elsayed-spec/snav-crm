@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package api.crm.emailmessage.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.EmailMessage.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+// An email logged against a lead, contact, account or opportunity (at least one).
+// from_address defaults to the signed-in user's address.
+message CreateEmailMessageRequest {
+  string subject = 1;
+  google.protobuf.StringValue body = 2;
+  google.protobuf.StringValue from_address = 3;
+  string to_address = 4;
+  google.protobuf.StringValue cc_address = 5;
+  google.protobuf.StringValue lead_id = 6;
+  google.protobuf.StringValue contact_id = 7;
+  google.protobuf.StringValue account_id = 8;
+  google.protobuf.StringValue opportunity_id = 9;
+  // The task, call, meeting or email this one follows up on, so a customer interaction reads as one thread.
+  google.protobuf.StringValue parent_task_id = 10;
+}
+
+// Any of the ids narrows the list; newest first.
+message GetEmailMessagesRequest {
+  google.protobuf.StringValue lead_id = 1;
+  google.protobuf.StringValue contact_id = 2;
+  google.protobuf.StringValue account_id = 3;
+  google.protobuf.StringValue opportunity_id = 4;
+}
+
+message EmailMessageResponse {
+  string id = 1;
+  string subject = 2;
+  google.protobuf.StringValue body = 3;
+  google.protobuf.StringValue from_address = 4;
+  google.protobuf.StringValue to_address = 5;
+  google.protobuf.StringValue cc_address = 6;
+  string status = 7;
+  google.protobuf.Timestamp sent_date_time = 8;
+  google.protobuf.StringValue lead_id = 9;
+  google.protobuf.StringValue contact_id = 10;
+  google.protobuf.StringValue account_id = 11;
+  google.protobuf.StringValue opportunity_id = 12;
+  google.protobuf.StringValue parent_task_id = 13;
+}
+
+message EmailMessageResDtoMessage {
+  int32 status = 1;
+  EmailMessageResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message EmailMessageListResDto {
+  repeated EmailMessageResponse items = 1;
+}
+
+message EmailMessageListResDtoMessage {
+  int32 status = 1;
+  EmailMessageListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message EmailMessagePageResDto {
+  repeated EmailMessageResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message EmailMessagePageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  EmailMessagePageResDto data = 4;
+}

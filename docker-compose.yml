@@ -1,0 +1,10 @@
+version: '3.4'
+
+services:
+  crm:
+    image: ${REGISTRY:-mycrm}/crm:${PLATFORM:-linux}-${TAG:-latest}
+    build:
+      context: .
+      dockerfile: Services/CRM/Dockerfile
+      args:
+        BUILD_CONFIGURATION: ${BUILD_CONFIGURATION:-Release}

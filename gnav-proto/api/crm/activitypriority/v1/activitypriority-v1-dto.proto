@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package api.crm.activitypriority.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.ActivityPriority.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+message CreateActivityPriorityRequest {
+ 
+      string Code=1;
+     string Description=2;
+  string ArabicDescription=3;
+
+}
+
+message UpdateActivityPriorityRequest {
+  string id = 7;
+        string Code=1;
+     string Description=2;
+  string ArabicDescription=3;
+
+}
+
+message ActivityPriorityResponse {
+  google.protobuf.StringValue id =7;
+      google.protobuf.StringValue Code=1;
+     google.protobuf.StringValue Description=2;
+  google.protobuf.StringValue ArabicDescription=3;
+
+}
+
+message ActivityPriorityResDtoMessage {
+  int32 status = 1;
+  ActivityPriorityResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message ActivityPriorityPageResDto {  
+  repeated ActivityPriorityResponse items = 1; 
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2; 
+}
+
+message ActivityPriorityPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ActivityPriorityPageResDto data = 4;
+}
+
+message ActivityPriorityListResDto { repeated ActivityPriorityResponse items = 1; }
+
+message ActivityPriorityListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ActivityPriorityListResDto data = 4;
+}

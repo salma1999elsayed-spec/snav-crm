@@ -1,0 +1,26 @@
+@use '../crm-list-toolbar';
+
+:host { display: contents; }
+
+.crm-bulk-count {
+  font-size: 12px;
+  color: var(--brand-text-secondary);
+  margin-right: 2px;
+  white-space: nowrap;
+}
+
+// A closed button gets no mouse events, so its wrapper carries the tooltip that says why.
+.crm-bulk-hint { display: inline-flex; }
+
+.btn-secondary:disabled,
+.btn-danger:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.crm-bulk-divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 2px;
+  background: var(--brand-border);
+}

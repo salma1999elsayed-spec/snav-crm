@@ -1,0 +1,275 @@
+{
+  "posts": [
+    {
+      "id": 1,
+      "title": "json-server",
+      "author": "typicode"
+    }
+  ],
+  "comments": [
+    {
+      "id": 1,
+      "body": "some comment",
+      "postId": 1
+    }
+  ],
+  "profile": {
+    "name": "typicode"
+  },
+  "acoounts": {"Data": [
+    {
+      "description": "des133",
+      "arabicDescription": "وصف1",
+      "accountType": "1",
+      "sectors": "1",
+      "city": "1",
+      "annualRevenue": "1",
+      "email": "test@gmail.com",
+      "phone": "777777777",
+      "fax": "65789",
+      "url": "URLtest",
+      "address": "test",
+      "totalEmployees": "10",
+      "ownerName": "Test",
+      "boardChairmanName": "Test",
+      "hRDirectorName": "Test",
+      "salesDirectorName": "Test",
+      "chiefExecutiveOfficerName": "Test",
+      "trainingDirectorName": "Test",
+      "serviceSupportDirectorName": "Test",
+      "financialDirectorName": "Test",
+      "ITDirectorName": "Test",
+      "operationsDirectorName": "Test",
+      "note": "NoteTest",
+      "id": 1
+    },
+    {
+      "description": "123",
+      "arabicDescription": "وصف2",
+      "accountType": "1",
+      "sectors": "1",
+      "city": "1",
+      "annualRevenue": "2",
+      "email": "test@gmail.com",
+      "phone": "777777777",
+      "fax": "65789",
+      "url": "URLtest",
+      "address": "test",
+      "totalEmployees": "20",
+      "ownerName": "Test",
+      "boardChairmanName": "Test",
+      "hRDirectorName": "Test",
+      "salesDirectorName": "Test",
+      "chiefExecutiveOfficerName": "Test",
+      "trainingDirectorName": "Test",
+      "serviceSupportDirectorName": "Test",
+      "financialDirectorName": "Test",
+      "ITDirectorName": "Test",
+      "operationsDirectorName": "Test",
+      "note": "NoteTest",
+      "id": 2
+    },
+    {
+      "description": "123",
+      "arabicDescription": "123",
+      "accountType": "2",
+      "sectors": "2",
+      "city": "2",
+      "annualRevenue": "123",
+      "email": "ghaddermoh@gmail.com",
+      "phone": "0776733966",
+      "fax": "123",
+      "url": "123",
+      "address": "الدائري الغربي",
+      "totalEmployees": "123",
+      "ownerName": "123",
+      "boardChairmanName": "123",
+      "hRDirectorName": "123",
+      "salesDirectorName": "12",
+      "chiefExecutiveOfficerName": "12",
+      "trainingDirectorName": "12",
+      "serviceSupportDirectorName": "12",
+      "financialDirectorName": "12",
+      "ITDirectorName": "12",
+      "operationsDirectorName": "12",
+      "note": "12",
+      "id": 3
+    }
+  ],
+  "TotalCount":3},
+  "contact": {"Data":[
+    {
+      "id": 1,
+      "title": "test",
+      "accounts": "test",
+      "fullName": "testName",
+      "email": "admin@admin.com",
+      "phone": "0",
+      "phoneExtension": "0",
+      "fax": "0",
+      "mobile": "0",
+      "position": "test"
+    },
+    {
+      "id": 2,
+      "title": "test",
+      "accounts": "test",
+      "fullName": "testName",
+      "email": "admin@admin.com",
+      "phone": "0",
+      "phoneExtension": "0",
+      "fax": "0",
+      "mobile": "0",
+      "position": "test"
+    }
+  ],"TotalCount":3},
+  "inbox":{"Data": [
+    {
+      "id": 1,
+      "subject": "test",
+      "account": "test",
+      "priority": "test",
+      "isAccepted": "yes"
+    },
+    {
+      "id": 2,
+      "subject": "test",
+      "account": "test",
+      "priority": "test",
+      "isAccepted": "no"
+    }
+  ],  "TotalCount":2},
+  "leads":{"Data": [
+    {
+      "id": 1,
+      "description": "des1",
+      "arabicDescription": "وصف1",
+      "amount": "test",
+      "currency": "US Dollars",
+      "expectedCloseDate": "11/25/2023",
+      "note": "test",
+      "account": "test",
+      "status": "test",
+      "type": "test",
+      "leadSources": "test",
+      "leadType": "test",
+      "assignTo": "test"
+    },
+    {
+      "id": 2,
+      "description": "des2",
+      "arabicDescription": "وصف2",
+      "amount": "test",
+      "currency": "US Dollars",
+      "expectedCloseDate": "12/25/2023",
+      "note": "test",
+      "account": "test",
+      "status": "test",
+      "type": "test",
+      "leadSources": "test",
+      "leadType": "test",
+      "assignTo": "test"
+    }
+  ],"TotalCount":2},
+  "opportnities":{"Data": [
+    {
+      "id": 1,
+      "description": "des1",
+      "arabicDescription": "وصف1",
+      "expectedCloseDate": "11/25/2023",
+      "closedLostCase": "01/25/2023",
+      "account": "test",
+      "assignTo": "test",
+      "currency": "US Dollars",
+      "sectors": "test",
+      "opportunityType": "test",
+      "opportunityStage": "test",
+      "note": "test",
+      "type": "test"
+    },
+    {
+      "id": 2,
+      "description": "des2",
+      "arabicDescription": "وصف2",
+      "expectedCloseDate": "11/25/2023",
+      "closedLostCase": "01/25/2023",
+      "account": "test",
+      "assignTo": "test",
+      "currency": "US Dollars",
+      "sectors": "test",
+      "opportunityType": "test",
+      "opportunityStage": "test",
+      "note": "test",
+      "type": "test"
+    }
+  ],"TotalCount":2},
+  "activities": [
+    {
+      "id": 1,
+      "description": "des1",
+      "arabicDescription": "وصف1",
+      "startDateTime": "11/25/2023",
+      "endDateTime": "01/25/2023",
+      "allDay": "ON",
+      "nextIntermediateDate": "01/25/2023",
+      "deliveryDate": "01/25/2023",
+      "account": "test",
+      "activityState": "test",
+      "activityType": "test",
+      "activityPriority": "test",
+      "subject": "test",
+      "type": "test",
+      "priority": "test",
+      "status": "test",
+      "agenda": "test",
+      "summary": "test",
+      "result": "test",
+      "interest": "test",
+      "nextSteps": "test",
+      "actionPoints": "test",
+      "assignedTo": "test"
+    },
+    {
+      "id": 2,
+      "description": "des2",
+      "arabicDescription": "وصف2",
+      "startDateTime": "11/25/2023",
+      "endDateTime": "01/25/2023",
+      "allDay": "ON",
+      "nextIntermediateDate": "01/25/2023",
+      "deliveryDate": "01/25/2023",
+      "account": "test",
+      "activityState": "test",
+      "activityType": "test",
+      "activityPriority": "test",
+      "subject": "test",
+      "type": "test",
+      "priority": "test",
+      "status": "test",
+      "agenda": "test",
+      "summary": "test",
+      "result": "test",
+      "interest": "test",
+      "nextSteps": "test",
+      "actionPoints": "test",
+      "assignedTo": "test"
+    }
+  ],
+  "ActivityTask": [
+    {
+      "id": 1,
+      "description": "des1",
+      "arabicDescription": "وصف1",
+      "deliveryDate": "11/25/2023",
+      "assignedTo": "test"
+     
+    },
+    {
+      "id": 2,
+      "description": "des1",
+      "arabicDescription": "وصف1",
+      "deliveryDate": "22/25/2023",
+      "assignedTo": "test"
+    }
+  ]
+}

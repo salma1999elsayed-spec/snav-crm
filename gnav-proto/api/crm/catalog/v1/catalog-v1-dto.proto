@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package api.crm.catalog.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Catalog.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/timestamp.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+message CreateCatalogRequest {
+  string Name = 1;
+  string Description = 2;
+  // Unset means active.
+  google.protobuf.BoolValue IsActive = 3;
+  // Display priority: lower first, then by name. Unset is 0.
+  google.protobuf.Int32Value SortOrder = 4;
+  // Seasonal targeting, both optional: in effect from / until these days.
+  google.protobuf.Timestamp EffectiveStartDate = 5;
+  google.protobuf.Timestamp EffectiveEndDate = 6;
+}
+
+message UpdateCatalogRequest {
+  string id = 4;
+  string Name = 1;
+  string Description = 2;
+  // Unset keeps the stored value.
+  google.protobuf.BoolValue IsActive = 3;
+  // Unset keeps the stored value.
+  google.protobuf.Int32Value SortOrder = 5;
+  // Unset keeps the stored date; ClearEffectiveDates empties both.
+  google.protobuf.Timestamp EffectiveStartDate = 6;
+  google.protobuf.Timestamp EffectiveEndDate = 7;
+  bool ClearEffectiveDates = 8;
+}
+
+message CatalogResponse {
+  google.protobuf.StringValue id = 1;
+  google.protobuf.StringValue Name = 2;
+  google.protobuf.StringValue Description = 3;
+  google.protobuf.BoolValue IsActive = 4;
+  google.protobuf.Int32Value CategoryCount = 5;
+  google.protobuf.Int32Value SortOrder = 6;
+  google.protobuf.Timestamp EffectiveStartDate = 7;
+  google.protobuf.Timestamp EffectiveEndDate = 8;
+}
+
+message CatalogResDtoMessage {
+  int32 status = 1;
+  CatalogResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message CatalogPageResDto {
+  repeated CatalogResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message CatalogPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  CatalogPageResDto data = 4;
+}
+
+message CatalogListResDto { repeated CatalogResponse items = 1; }
+
+message CatalogListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  CatalogListResDto data = 4;
+}

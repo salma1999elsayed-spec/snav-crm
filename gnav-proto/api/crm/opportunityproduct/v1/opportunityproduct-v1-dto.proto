@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package api.crm.opportunityproduct.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.OpportunityProduct.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateOpportunityProductRequest {
+  string opportunity_id = 1;
+  string pricebook_entry_id = 2;
+  double quantity = 3;
+  google.protobuf.DoubleValue unit_price = 4;
+  double discount = 5;
+  google.protobuf.StringValue description = 6;
+}
+
+message UpdateOpportunityProductRequest {
+  string id = 1;
+  double quantity = 2;
+  double unit_price = 3;
+  double discount = 4;
+  google.protobuf.StringValue description = 5;
+}
+
+message GetOpportunityProductsRequest {
+  google.protobuf.StringValue opportunity_id = 1;
+}
+
+message OpportunityProductResponse {
+  string id = 1;
+  string opportunity_id = 2;
+  string pricebook_entry_id = 3;
+  double quantity = 4;
+  double unit_price = 5;
+  double discount = 6;
+  double total_price = 7;
+  google.protobuf.StringValue description = 8;
+  double list_price = 9;
+  google.protobuf.StringValue product_name = 10;
+  google.protobuf.StringValue product_code = 11;
+  google.protobuf.StringValue product_family = 12;
+}
+
+message OpportunityProductResDtoMessage {
+  int32 status = 1;
+  OpportunityProductResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message OpportunityProductListResDto {
+  repeated OpportunityProductResponse items = 1;
+}
+
+message OpportunityProductListResDtoMessage {
+  int32 status = 1;
+  OpportunityProductListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message OpportunityProductPageResDto {
+  repeated OpportunityProductResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message OpportunityProductPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  OpportunityProductPageResDto data = 4;
+}

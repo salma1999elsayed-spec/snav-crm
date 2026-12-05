@@ -1,0 +1,35 @@
+
+syntax = "proto3";
+package api.crm.dashboard.v1;
+option php_namespace = "App\\Grpc\\Protobuf\\crm\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\crm\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.crm.dashboard.v1";
+
+import "api/crm/dashboard/v1/dashboard-v1-dto.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMDashboard{
+
+	//rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.dashboard.v1.dto.DashboardListResDtoMessage);
+	//rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+	//rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.dashboard.v1.dto.DashboardListResDtoMessage);
+	//rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+	//rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.dashboard.v1.dto.DashboardResDtoMessage);
+	//rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+	//rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.dashboard.v1.dto.DashboardPageResDtoMessage);
+	//rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+	//rpc Add (api.crm.dashboard.v1.dto.CreateDashboardRequest) returns (api.crm.dashboard.v1.dto.DashboardResDtoMessage);
+
+	//rpc Update (api.crm.dashboard.v1.dto.UpdateDashboardRequest) returns (api.crm.dashboard.v1.dto.DashboardResDtoMessage);
+	//rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+
+	rpc GetDashboard (api.crm.dashboard.v1.dto.GetChartRequest) returns (api.crm.dashboard.v1.dto.DashboardResDtoMessage);
+	rpc GetSummary (api.crm.dashboard.v1.dto.GetSummaryRequest) returns (api.crm.dashboard.v1.dto.SummaryResDtoMessage);
+
+}
+	

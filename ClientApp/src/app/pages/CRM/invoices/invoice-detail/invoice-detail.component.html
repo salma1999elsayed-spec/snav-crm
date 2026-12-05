@@ -1,0 +1,240 @@
+<p-toast></p-toast>
+
+<div class="pb-page">
+
+  <div class="text-muted extra-small mb-2">
+    <a class="pb-link" [routerLink]="['/crm/invoices']">Invoices</a>
+    <span class="mx-1">›</span>
+    <span>{{ invoice?.invoiceNumber || '...' }}</span>
+  </div>
+
+  <div class="pb-card p-4 text-center text-muted" *ngIf="loading && !invoice" data-test="invoice-loading">
+    <i class="pi pi-spin pi-spinner me-1"></i>Loading the invoice...
+  </div>
+
+  <div class="pb-card p-4 text-center" *ngIf="loadError && !loading" role="alert" data-test="invoice-error">
+    <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The invoice could not be read from the server.</p>
+    <p class="text-muted small mb-2">{{ loadError }}</p>
+    <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="load()"></button>
+  </div>
+
+  <div class="pb-card p-4 text-center" *ngIf="loaded && !invoice && !loading && !loadError">
+    <i class="pi pi-exclamation-triangle d-block mb-2 text-warning" style="font-size:2rem;"></i>
+    <p class="fw-bold mb-1">That invoice could not be found</p>
+    <a class="pb-link" [routerLink]="['/crm/invoices']">Back to all invoices</a>
+  </div>
+
+  <ng-container *ngIf="invoice">
+
+    <!-- Header -->
+    <div class="pb-card mb-3">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 p-3">
+        <div>
+          <div class="text-muted extra-small">Invoice · {{ invoice.invoiceNumber }}</div>
+          <h4 class="fw-bold mb-1">{{ invoice.accountName || invoice.opportunityName || invoice.invoiceNumber }}</h4>
+          <div class="d-flex gap-2 flex-wrap align-items-center">
+            <span class="pb-badge" [ngStyle]="statusStyle(invoiceStatus(invoice))">{{ invoiceStatus(invoice) }}</span>
+            <span class="text-muted extra-small">{{ paidPercent }}% paid</span>
+          </div>
+        </div>
+        <div class="pb-metrics">
+          <div>
+            <div class="pb-metric-label">Total</div>
+            <div class="pb-metric-value pb-metric-sub">{{ invoice.totalAmount | currency:invoice.currency:'code':'1.2-2' }}</div>
+          </div>
+          <div>
+            <div class="pb-metric-label">Paid</div>
+            <div class="pb-metric-value pb-metric-sub">{{ invoice.amountPaid | currency:invoice.currency:'code':'1.2-2' }}</div>
+          </div>
+          <div>
+            <div class="pb-metric-label">Balance Due</div>
+            <div class="pb-metric-value" [class.qt-expired]="invoiceStatus(invoice) === 'Overdue'">
+              {{ invoice.balanceDue | currency:invoice.currency:'code':'1.2-2' }}
+            </div>
+          </div>
+          <div>
+            <div class="pb-metric-label">Due Date</div>
+            <div class="pb-metric-value pb-metric-sub" [class.qt-expired]="invoiceStatus(invoice) === 'Overdue'">
+              {{ invoice.dueDate | crmDate:'mediumDate' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 px-3 pb-3">
+        <button pButton type="button" label="Record Payment" icon="pi pi-wallet" class="p-button-primary p-button-sm"
+          [disabled]="invoice.balanceDue <= 0" (click)="openPayment()"></button>
+        <a *ngIf="invoice.orderId" class="p-button p-button-outlined p-button-sm" [routerLink]="['/crm/orders', invoice.orderId]">
+          <i class="pi pi-shopping-cart me-2"></i>Order {{ invoice.orderNumber }}
+        </a>
+        <button pButton type="button" label="Generate PDF" icon="pi pi-file-pdf" class="p-button-outlined p-button-sm"
+          (click)="downloadPdf()"></button>
+        <button pButton type="button" label="Print View" icon="pi pi-print" class="p-button-outlined p-button-sm"
+          (click)="openPrintView()"></button>
+      </div>
+
+      <div class="pb-alert pb-alert-danger mx-3 mb-3" *ngIf="invoiceStatus(invoice) === 'Overdue'">
+        <i class="pi pi-exclamation-circle me-2"></i>
+        <span>This invoice was due on {{ invoice.dueDate | crmDate:'mediumDate' }} and
+          {{ invoice.balanceDue | currency:invoice.currency:'code':'1.2-2' }} is still outstanding.</span>
+      </div>
+      <div class="pb-alert pb-alert-info mx-3 mb-3" *ngIf="invoiceStatus(invoice) === 'Paid'">
+        <i class="pi pi-check-circle me-2"></i>
+        <span>Paid in full.</span>
+      </div>
+    </div>
+
+    <!-- Details -->
+    <div class="pb-card mb-3">
+      <div class="p-3">
+        <h6 class="fw-bold mb-3">Invoice Details</h6>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Invoice Number</div>
+            <div class="pb-detail-value">{{ invoice.invoiceNumber }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Order</div>
+            <div class="pb-detail-value">
+              <a *ngIf="invoice.orderId; else noOrder" class="pb-link" [routerLink]="['/crm/orders', invoice.orderId]">{{ invoice.orderNumber }}</a>
+              <ng-template #noOrder>—</ng-template>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Account</div>
+            <div class="pb-detail-value">
+              <a *ngIf="invoice.accountId; else accountText" class="pb-link"
+                [routerLink]="['/crm/leads/account-detail', invoice.accountId]">{{ invoice.accountName || 'Account' }}</a>
+              <ng-template #accountText>{{ invoice.accountName || '—' }}</ng-template>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Opportunity</div>
+            <div class="pb-detail-value">
+              <a *ngIf="invoice.opportunityId; else noOpportunity" class="pb-link"
+                [routerLink]="['/crm/leads/opportunity-detail', invoice.opportunityId]">{{ invoice.opportunityName || 'Opportunity' }}</a>
+              <ng-template #noOpportunity>—</ng-template>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Invoice Date</div>
+            <div class="pb-detail-value">{{ invoice.invoiceDate | crmDate:'mediumDate' }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Due Date</div>
+            <div class="pb-detail-value" [class.qt-expired]="invoiceStatus(invoice) === 'Overdue'">{{ invoice.dueDate | crmDate:'mediumDate' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Line items -->
+    <div class="pb-card mb-3">
+      <div class="p-3 pb-2"><h6 class="fw-bold mb-0">Invoice Lines ({{ invoice.items.length }})</h6></div>
+      <div class="pb-table-wrap">
+        <table class="table mb-0 pb-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th class="text-end">Quantity</th>
+              <th class="text-end">Unit Price</th>
+              <th class="text-end">Discount</th>
+              <th class="text-end">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let i of invoice.items; trackBy: trackById">
+              <td><span class="fw-semibold">{{ i.productName }}</span> <span class="text-muted extra-small">{{ i.productCode }}</span></td>
+              <td class="text-end">{{ i.quantity }}</td>
+              <td class="text-end text-nowrap">{{ i.unitPrice | currency:invoice.currency:'code':'1.2-2' }}</td>
+              <td class="text-end">{{ i.discount }}%</td>
+              <td class="text-end fw-semibold text-nowrap">{{ i.totalPrice | currency:invoice.currency:'code':'1.2-2' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="qt-totals">
+        <table>
+          <tr><td>Total</td><td>{{ invoice.totalAmount | currency:invoice.currency:'code':'1.2-2' }}</td></tr>
+          <tr><td>Paid</td><td>{{ invoice.amountPaid | currency:invoice.currency:'code':'1.2-2' }}</td></tr>
+          <tr class="qt-grand"><td>Balance Due</td><td>{{ invoice.balanceDue | currency:invoice.currency:'code':'1.2-2' }}</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Payments -->
+    <div class="pb-card mb-3">
+      <div class="p-3 pb-2"><h6 class="fw-bold mb-0">Payments ({{ invoice.payments.length }})</h6></div>
+      <div class="pb-table-wrap" *ngIf="invoice.payments.length; else noPayments">
+        <table class="table mb-0 pb-table">
+          <thead>
+            <tr>
+              <th>Payment Date</th>
+              <th>Method</th>
+              <th>Reference</th>
+              <th class="text-end">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of invoice.payments; trackBy: trackById">
+              <td class="text-nowrap">{{ p.paymentDate | crmDate:'mediumDate' }}</td>
+              <td>{{ p.method }}</td>
+              <td>{{ p.reference || '—' }}</td>
+              <td class="text-end fw-semibold text-nowrap">{{ p.amount | currency:invoice.currency:'code':'1.2-2' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noPayments>
+        <p class="text-muted small px-3 pb-3 mb-0">No payments recorded yet.</p>
+      </ng-template>
+    </div>
+  </ng-container>
+</div>
+
+<!-- Record Payment -->
+<p-dialog [(visible)]="displayPayment" [modal]="true" [style]="{width: '480px'}" [breakpoints]="{'560px': '95vw'}"
+  appendTo="body" [header]="'Record Payment · ' + (invoice?.invoiceNumber || '')">
+  <div class="p-fluid px-2" *ngIf="invoice">
+    <p class="text-muted small mb-3">
+      Balance due: <strong>{{ invoice.balanceDue | currency:invoice.currency:'code':'1.2-2' }}</strong>
+    </p>
+
+    <div class="mb-3">
+      <label class="pb-label required" for="pay-amount">Amount ({{ invoice.currency }})</label>
+      <input id="pay-amount" pInputText type="number" min="0.01" step="0.01" [(ngModel)]="paymentDraft.amount"
+        [class.field-error]="paymentSubmitted && !!paymentValidation">
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-sm-6">
+        <label class="pb-label required" for="pay-date">Payment Date</label>
+        <input id="pay-date" pInputText type="date" [max]="today" [min]="invoice.invoiceDate"
+          [(ngModel)]="paymentDraft.paymentDate">
+      </div>
+      <div class="col-sm-6">
+        <label class="pb-label required" for="pay-method">Method</label>
+        <select id="pay-method" class="pb-select" [(ngModel)]="paymentDraft.method">
+          <option *ngFor="let m of methods" [value]="m">{{ m }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="mb-2">
+      <label class="pb-label" for="pay-ref">Reference</label>
+      <input id="pay-ref" pInputText maxlength="80" placeholder="Transaction or cheque number"
+        [(ngModel)]="paymentDraft.reference">
+    </div>
+
+    <small class="field-error-msg" *ngIf="paymentSubmitted && paymentValidation">{{ paymentValidation }}</small>
+    <div class="pb-alert pb-alert-danger mt-3" *ngIf="paymentError">
+      <i class="pi pi-times-circle me-2"></i><span>{{ paymentError }}</span>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" class="p-button-text p-button-secondary" (click)="displayPayment = false"></button>
+    <button pButton type="button" label="Record Payment" class="p-button-primary" data-test="payment-save"
+      [loading]="savingPayment" [disabled]="savingPayment" (click)="recordPayment()"></button>
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,37 @@
+﻿syntax = "proto3";
+package api.crm.lead.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Lead.v1";
+
+
+import "api/crm/lead/v1/lead-v1-dto.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+  
+service CRMLeads {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.lead.v1.dto.LeadResDtoMessage);
+  rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+  rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.lead.v1.dto.LeadListResDtoMessage);
+  rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+  
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.lead.v1.dto.LeadListResDtoMessage);
+  rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+  
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.lead.v1.dto.LeadPageResDtoMessage);
+  rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+  
+  rpc Add (api.crm.lead.v1.dto.CreateLeadRequest) returns (api.crm.lead.v1.dto.LeadResDtoMessage);
+  rpc Update (api.crm.lead.v1.dto.UpdateLeadRequest) returns (api.crm.lead.v1.dto.LeadResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+
+  rpc ChangeLeadState (api.crm.lead.v1.dto.ChangeDtState) returns (api.crm.lead.v1.dto.LeadResDtoMessage);
+  rpc ConvLeadToOpport (api.crm.lead.v1.dto.ConvertDtToOpportunity) returns (api.crm.lead.v1.dto.LeadResDtoMessage);
+
+  
+
+}

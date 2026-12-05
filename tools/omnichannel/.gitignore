@@ -1,0 +1,5 @@
+# Local outputs of the omnichannel test harness
+outbox.jsonl
+.state.json
+ui-inbox-*.png
+edge-profile-*/

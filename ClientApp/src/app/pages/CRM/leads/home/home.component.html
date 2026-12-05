@@ -1,0 +1,608 @@
+<div class="crm-home">
+
+  <!-- ── Welcome Banner ── -->
+  <div class="home-banner">
+    <div class="banner-left">
+      <!-- No name: userName was the literal 'Wadee Saeed', so this greeted everyone by the
+           same wrong name. Nothing in this app exposes who is signed in — the platform header
+           above already greets by name, from the shell. -->
+      <h2 class="banner-title">Welcome back 👋</h2>
+      <p class="banner-sub">Here's what's happening with your business today.</p>
+    </div>
+    <div class="banner-right">
+      <span class="banner-date">
+        <i class="pi pi-calendar me-2"></i>
+        {{ currentDate | crmDate:'EEEE, MMMM d, y' }}
+      </span>
+    </div>
+  </div>
+
+  <!-- ── Stats Row ── -->
+  <div class="stats-row">
+
+    <div class="stat-card" [routerLink]="['/crm/leads/list']">
+      <div class="stat-icon" style="background:var(--brand-primary-tint);">
+        <i class="pi pi-users" style="color:var(--brand-primary);"></i>
+      </div>
+      <div class="stat-info">
+        <div class="stat-num">{{ totalLeads ?? '—' }}</div>
+        <div class="stat-label">Total Leads</div>
+      </div>
+      <div class="stat-badge" style="background:var(--brand-primary-tint);color:var(--brand-primary);">
+        {{ newLeads ?? '—' }} New
+      </div>
+    </div>
+
+    <div class="stat-card" [routerLink]="['/crm/leads/contact-list']">
+      <div class="stat-icon" style="background:var(--brand-primary-tint);">
+        <i class="pi pi-user" style="color:var(--brand-primary);"></i>
+      </div>
+      <div class="stat-info">
+        <div class="stat-num">{{ totalContacts ?? '—' }}</div>
+        <div class="stat-label">Contacts</div>
+      </div>
+    </div>
+
+    <div class="stat-card" [routerLink]="['/crm/leads/accounts']">
+      <div class="stat-icon" style="background:var(--brand-primary-tint);">
+        <i class="pi pi-building" style="color:var(--brand-primary);"></i>
+      </div>
+      <div class="stat-info">
+        <div class="stat-num">{{ totalAccounts ?? '—' }}</div>
+        <div class="stat-label">Accounts</div>
+      </div>
+    </div>
+
+    <div class="stat-card" [routerLink]="['/crm/leads/opportunities-list']">
+      <div class="stat-icon" style="background:var(--brand-gold-tint);">
+        <i class="pi pi-star" style="color:var(--brand-gold-dark);"></i>
+      </div>
+      <div class="stat-info">
+        <div class="stat-num">{{ totalOpportunities ?? '—' }}</div>
+        <div class="stat-label">Opportunities</div>
+      </div>
+      <div class="stat-badge" style="background:var(--brand-gold-tint);color:var(--brand-gold-dark);">
+        {{ totalRevenue === null ? '—' : (totalRevenue | currency:'USD':'symbol':'1.0-0') }} open
+      </div>
+    </div>
+
+  </div>
+
+  <p *ngIf="unreadFigures.length" class="stats-note" role="status" data-test="home-read-note">
+    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+    The server could not give {{ unreadFigures.join(', ') }}. A dash means not known, not zero.
+  </p>
+
+  <!-- ── Main Grid ── -->
+  <div class="home-grid">
+
+    <!-- ══ LEFT ══ -->
+    <div class="home-left">
+
+      <!-- My Leads -->
+      <div class="home-card">
+        <div class="hcard-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="hcard-icon" style="background:var(--brand-primary);">
+              <i class="pi pi-users"></i>
+            </div>
+            <span class="hcard-title">My Leads</span>
+            <span class="hcard-count">{{ totalLeads ?? '—' }}</span>
+          </div>
+          <div class="d-flex gap-2">
+            <!-- <button class="hcard-btn" [routerLink]="['/crm/leads/list']">
+              <i class="pi pi-plus me-1" style="font-size:10px;"></i>New
+            </button> -->
+            <button class="hcard-btn" (click)="openNewLead()">
+              <i class="pi pi-plus me-1" style="font-size:10px;"></i>New
+            </button>
+            <i class="pi pi-chevron-down hcard-arrow"></i>
+          </div>
+        </div>
+
+        <div class="hcard-body" *ngIf="leads.length > 0">
+          <div class="hcard-table-head">
+            <span>Name</span>
+            <span>Company</span>
+            <span>Status</span>
+            <span>Owner</span>
+          </div>
+          <div *ngFor="let lead of leads" class="hcard-table-row"
+               [routerLink]="['/crm/leads/detail', lead.id]">
+            <span class="text-primary fw-semibold">
+              {{ lead.firstName }} {{ lead.lastName }}
+            </span>
+            <span class="text-muted">{{ lead.company || '—' }}</span>
+            <span>
+              <span class="hcard-status-badge"
+                    [style.background]="getStatusColor(lead.status) + '22'"
+                    [style.color]="getStatusColor(lead.status)">
+                {{ lead.status || 'New' }}
+              </span>
+            </span>
+            <span class="text-muted">{{ lead.owner || 'SAli' }}</span>
+          </div>
+        </div>
+
+        <div *ngIf="leads.length === 0" class="hcard-empty">
+          <i class="pi pi-users"></i>
+          <p>{{ totalLeads === null ? 'Leads could not be read' : 'No leads to show' }}</p>
+          <button class="hcard-btn" [routerLink]="['/crm/leads/list']">View All Leads</button>
+        </div>
+
+        <div class="hcard-footer">
+          <a class="hcard-link" [routerLink]="['/crm/leads/list']">
+            View All Leads →
+          </a>
+          <span class="hcard-as-of">Updated just now</span>
+        </div>
+      </div>
+
+      <!-- My Opportunities -->
+      <div class="home-card">
+        <div class="hcard-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="hcard-icon" style="background:var(--brand-gold);">
+              <i class="pi pi-star-fill"></i>
+            </div>
+            <span class="hcard-title">My Opportunities</span>
+            <span class="hcard-count">{{ totalOpportunities ?? '—' }}</span>
+          </div>
+          <div class="d-flex gap-2">
+            <!-- <button class="hcard-btn"
+              [routerLink]="['/crm/leads/opportunities-list']">
+              <i class="pi pi-plus me-1" style="font-size:10px;"></i>New
+            </button> -->
+            <button class="hcard-btn" (click)="openNewOpportunity()">
+              <i class="pi pi-plus me-1" style="font-size:10px;"></i>New
+            </button>
+            <i class="pi pi-chevron-down hcard-arrow"></i>
+          </div>
+        </div>
+
+        <div class="hcard-body" *ngIf="opportunities.length > 0">
+          <div class="hcard-table-head">
+            <span>Name</span>
+            <span>Account</span>
+            <span>Stage</span>
+            <span>Amount</span>
+          </div>
+          <div *ngFor="let opp of opportunities" class="hcard-table-row"
+               [routerLink]="['/crm/leads/opportunity-detail', opp.id]">
+            <span class="text-primary fw-semibold">{{ opp.name }}</span>
+            <span class="text-muted">{{ opp.accountName }}</span>
+            <span>
+              <span class="hcard-status-badge"
+                    [style.background]="getStageColor(opp.stage) + '22'"
+                    [style.color]="getStageColor(opp.stage)">
+                {{ opp.stage }}
+              </span>
+            </span>
+            <span class="fw-semibold">
+              {{ opp.amount ? (opp.amount | currency:(opp.currencyCode || 'USD'):'symbol':'1.0-0') : '—' }}
+            </span>
+          </div>
+        </div>
+
+        <div *ngIf="opportunities.length === 0" class="hcard-empty">
+          <i class="pi pi-star"></i>
+          <p>{{ totalOpportunities === null ? 'Opportunities could not be read' : 'No opportunities to show' }}</p>
+        </div>
+
+        <div class="hcard-footer">
+          <a class="hcard-link" [routerLink]="['/crm/leads/opportunities-list']">
+            View All Opportunities →
+          </a>
+          <span class="hcard-as-of">Updated just now</span>
+        </div>
+      </div>
+
+      <!-- My Contacts -->
+      <div class="home-card">
+        <div class="hcard-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="hcard-icon" style="background:var(--brand-primary);">
+              <i class="pi pi-user"></i>
+            </div>
+            <span class="hcard-title">My Contacts</span>
+            <span class="hcard-count">{{ totalContacts ?? '—' }}</span>
+          </div>
+          <div class="d-flex gap-2">
+            <!-- <button class="hcard-btn" [routerLink]="['/crm/leads/contact-list']">
+              <i class="pi pi-plus me-1" style="font-size:10px;"></i>New
+            </button> -->
+            <button class="hcard-btn" (click)="openNewContact()">
+              <i class="pi pi-plus me-1" style="font-size:10px;"></i>New
+            </button>
+            <i class="pi pi-chevron-down hcard-arrow"></i>
+          </div>
+        </div>
+
+        <div class="hcard-body" *ngIf="contacts.length > 0">
+          <div class="hcard-table-head">
+            <span>Name</span>
+            <span>Account</span>
+            <span>Phone</span>
+            <span>Email</span>
+          </div>
+          <div *ngFor="let c of contacts" class="hcard-table-row"
+               [routerLink]="['/crm/leads/contact-detail', c.id]">
+            <span class="text-primary fw-semibold">
+              {{ c.firstName }} {{ c.lastName }}
+            </span>
+            <span class="text-muted">{{ c.accountName || '—' }}</span>
+            <span class="text-muted">{{ c.phone || '—' }}</span>
+            <span class="text-muted small">{{ c.email || '—' }}</span>
+          </div>
+        </div>
+
+        <div *ngIf="contacts.length === 0" class="hcard-empty">
+          <i class="pi pi-user"></i>
+          <p>{{ totalContacts === null ? 'Contacts could not be read' : 'No contacts to show' }}</p>
+        </div>
+
+        <div class="hcard-footer">
+          <a class="hcard-link" [routerLink]="['/crm/leads/contact-list']">
+            View All Contacts →
+          </a>
+          <span class="hcard-as-of">Updated just now</span>
+        </div>
+      </div>
+
+    </div>
+
+    
+    <!-- ══ RIGHT ══ -->
+    <div class="home-right">
+
+      <!-- Recent Records -->
+      <div class="home-card">
+        <div class="hcard-header">
+          <span class="hcard-title">Recent Records</span>
+          <i class="pi pi-chevron-down hcard-arrow"></i>
+        </div>
+        <div class="recent-list">
+          <div *ngFor="let r of recentRecords" class="recent-row">
+            <div class="recent-icon-wrap"
+                 [style.background]="r.color + '18'">
+              <i [class]="r.icon" [style.color]="r.color"></i>
+            </div>
+            <div>
+              <div class="recent-name">{{ r.name }}</div>
+              <div class="recent-type">{{ r.type }}</div>
+            </div>
+          </div>
+          <div *ngIf="recentRecords.length === 0" class="hcard-empty">
+            <p>{{ unreadFigures.length ? 'Recent records could not be read' : 'No recent records' }}</p>
+          </div>
+        </div>
+        <div class="hcard-footer">
+          <a class="hcard-link" routerLink="/crm/leads/list">View All</a>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="home-card">
+        <div class="hcard-header">
+          <span class="hcard-title">Quick Actions</span>
+        </div>
+        <div class="quick-grid">
+
+          <div class="quick-item" [routerLink]="['/crm/leads/list']">
+            <div class="quick-icon-wrap" style="background:var(--brand-primary-tint);">
+              <i class="pi pi-users" style="color:var(--brand-primary);font-size:18px;"></i>
+            </div>
+            <span>Leads</span>
+          </div>
+
+          <div class="quick-item" [routerLink]="['/crm/leads/contact-list']">
+            <div class="quick-icon-wrap" style="background:var(--brand-primary-tint);">
+              <i class="pi pi-user" style="color:var(--brand-primary);font-size:18px;"></i>
+            </div>
+            <span>Contacts</span>
+          </div>
+
+          <div class="quick-item" [routerLink]="['/crm/leads/accounts']">
+            <div class="quick-icon-wrap" style="background:var(--brand-primary-tint);">
+              <i class="pi pi-building" style="color:var(--brand-primary);font-size:18px;"></i>
+            </div>
+            <span>Accounts</span>
+          </div>
+
+          <div class="quick-item" [routerLink]="['/crm/leads/opportunities-list']">
+            <div class="quick-icon-wrap" style="background:var(--brand-gold-tint);">
+              <i class="pi pi-star" style="color:var(--brand-gold-dark);font-size:18px;"></i>
+            </div>
+            <span>Opportunities</span>
+          </div>
+
+          <div class="quick-item" [routerLink]="['/crm/leads/calendar']">
+            <div class="quick-icon-wrap" style="background:var(--brand-primary-tint);">
+              <i class="pi pi-calendar" style="color:var(--brand-primary);font-size:18px;"></i>
+            </div>
+            <span>Calendar</span>
+          </div>
+
+          <div class="quick-item" [routerLink]="['/crm/leads/analytics']">
+            <div class="quick-icon-wrap" style="background:var(--brand-primary-tint);">
+              <i class="pi pi-chart-bar" style="color:var(--brand-primary);font-size:18px;"></i>
+            </div>
+            <span>Analytics</span>
+          </div>
+
+          <div class="quick-item" [routerLink]="['/crm/leads/price']">
+            <div class="quick-icon-wrap" style="background:var(--brand-gold-tint);">
+              <i class="pi pi-tag" style="color:var(--brand-gold-dark);font-size:18px;"></i>
+            </div>
+            <span>Price Books</span>
+          </div>
+
+          <div class="quick-item" [routerLink]="['/crm/leads/campaigns']">
+            <div class="quick-icon-wrap" style="background:var(--brand-primary-tint);">
+              <i class="pi pi-megaphone" style="color:var(--brand-primary);font-size:18px;"></i>
+            </div>
+            <span>Campaigns</span>
+          </div>
+
+          <div class="quick-item" [routerLink]="['/crm/leads/products']">
+            <div class="quick-icon-wrap" style="background:var(--brand-surface-hover);">
+              <i class="pi pi-box" style="color:var(--brand-text);font-size:18px;"></i>
+            </div>
+            <span>Products</span>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<p-toast></p-toast>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     The three forms below post to the API, through the same service methods the
+     Leads / Contacts / Opportunities pages use to create a record. They used to write
+     into the in-memory store instead, so nothing typed here ever reached the server.
+
+     Each one now shows only the fields its request actually carries. Anything the
+     backend has no column for was taken out rather than left on screen collecting a
+     value that would be dropped on the way: the contract layer removes undeclared keys
+     before the request is sent, and it does so silently.
+     ════════════════════════════════════════════════════════════════════════ -->
+
+<p-dialog header="New Lead" [(visible)]="showNewLead" [modal]="true"
+          [style]="{width:'650px'}" [draggable]="false" [resizable]="false"
+          styleClass="crm-popup">
+
+  <div class="crm-popup-form">
+    <div class="crm-popup-form__hint">* = Required Information</div>
+
+    <div class="crm-popup-form__section">About</div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">* Lead Status</label>
+      <select class="crm-popup-form__select" [(ngModel)]="newLead.status">
+        <option value="New">New</option>
+        <option value="Contacted">Contacted</option>
+        <option value="Qualified">Qualified</option>
+        <option value="Unqualified">Unqualified</option>
+      </select>
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">* Name</label>
+      <div class="crm-popup-form__sub-label">Salutation</div>
+      <select class="crm-popup-form__select" [(ngModel)]="newLead.salutation">
+        <option value="">--None--</option>
+        <option>Mr.</option>
+        <option>Ms.</option>
+        <option>Mrs.</option>
+        <option>Dr.</option>
+        <option>Prof.</option>
+      </select>
+      <div class="crm-popup-form__sub-label">First Name</div>
+      <input class="crm-popup-form__input" type="text" placeholder="First Name" [(ngModel)]="newLead.firstName">
+      <div class="crm-popup-form__sub-label">* Last Name</div>
+      <input class="crm-popup-form__input" type="text" placeholder="Last Name" [(ngModel)]="newLead.lastName">
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">* Company</label>
+      <input class="crm-popup-form__input" type="text" [(ngModel)]="newLead.company">
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">Title</label>
+      <input class="crm-popup-form__input" type="text" [(ngModel)]="newLead.title">
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">Website</label>
+      <input class="crm-popup-form__input" type="text" [(ngModel)]="newLead.website">
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">Description</label>
+      <textarea class="crm-popup-form__textarea" rows="3" [(ngModel)]="newLead.desc"></textarea>
+    </div>
+
+    <div class="crm-popup-form__section">Get in Touch</div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">Phone</label>
+      <input class="crm-popup-form__input" type="text" [(ngModel)]="newLead.phone">
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">Email</label>
+      <input class="crm-popup-form__input" type="email" [(ngModel)]="newLead.email">
+    </div>
+
+    <!-- Country and State were fixed four-item lists; they are plain text columns on the
+         backend, so a typed value reaches it unchanged and a country outside that list is
+         no longer unenterable. -->
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">Address</label>
+      <div class="crm-popup-form__sub-label">Country</div>
+      <input class="crm-popup-form__input" type="text" [(ngModel)]="newLead.country">
+      <div class="crm-popup-form__sub-label">Street</div>
+      <textarea class="crm-popup-form__textarea" rows="2" [(ngModel)]="newLead.street"></textarea>
+
+      <div class="crm-popup-form__two-col">
+        <div>
+          <div class="crm-popup-form__sub-label">City</div>
+          <input class="crm-popup-form__input" type="text" [(ngModel)]="newLead.city">
+        </div>
+        <div>
+          <div class="crm-popup-form__sub-label">State/Province</div>
+          <input class="crm-popup-form__input" type="text" [(ngModel)]="newLead.state">
+        </div>
+      </div>
+
+      <div class="crm-popup-form__sub-label">Zip/Postal Code</div>
+      <input class="crm-popup-form__input" type="text" [(ngModel)]="newLead.zip">
+    </div>
+
+    <div class="crm-popup-form__checkbox-row">
+      <label class="crm-popup-form__label">Email Opt Out</label>
+      <input type="checkbox" [(ngModel)]="newLead.emailOptOut">
+    </div>
+
+    <div class="crm-popup-form__section">Segment</div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">No. of Employees</label>
+      <input class="crm-popup-form__input" type="number" [(ngModel)]="newLead.employees">
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">Annual Revenue</label>
+      <input class="crm-popup-form__input" type="number" [(ngModel)]="newLead.annualRevenue">
+    </div>
+
+    <!-- The real lookup, not a list of words: this field goes over the wire as
+         leadSourceId, a Guid reference, so the fixed options this form used to offer
+         would have been sent as that id. -->
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">Lead Source</label>
+      <select class="crm-popup-form__select" [(ngModel)]="newLead.leadSource">
+        <option value="">--None--</option>
+        <option *ngFor="let s of leadSources" [value]="s.value">{{ s.label }}</option>
+      </select>
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">Industry</label>
+      <input class="crm-popup-form__input" type="text" [(ngModel)]="newLead.industry">
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="crm-popup-footer">
+      <button class="crm-popup-btn crm-popup-btn--outline" (click)="closeNewLead()" [disabled]="saving">Cancel</button>
+      <button class="crm-popup-btn crm-popup-btn--outline" (click)="saveNewLead(true)" [disabled]="saving">Save &amp; New</button>
+      <button class="crm-popup-btn crm-popup-btn--primary" (click)="saveNewLead(false)" [disabled]="saving">Save</button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="New Contact" [(visible)]="showNewContact" [modal]="true"
+          [style]="{width:'650px'}" [draggable]="false" [resizable]="false"
+          styleClass="crm-popup">
+
+  <div class="crm-popup-form">
+    <div class="crm-popup-form__hint">* = Required Information</div>
+
+    <div class="crm-popup-form__section">About</div>
+
+    <!-- Salutation, Reports To, Description, the mailing address and Email Opt Out are
+         gone: CreateContactRequest declares none of them, so they were collected and
+         then dropped before the request left the browser. -->
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">* Name</label>
+      <div class="crm-popup-form__sub-label">First Name</div>
+      <input class="crm-popup-form__input" type="text" placeholder="First Name" [(ngModel)]="newContact.firstName">
+      <div class="crm-popup-form__sub-label">* Last Name</div>
+      <input class="crm-popup-form__input" type="text" placeholder="Last Name" [(ngModel)]="newContact.lastName">
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">* Account Name</label>
+      <crm-record-picker entity="Accounts" [(ngModel)]="newContact.accountId" (picked)="newContact.accountName = $event?.text || ''"
+        placeholder="Search Accounts..."></crm-record-picker>
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">Title</label>
+      <input class="crm-popup-form__input" type="text" [(ngModel)]="newContact.title">
+    </div>
+
+    <div class="crm-popup-form__section">Get in Touch</div>
+    <small class="text-muted d-block mb-2 crm-reach-hint">{{ phoneOrEmailHint }}</small>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">Phone</label>
+      <input class="crm-popup-form__input" type="text" [(ngModel)]="newContact.phone">
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">Email</label>
+      <input class="crm-popup-form__input" type="email" [(ngModel)]="newContact.email">
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="crm-popup-footer">
+      <button class="crm-popup-btn crm-popup-btn--outline" (click)="closeNewContact()" [disabled]="saving">Cancel</button>
+      <button class="crm-popup-btn crm-popup-btn--outline" (click)="saveNewContact(true)" [disabled]="saving">Save &amp; New</button>
+      <button class="crm-popup-btn crm-popup-btn--primary" (click)="saveNewContact(false)" [disabled]="saving">Save</button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="New Opportunity" [(visible)]="showNewOpportunity" [modal]="true"
+          [style]="{width:'650px'}" [draggable]="false" [resizable]="false"
+          styleClass="crm-popup">
+
+  <div class="crm-popup-form">
+    <div class="crm-popup-form__hint">* = Required Information</div>
+
+    <div class="crm-popup-form__section">About</div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">* Opportunity Name</label>
+      <input class="crm-popup-form__input" type="text" [(ngModel)]="newOpportunity.name">
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">* Account Name</label>
+      <crm-record-picker entity="Accounts" [(ngModel)]="newOpportunity.accountId" (picked)="newOpportunity.accountName = $event?.text || ''"
+        placeholder="Search Accounts..."></crm-record-picker>
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">* Close Date</label>
+      <p-calendar [(ngModel)]="newOpportunity.closeDate" [showIcon]="true"
+                  dateFormat="mm/dd/yy" styleClass="crm-popup-form__calendar">
+      </p-calendar>
+    </div>
+
+    <div class="crm-popup-form__row">
+      <label class="crm-popup-form__label">Description</label>
+      <textarea class="crm-popup-form__textarea" rows="3" [(ngModel)]="newOpportunity.description"></textarea>
+    </div>
+
+    <!-- Amount, Stage, Probability, Forecast Category and Next Step are not on this form:
+         CreateOpportunityRequest declares none of them. The Opportunities page holds the
+         stage and the amount rolled up from line items in its own local store, which is
+         why they can be set there. A deal created here opens at the default stage. -->
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="crm-popup-footer">
+      <button class="crm-popup-btn crm-popup-btn--outline" (click)="closeNewOpportunity()" [disabled]="saving">Cancel</button>
+      <button class="crm-popup-btn crm-popup-btn--outline" (click)="saveNewOpportunity(true)" [disabled]="saving">Save &amp; New</button>
+      <button class="crm-popup-btn crm-popup-btn--primary" (click)="saveNewOpportunity(false)" [disabled]="saving">Save</button>
+    </div>
+  </ng-template>
+</p-dialog>

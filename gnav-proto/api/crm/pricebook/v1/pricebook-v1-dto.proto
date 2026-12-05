@@ -1,0 +1,82 @@
+syntax = "proto3";
+
+package api.crm.pricebook.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.PriceBook.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+// There is one Standard Price Book per tenant. It is always active and cannot be deleted
+// or stop being the standard one; asking for a second one is refused.
+
+message CreatePriceBookRequest {
+  string Name = 1;
+  string Description = 2;
+  string Code = 3;
+  string Currency = 4;
+  // Unset: no start / no end. ValidTo may not be before ValidFrom.
+  google.protobuf.Timestamp ValidFrom = 5;
+  google.protobuf.Timestamp ValidTo = 6;
+  // Unset means active.
+  google.protobuf.BoolValue IsActive = 7;
+  bool IsStandard = 8;
+}
+
+message UpdatePriceBookRequest {
+  string id = 9;
+  string Name = 1;
+  // Empty clears it.
+  string Description = 2;
+  string Code = 3;
+  string Currency = 4;
+  // Always written: unset clears the date.
+  google.protobuf.Timestamp ValidFrom = 5;
+  google.protobuf.Timestamp ValidTo = 6;
+  // Unset keeps the stored value.
+  google.protobuf.BoolValue IsActive = 7;
+}
+
+message PriceBookResponse {
+  google.protobuf.StringValue id = 1;
+  google.protobuf.StringValue Name = 2;
+  google.protobuf.StringValue Description = 3;
+  google.protobuf.StringValue Code = 4;
+  google.protobuf.StringValue Currency = 5;
+  google.protobuf.Timestamp ValidFrom = 6;
+  google.protobuf.Timestamp ValidTo = 7;
+  google.protobuf.BoolValue IsActive = 8;
+  google.protobuf.BoolValue IsStandard = 9;
+}
+
+message PriceBookResDtoMessage {
+  int32 status = 1;
+  PriceBookResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message PriceBookPageResDto {
+  repeated PriceBookResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message PriceBookPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  PriceBookPageResDto data = 4;
+}
+
+message PriceBookListResDto { repeated PriceBookResponse items = 1; }
+
+message PriceBookListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  PriceBookListResDto data = 4;
+}

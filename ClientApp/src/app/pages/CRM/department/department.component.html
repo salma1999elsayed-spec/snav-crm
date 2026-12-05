@@ -1,0 +1,14 @@
+<div class="snav-card">
+
+     <app-custom-grid2   *ngIf="!loading"
+ #customGrid [dataService]="dataService" [gridInfo]="info!" (onEventChange)="onEventChange($event)"  [columnConfiguration]="columns" >
+  </app-custom-grid2>
+<div *ngIf="loading" class="overlay">
+  <p-progressSpinner></p-progressSpinner>
+</div>
+  </div>
+  
+  
+   <!-- <app-add-leads #addDialog   (onfinished)="getSevedItems($event)"  ></app-add-leads> -->
+    <p-toast></p-toast>
+   <p-confirmDialog></p-confirmDialog>

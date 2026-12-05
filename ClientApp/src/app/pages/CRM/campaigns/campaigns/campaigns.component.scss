@@ -1,0 +1,172 @@
+@use '../../shared/crm-list-toolbar';
+@use '../../shared/crm-sf-table';
+
+// Solid primary action ([New]) — SLDS "brand" button.
+.sf-btn-primary-solid {
+  font-size: 0.8rem !important;
+  padding: 0.4rem 0.85rem !important;
+  border-radius: 4px !important;
+  background: var(--brand-primary) !important;
+  color: #ffffff !important;
+  border: none !important;
+  font-weight: 500 !important;
+
+  &:hover {
+    background: var(--brand-primary-hover) !important;
+  }
+}
+
+// ── icon group in toolbar ──────────────────────────────────
+
+.sf-icon-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sf-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #5a6a7e;
+  transition: background 0.15s, border-color 0.15s;
+
+  i { font-size: 16px; }
+
+  &:hover {
+    background: var(--brand-surface-subtle);
+    border-color: var(--brand-border-strong);
+    color: #1a2535;
+  }
+
+  // Active state (e.g. table view selected, quick filter on)
+  &--active {
+    background: var(--brand-primary-tint);
+    border-color: #4285f4;
+    color: #1a73e8;
+
+    &:hover {
+      background: #d2e3fc;
+    }
+  }
+}
+
+.sf-separator {
+  width: 1px;
+  height: 20px;
+  background: var(--brand-border-strong);
+  margin: 0 4px;
+}
+
+// ── Quick filter bar ────────────────────────────────────────────────────────
+
+.quick-filter-bar {
+  background: var(--brand-surface-hover);
+  border-bottom: 1px solid var(--brand-border);
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.qf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--brand-border-strong);
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 3px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--brand-text);
+  transition: background 0.15s, border-color 0.15s;
+
+  &:hover {
+    background: var(--brand-surface-subtle);
+  }
+
+  &--active {
+    background: var(--brand-primary-tint-strong);
+    border-color: var(--brand-primary);
+    color: var(--brand-primary);
+
+    &:hover {
+      background: var(--brand-primary-tint-strong);
+    }
+  }
+
+  &--dashed {
+    border-style: dashed;
+    color: var(--brand-text-secondary);
+
+    &:hover {
+      background: var(--brand-surface-subtle);
+      color: var(--brand-text);
+    }
+  }
+}
+
+// ── List view controls overlay panel ───────────────────────────────────────
+
+.sf-lv-controls-panel .p-overlaypanel-content {
+  padding: 4px 0 !important;
+}
+
+.lv-controls-menu {
+  min-width: 210px;
+}
+
+.lv-ctrl-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--brand-text);
+  transition: background 0.12s;
+
+  i { font-size: 14px; color: var(--brand-text-secondary); }
+
+  &:hover {
+    background: var(--brand-surface-subtle);
+  }
+
+  &--danger {
+    color: var(--brand-danger);
+    i { color: var(--brand-danger); }
+
+    &:hover { background: var(--brand-danger-tint); }
+  }
+
+  // Separator pseudo-items
+  &[separator] {
+    height: 1px;
+    background: var(--brand-border);
+    padding: 0;
+    pointer-events: none;
+  }
+}
+
+// ── Row menu danger items ───────────────────────────────────────────────────
+
+.sf-row-menu {
+  .sf-danger-item {
+    a, .p-menuitem-link {
+      color: var(--brand-danger) !important;
+
+      .p-menuitem-icon {
+        color: var(--brand-danger) !important;
+      }
+    }
+
+    &:hover {
+      background: var(--brand-danger-tint) !important;
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "recipient": "{{MAILBOX}}",
+  "messageId": "{{MESSAGE_ID}}",
+  "from": "Omar Haddad <{{FROM}}>",
+  "to": [ "{{MAILBOX}}" ],
+  "subject": "Quote request",
+  "date": "{{DATE}}",
+  "html": "<!DOCTYPE html><html><head><style>p { color: red; }</style><title>x</title></head><body><div>Hi team,</div><div>We need <strong>40&nbsp;units</strong> &amp; a quote by Friday.</div><script>alert('x')</script><ul><li>Model A</li><li>Model B</li></ul><blockquote>Old quoted text</blockquote></body></html>"
+}

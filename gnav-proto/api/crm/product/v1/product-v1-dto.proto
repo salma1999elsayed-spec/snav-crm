@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package api.crm.product.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Product.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+message CreateProductRequest {
+  string Name = 1;
+  // Unique when set.
+  string Code = 2;
+  string Sku = 3;
+  string ProductFamily = 4;
+  string Description = 5;
+  string ArabicDescription = 6;
+  // Unset means active.
+  google.protobuf.BoolValue IsActive = 7;
+}
+
+message UpdateProductRequest {
+  string id = 8;
+  string Name = 1;
+  string Code = 2;
+  // Empty clears the SKU.
+  string Sku = 3;
+  string ProductFamily = 4;
+  string Description = 5;
+  string ArabicDescription = 6;
+  // Unset keeps the stored value.
+  google.protobuf.BoolValue IsActive = 7;
+}
+
+message ProductResponse {
+  google.protobuf.StringValue id = 1;
+  google.protobuf.StringValue Name = 2;
+  google.protobuf.StringValue Code = 3;
+  google.protobuf.StringValue Sku = 4;
+  google.protobuf.StringValue ProductFamily = 5;
+  google.protobuf.StringValue Description = 6;
+  google.protobuf.StringValue ArabicDescription = 7;
+  google.protobuf.BoolValue IsActive = 8;
+}
+
+message ProductResDtoMessage {
+  int32 status = 1;
+  ProductResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message ProductPageResDto {
+  repeated ProductResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message ProductPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ProductPageResDto data = 4;
+}
+
+message ProductListResDto { repeated ProductResponse items = 1; }
+
+message ProductListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ProductListResDto data = 4;
+}

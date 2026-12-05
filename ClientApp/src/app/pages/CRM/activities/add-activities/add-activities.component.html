@@ -1,0 +1,99 @@
+<div class="snav-card">
+
+  <div class="p-card-header ng-star-inserted ">
+    <div class=" pb-2 ng-star-inserted">
+      <div class="row g-2">
+        <div class="col-12">
+          <div class="d-flex flex-column flex-md-row align-items-center justify-content-md-between">
+            <div>
+              <span class="fs-4 fw-bold m-0 text-capitalize">
+             
+               {{ isView?"view": editMode? 'Edit':'Add Task'}}
+   
+
+               </span>
+           
+            </div>
+             
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<div class="card border-0">
+  <form class="row" [formGroup]="form">
+
+    
+    <div  class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4" >
+      <label htmlFor="description"> Description <span style="color: red">*</span>
+      </label>
+      <input  class="p-inputtext"  pInputText formControlName="description" >
+      <small class="text-danger" *ngIf="form.get('description')?.touched &&
+    form.get('description')?.errors?.['required']">Description   is required.</small>
+    </div>
+
+    <div class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4">
+      <label htmlFor="arabicDescription"> Arabic Description <span style="color: red">*</span>
+      </label>
+      <input class="p-inputtext"  pInputText formControlName="arabicDescription" >
+      <small class="text-danger" *ngIf="form.get('arabicDescription')?.touched &&
+    form.get('arabicDescription')?.errors?.['required']"> Arabic Description  is required.</small>
+    </div>
+
+    <div class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4">
+      <label htmlFor="deliveryDate"> Delivery Date  <span style="color: red">*</span>
+      </label>
+      <p-calendar styleClass="w-100 over" formControlName="deliveryDate"   [showIcon]="true"></p-calendar>
+      <small class="text-danger" *ngIf="form.get('deliveryDate')?.touched &&
+    form.get('deliveryDate')?.errors?.['required']"> Delivery Date  is required.</small>
+    </div>
+
+    <div class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4">
+      <label htmlFor="assignedTo"> Assigned To <span style="color: red">*</span>
+      </label>
+      <app-lookup-select
+      entity="Users"
+      module="CRM"
+      version="v1"
+      formControlName="assignedTo"
+      placeholder="Select ..."
+      styleClass="w-full w-100" 
+      ></app-lookup-select>
+      
+      <small class="text-danger" *ngIf="form.get('assignedTo')?.touched &&
+    form.get('assignedTo')?.errors?.['required']"> Assigned To is required.</small>
+    </div>
+
+    <div class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4">
+      <label htmlFor="taskPriority">  Task Priority <span style="color: red">*</span>
+      </label>
+      <app-lookup-select
+      entity="TaskPrioritys"
+      module="CRM"
+      version="v1"
+      formControlName="taskPriority"
+      placeholder="Select Priority"
+      styleClass="w-full w-100" 
+      ></app-lookup-select>
+      
+     
+       <small class="text-danger" *ngIf="form.get('TaskPriority')?.touched &&
+    form.get('TaskPriority')?.errors?.['required']">  Task Priority is required.</small>
+    </div>
+
+  
+    </form>
+    <div class="col-12 mb-4 d-flex justify-content-center">
+      <hr class="mt-5 line w-75">
+    </div>
+ 
+    <button pButton *ngIf="!isView"
+    class="flex-column-reverse fo m-1  p-component p-element text-center wdr-width20"
+    style="font-weight: 500;" (click)="onSave()" [disabled]="!form.valid">{{editMode? ('Edit') : ('Add ')}} </button>
+    
+  </div>
+  </div>
+  <p-toast></p-toast>
+
+

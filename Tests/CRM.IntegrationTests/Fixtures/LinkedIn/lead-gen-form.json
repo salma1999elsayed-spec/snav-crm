@@ -1,0 +1,19 @@
+{
+  "organizationUrn": "{{ORG}}",
+  "events": [
+    {
+      "type": "LEAD_GEN_FORM_RESPONSE",
+      "eventId": "urn:li:leadGenFormResponse:{{MSG}}",
+      "memberUrn": "{{MEMBER}}",
+      "senderName": "Omar Haddad",
+      "senderEmail": "{{EMAIL}}",
+      "formName": "Request a demo",
+      "answers": [
+        { "question": "Company", "answer": "Haddad Trading" },
+        { "question": "Team size", "answer": "11-50" },
+        { "question": "Unanswered" }
+      ],
+      "submittedAt": "{{SENT_ISO}}"
+    }
+  ]
+}

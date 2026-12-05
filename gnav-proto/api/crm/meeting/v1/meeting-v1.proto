@@ -1,0 +1,32 @@
+
+syntax = "proto3";
+package api.crm.meeting.v1;
+option php_namespace = "App\\Grpc\\Protobuf\\crm\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\crm\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.crm.meeting.v1";
+
+import "api/crm/meeting/v1/meeting-v1-dto.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMMeeting{
+
+	rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.meeting.v1.dto.MeetingListResDtoMessage);
+	rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+	rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.meeting.v1.dto.MeetingListResDtoMessage);
+	rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+	rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.meeting.v1.dto.MeetingResDtoMessage);
+	rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+	rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.meeting.v1.dto.MeetingPageResDtoMessage);
+	rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+	rpc Add (api.crm.meeting.v1.dto.CreateMeetingRequest) returns (api.crm.meeting.v1.dto.MeetingResDtoMessage);
+
+	rpc Update (api.crm.meeting.v1.dto.UpdateMeetingRequest) returns (api.crm.meeting.v1.dto.MeetingResDtoMessage);
+	rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+
+}
+	

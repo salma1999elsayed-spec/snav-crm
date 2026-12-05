@@ -1,0 +1,24 @@
+<p-toast></p-toast>
+
+<div class="p-4" style="background:var(--brand-surface-subtle);min-height:100vh;">
+
+  <!-- ══ BREADCRUMB ══ -->
+  <div class="mb-3" style="font-size:13px;color:var(--brand-text-secondary);">
+    <span class="text-primary" style="cursor:pointer;" (click)="router.navigate(['/crm/leads/campaigns'])">Campaigns</span>
+    <span class="mx-2">›</span>
+    <span class="text-primary" style="cursor:pointer;" (click)="goBack()">{{ campaign?.name || 'Campaign' }}</span>
+  </div>
+
+  <!-- ══ HEADER ══ -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold mb-0">Attachments</h2>
+    <button pButton label="Back to Campaign" icon="pi pi-arrow-left" class="p-button-outlined p-button-secondary"
+      (click)="goBack()"></button>
+  </div>
+
+  <!-- Every file, with upload, download and delete: the same files the campaign page shows. -->
+  <div class="bg-white p-3 border-round shadow-sm">
+    <crm-record-files *ngIf="campaignId" recordType="campaign" [recordId]="campaignId" title="Attachments"
+      [limit]="0"></crm-record-files>
+  </div>
+</div>

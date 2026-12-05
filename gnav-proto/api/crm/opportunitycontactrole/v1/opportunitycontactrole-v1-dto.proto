@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package api.crm.opportunitycontactrole.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.OpportunityContactRole.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateOpportunityContactRoleRequest {
+  string opportunity_id = 1;
+  string contact_id = 2;
+  string role = 3;
+  bool is_primary = 4;
+}
+
+message GetOpportunityContactRolesRequest {
+  string opportunity_id = 1;
+}
+
+message OpportunityContactRoleResponse {
+  string id = 1;
+  string opportunity_id = 2;
+  string contact_id = 3;
+  string role = 4;
+  bool is_primary = 5;
+  google.protobuf.StringValue contact_first_name = 6;
+  google.protobuf.StringValue contact_last_name = 7;
+}
+
+message OpportunityContactRoleResDtoMessage {
+  int32 status = 1;
+  OpportunityContactRoleResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message OpportunityContactRoleListResDto {
+  repeated OpportunityContactRoleResponse items = 1;
+}
+
+message OpportunityContactRoleListResDtoMessage {
+  int32 status = 1;
+  OpportunityContactRoleListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message OpportunityContactRolePageResDto {
+  repeated OpportunityContactRoleResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message OpportunityContactRolePageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  OpportunityContactRolePageResDto data = 4;
+}

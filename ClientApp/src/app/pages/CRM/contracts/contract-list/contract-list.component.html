@@ -1,0 +1,137 @@
+<p-toast></p-toast>
+
+<!-- Laid out as the Leads, Contacts and Accounts lists: page header, toolbar, sf-table, paginator. -->
+<div class="ct-list-page">
+
+  <div class="page-header">
+    <div class="breadcrumb">Sales Management</div>
+    <div class="page-title-row">
+      <div class="page-icon contracts-icon"><i class="pi pi-file-edit"></i></div>
+      <div class="title-area">
+        <h1 class="ct-title">Contracts<ng-container *ngIf="accountFilterName"> · {{ accountFilterName }}</ng-container></h1>
+      </div>
+    </div>
+    <div class="record-count">{{ paging.total }} item{{ paging.total === 1 ? '' : 's' }} · {{ sortLabel }}</div>
+  </div>
+
+  <!-- Search, account, the period the contracts run in, and the status (with how many are in each). -->
+  <div class="toolbar">
+    <div class="toolbar-left ct-filters">
+      <div class="search-list ct-search">
+        <i class="pi pi-search"></i>
+        <input type="search" placeholder="Search contract number, account or description"
+          [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()" aria-label="Search contracts">
+      </div>
+      <crm-record-picker class="ct-filter-account" styleClass="ct-filter-account" inputId="ct-filter-account" entity="Accounts" [ngModel]="accountFilter"
+        (ngModelChange)="setAccountFilter($event)" placeholder="All accounts"></crm-record-picker>
+      <p-dropdown [options]="statusOptions" [ngModel]="statusFilter" (onChange)="setStatusFilter($event.value)"
+        optionLabel="label" optionValue="value" appendTo="body" styleClass="ct-filter-status" panelStyleClass="ct-status-panel"
+        ariaLabel="Filter by status">
+        <ng-template pTemplate="selectedItem" let-o>
+          <span>{{ o.label }}</span>
+        </ng-template>
+        <ng-template pTemplate="item" let-o>
+          <div class="ct-status-option" [title]="o.hint">
+            <span>{{ o.label }}</span>
+            <span *ngIf="o.count !== null" class="ct-status-count" [class.ct-status-warn]="o.warn">{{ o.count }}</span>
+          </div>
+        </ng-template>
+      </p-dropdown>
+      <p-calendar [(ngModel)]="dateRange" (ngModelChange)="applyFilters()" selectionMode="range" [readonlyInput]="true"
+        dateFormat="M d, yy" placeholder="Start Date – End Date" [showIcon]="true" iconDisplay="input" [showButtonBar]="true"
+        appendTo="body" styleClass="ct-filter-dates" ariaLabel="Contracts running between these dates"
+        pTooltip="Contracts running at any time between these dates" tooltipPosition="top"></p-calendar>
+      <button *ngIf="hasFilters" type="button" class="ct-clear" (click)="clearFilters()">Clear filters</button>
+    </div>
+    <div class="toolbar-right">
+      <button type="button" class="icon-toolbar-btn ct-refresh" [class.spinning]="paging.loading" title="Refresh"
+        aria-label="Refresh contracts" (click)="reload()">
+        <i class="pi pi-refresh"></i>
+      </button>
+      <div class="header-actions">
+        <button *ngIf="access.canAdd" type="button" class="btn-primary" (click)="openNew(accountFilter)">New</button>
+        <span *ngIf="readOnly" class="ct-readonly" role="note"><i class="pi pi-lock"></i> Read only</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Opened from an account: its contracts, with the way back to every account's. -->
+  <div *ngIf="accountFilter" class="ct-context" role="note">
+    <i class="pi pi-building"></i>
+    <span>Showing contracts for <strong>{{ accountFilterName || 'this account' }}</strong></span>
+    <button type="button" class="ct-clear" (click)="showAllAccounts()">Show all contracts</button>
+  </div>
+
+  <div *ngIf="paging.error" class="ct-load-error" role="alert">
+    <i class="pi pi-exclamation-triangle"></i> {{ paging.error }}
+    <button type="button" class="ct-clear" (click)="reload()">Try again</button>
+  </div>
+
+  <div class="ct-table-container">
+    <div class="ct-table-scroll">
+      <table class="sf-table ct-table" [class.ct-busy]="paging.loading && paging.total > 0" [attr.aria-busy]="paging.loading">
+        <thead>
+          <tr>
+            <th class="ct-col-index">#</th>
+            <th crmSort="ContractNumber" [sortPaging]="paging">Contract Number</th>
+            <th class="ct-col-account">Account Name</th>
+            <th>Status</th>
+            <th crmSort="StartDate" [sortPaging]="paging">Start Date</th>
+            <th crmSort="EndDate" [sortPaging]="paging">End Date</th>
+            <th class="text-end">Term</th>
+            <th class="text-end" crmSort="ContractValue" [sortPaging]="paging">Contract Value</th>
+            <th class="ct-col-owner">Contract Owner</th>
+            <th class="text-center ct-col-actions"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of paging.items; let i = index; trackBy: trackById">
+            <td class="text-muted text-center small ct-col-index">{{ paging.firstRow + i }}</td>
+            <td class="text-nowrap"><a class="ct-link fw-bold" [routerLink]="detailLink(c)">{{ c.contractNumber }}</a></td>
+            <td class="ct-col-account">
+              <a *ngIf="c.accountId" class="ct-link" [routerLink]="['/crm/leads/account-detail', c.accountId]"
+                [title]="c.accountName || 'Account'">{{ c.accountName || 'Account' }}</a>
+              <span *ngIf="!c.accountId" class="text-muted">—</span>
+            </td>
+            <td><span class="ct-status-pill" [ngClass]="statusClass(c.displayStatus)">{{ c.displayStatus }}</span></td>
+            <td class="text-nowrap">{{ c.startDate | crmDate:'mediumDate' }}</td>
+            <td class="text-nowrap" [class.ct-expired]="c.displayStatus === 'Expired'">
+              {{ c.endDate | crmDate:'mediumDate' }}
+              <span *ngIf="isExpiringSoon(c)" class="ct-ending">ends in {{ c.daysToEnd }}d</span>
+            </td>
+            <td class="text-end text-nowrap ct-num">{{ c.termMonths }} mo</td>
+            <td class="text-end text-nowrap ct-num">{{ c.contractValue === null ? '—' : (c.contractValue | number:'1.2-2') }}</td>
+            <td class="text-nowrap ct-col-owner">{{ ownerName(c) || '—' }}</td>
+            <td class="text-center ct-actions">
+              <!-- One menu per row, as on Contacts and Opportunities: View, Edit, Delete and the status changes. -->
+              <button pButton type="button" class="p-button-rounded p-button-text p-button-sm action-btn ct-row-menu-btn"
+                [icon]="busyId === c.id ? 'pi pi-spin pi-spinner' : 'pi pi-chevron-down'" [disabled]="busyId === c.id"
+                [attr.aria-label]="'Actions for ' + c.contractNumber" aria-haspopup="menu" (click)="openRowMenu($event, c)"></button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div *ngIf="paging.loading && paging.total === 0" class="text-center py-5 text-muted">
+        <i class="pi pi-spin pi-spinner d-block mb-2" style="font-size:1.6rem;"></i> Loading contracts…
+      </div>
+
+      <div *ngIf="paging.total === 0 && !paging.loading && !paging.error" class="text-center py-5">
+        <i class="pi pi-file-edit d-block mb-2" style="font-size:2.5rem;opacity:.3;"></i>
+        <ng-container *ngIf="!hasFilters; else noMatch">
+          <p class="fw-bold mb-1">No contracts yet</p>
+          <p class="text-muted small mb-0">Create one for an account; activate it to place orders under it.</p>
+        </ng-container>
+        <ng-template #noMatch><p class="text-muted small mb-0">No contracts match these filters.</p></ng-template>
+      </div>
+    </div>
+
+    <!-- Under the table, not in its scroller: the footer stays in place when a narrow screen scrolls the table. -->
+    <crm-list-paginator [paging]="paging"></crm-list-paginator>
+  </div>
+</div>
+
+<p-menu #rowMenu [model]="rowMenuItems" [popup]="true" appendTo="body" styleClass="sf-row-menu ct-status-menu"></p-menu>
+<crm-contract-form-dialog (saved)="onSaved($event)"></crm-contract-form-dialog>
+<crm-delete-confirm-dialog [record]="'Contract ' + (contractToDelete?.contractNumber || '')" [(visible)]="showDeleteConfirm"
+  [busy]="!!busyId" (confirmed)="contractToDelete && remove(contractToDelete)"></crm-delete-confirm-dialog>

@@ -1,0 +1,97 @@
+<div class="snav-card">
+
+    <div class="p-card-header ng-star-inserted ">
+      <div class=" pb-2 ng-star-inserted">
+        <div class="row g-2">
+          <div class="col-12">
+            <div class="d-flex flex-column flex-md-row align-items-center justify-content-md-between">
+              <div>
+                <span class="fs-4 fw-bold m-0 text-capitalize">
+   
+              {{ isView?"view": editMode? 'Edit':'Add User'}}
+     
+  
+                 </span>
+             
+              </div>
+               
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  
+  <div class="card border-0">
+    <form class="row" [formGroup]="form">
+  
+      
+      <div  class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4" >
+        <label htmlFor="userId"> User<span style="color: red">*</span>
+        </label>
+      
+        <app-lookup-select
+        entity="Users"
+        module="CRM"
+        version="v1"
+        formControlName="userId"
+        placeholder="Select User"
+        styleClass="w-full w-100" 
+        ></app-lookup-select>      
+          <small class="text-danger" *ngIf="form.get('userId')?.touched &&
+      form.get('userId')?.errors?.['required']">User   is required.</small>
+  
+      </div>
+  
+      <div class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4">
+        <label htmlFor="managerUserId">  Manager <span style="color: red">*</span>
+        </label>
+        <app-lookup-select
+        entity="Users"
+        module="CRM"
+        version="v1"
+        formControlName="managerUserId"
+        placeholder="Select Manager"
+        styleClass="w-full w-100" 
+        ></app-lookup-select>         <small class="text-danger" *ngIf="form.get('managerUserId')?.touched &&
+      form.get('managerUserId')?.errors?.['required']">  manager  is required.</small>
+      </div>
+     
+      <div class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4">
+        <label htmlFor="departmentId"> Department <span style="color: red">*</span>
+        </label>
+        <!-- <input class="p-inputtext" pInputText formControlName="account" > -->
+        <app-lookup-select
+        entity="Departments"
+        module="CRM"
+        version="v1"
+        formControlName="departmentId"
+        placeholder="Select contact"
+        styleClass="w-full w-100" 
+        ></app-lookup-select>
+        <small class="text-danger" *ngIf="form.get('departmentId')?.touched &&
+      form.get('departmentId')?.errors?.['required']"> Department is required.</small>
+      </div>
+
+      <div class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4">
+        <label htmlFor="roleId"> Role </label>
+        <p-dropdown inputId="roleId" formControlName="roleId" [options]="roleOptions" optionLabel="label" optionValue="value"
+          [showClear]="true" placeholder="No role" styleClass="w-full w-100" appendTo="body"
+          emptyMessage="No role yet: set them up from Role Hierarchy on the Users page"></p-dropdown>
+        <small class="text-muted">Decides whose records they see and whose discounts they approve.</small>
+      </div>
+
+      </form>
+      <div class="col-12 mb-4 d-flex justify-content-center">
+        <hr class="mt-5 line w-75">
+      </div>
+   
+        <button pButton *ngIf="!isView"
+          class="flex-column-reverse fo m-1  p-component p-element text-center wdr-width20"
+          style="font-weight: 500;" (click)="onSave()" [disabled]="!form.valid">{{editMode? ('Edit') : ('Add ')}} </button>
+          
+        </div>
+    </div>
+    <p-toast></p-toast>
+  
+  
+  

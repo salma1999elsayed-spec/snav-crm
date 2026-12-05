@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package api.crm.payment.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Payment.v1";
+
+import "api/crm/payment/v1/payment-v1-dto.proto";
+import "api/crm/invoice/v1/invoice-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMPayments {
+  rpc GetAll (api.crm.payment.v1.dto.GetPaymentsRequest) returns (api.crm.payment.v1.dto.PaymentListResDtoMessage);
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.payment.v1.dto.PaymentPageResDtoMessage);
+  rpc RecordPayment (api.crm.payment.v1.dto.RecordPaymentRequest) returns (api.crm.invoice.v1.dto.InvoiceResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

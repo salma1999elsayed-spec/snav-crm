@@ -1,0 +1,123 @@
+<div class="snav-card">
+
+  <div class="p-card-header ng-star-inserted ">
+    <div class=" pb-2 ng-star-inserted">
+      <div class="row g-2">
+        <div class="col-12">
+          <div class="d-flex flex-column flex-md-row align-items-center justify-content-md-between">
+            <div>
+              <span class="fs-4 fw-bold m-0 text-capitalize">
+ 
+            {{ isView?"view": editMode? 'Edit':'Add Meeting'}}
+   
+
+               </span>
+           
+            </div>
+             
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<div class="card border-0">
+  <form class="row" [formGroup]="form">
+
+    
+    <div  class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4" >
+      <label htmlFor="title"> Title <span style="color: red">*</span>
+      </label>
+      <input class="p-inputtext" pInputText formControlName="title" >
+      <small class="text-danger" *ngIf="form.get('title')?.touched &&
+    form.get('title')?.errors?.['required']">title   is required.</small>
+
+    </div>
+
+    <div class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4">
+      <label htmlFor="description">  Description <span style="color: red">*</span>
+      </label>
+      <input class="p-inputtext" pInputText formControlName="description" >
+      <small class="text-danger" *ngIf="form.get('description')?.touched &&
+    form.get('description')?.errors?.['required']">  Description  is required.</small>
+    </div>
+   
+    <div class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4">
+      <label htmlFor="contactId"> Contact <span style="color: red">*</span>
+      </label>
+      <!-- <input class="p-inputtext" pInputText formControlName="account" > -->
+      <app-lookup-select
+      entity="Contacts"
+      module="CRM"
+      version="v1"
+      formControlName="contactId"
+      placeholder="Select contact"
+      styleClass="w-full w-100" 
+      ></app-lookup-select>
+      <small class="text-danger" *ngIf="form.get('contactId')?.touched &&
+    form.get('contactId')?.errors?.['required']"> contact is required.</small>
+    </div>
+
+   
+    <div class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4">
+      <label htmlFor="from"> From Date <span style="color: red">*</span>
+      </label>
+      <p-calendar dateFormat="dd.mm.yy" styleClass="w-100 over" formControlName="from"   [showIcon]="true"></p-calendar>
+    
+       <small class="text-danger" *ngIf="form.get('from')?.touched &&
+    form.get('from')?.errors?.['required']"> from Date  is required.</small>
+    </div>
+
+    <div class="d-flex flex-column gap-2  col-lg-3 col-md-6 mb-4">
+      <label htmlFor="to"> To Date <span style="color: red">*</span>
+      </label>
+      <p-calendar dateFormat="dd.mm.yy" styleClass="w-100 over" formControlName="to"   [showIcon]="true"></p-calendar>
+    
+       <small class="text-danger" *ngIf="form.get('to')?.touched &&
+    form.get('to')?.errors?.['required']"> to Date  is required.</small>
+    </div>
+    <small
+    class="text-danger"
+    *ngIf="this.form.errors?.['fromdateAftertoDate']"
+  >
+    To Date must be after From Date.
+  </small>
+
+    <div class="d-flex flex-column gap-2 col-lg-3 col-md-6 mb-4" *ngIf="!editMode">
+      <label htmlFor="meetingProvider">Meeting Link</label>
+      <p-dropdown [options]="meetingProviders" formControlName="meetingProvider"
+        optionLabel="label" optionValue="value" styleClass="w-100"
+        (onChange)="onProviderChange()"></p-dropdown>
+    </div>
+
+    <div class="d-flex flex-column gap-2 col-lg-3 col-md-6 mb-4"
+         *ngIf="!editMode && form.get('meetingProvider')?.value !== 'jitsi'">
+      <label htmlFor="meetingUrl"> Meeting URL <span style="color: red">*</span>
+      </label>
+      <input class="p-inputtext" pInputText formControlName="meetingUrl"
+        placeholder="Paste your Teams/Zoom/Meet link...">
+      <small class="text-danger" *ngIf="form.get('meetingUrl')?.touched && form.errors?.['meetingUrlRequired']">
+        Enter a valid meeting URL (starting with http:// or https://).
+      </small>
+    </div>
+
+    <div class="d-flex flex-column gap-2 col-lg-3 col-md-6 mb-4" *ngIf="editMode && existingMeetingUrl">
+      <label>Meeting Link</label>
+      <a [href]="existingMeetingUrl" target="_blank" rel="noopener" class="p-inputtext d-block text-truncate">
+        {{ existingMeetingUrl }}
+      </a>
+    </div>
+    </form>
+    <div class="col-12 mb-4 d-flex justify-content-center">
+      <hr class="mt-5 line w-75">
+    </div>
+ 
+      <button pButton *ngIf="!isView"
+        class="flex-column-reverse fo m-1  p-component p-element text-center wdr-width20"
+        style="font-weight: 500;" (click)="onSave()" [disabled]="!form.valid">{{editMode? ('Edit') : ('Add ')}} </button>
+        
+      </div>
+  </div>
+  <p-toast></p-toast>
+
+

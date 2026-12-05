@@ -1,0 +1,373 @@
+<p-toast></p-toast>
+<p-confirmDialog [style]="{width: '480px'}"></p-confirmDialog>
+
+<!-- Printable View: the products the filters show, as a plain sheet to print. -->
+<p-dialog header="Printable View" [(visible)]="showPrintView" [modal]="true" [style]="{width: '860px'}"
+  [breakpoints]="{ '900px': '95vw' }" appendTo="body">
+  <div class="pl-print">
+    <h5 class="mb-1">All Products</h5>
+    <div class="text-muted small mb-2">{{ paging.total }} item{{ paging.total === 1 ? '' : 's' }} · {{ today | date:'medium' }}</div>
+    <table class="pl-print-table">
+      <thead><tr><th>Product Name</th><th>Product Code</th><th>Product Description</th><th>Product Family</th><th>Standard Price</th><th>Active</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let p of filtered; trackBy: trackById">
+          <td>{{ p.name }}</td><td>{{ p.code || '—' }}</td><td>{{ p.description || '—' }}</td><td>{{ p.family || '—' }}</td>
+          <td>{{ p.standardPrice != null ? (p.standardPrice | currency) : 'Not priced' }}</td><td>{{ p.isActive ? 'Yes' : 'No' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Close" class="p-button-text p-button-secondary" (click)="showPrintView = false"></button>
+    <button pButton label="Print" icon="pi pi-print" (click)="print()"></button>
+  </ng-template>
+</p-dialog>
+
+<div class="pb-page">
+  <div class="pb-card mb-3">
+
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 p-3 pb-2">
+      <div>
+        <div class="text-muted extra-small">Products</div>
+        <h4 class="fw-bold mb-0">All Products</h4>
+        <span class="text-muted extra-small">
+          {{ paging.total }} item{{ paging.total === 1 ? '' : 's' }}
+        </span>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button pButton label="New Product" icon="pi pi-plus" class="sf-btn-primary-solid" (click)="openNew()"></button>
+        <button pButton label="Printable View" icon="pi pi-print" class="p-button-outlined" (click)="showPrintView = true"></button>
+        <button pButton icon="pi pi-chart-bar" class="p-button-outlined" [class.pl-tool-on]="showCharts"
+          title="Charts" aria-label="Charts" (click)="showCharts = !showCharts"></button>
+        <button pButton label="Categories" icon="pi pi-sitemap" class="p-button-outlined"
+          [routerLink]="[categoriesUrl]"></button>
+      </div>
+    </div>
+
+    <!-- Search + filters -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 pb-3">
+      <span class="p-input-icon-left search-box">
+        <i class="pi pi-search"></i>
+        <input pInputText placeholder="Search products..." [(ngModel)]="searchTerm"
+          (input)="applyFilters()">
+      </span>
+
+      <div class="d-flex gap-2 flex-wrap align-items-center">
+        <select class="pb-select pb-select-sm" [(ngModel)]="familyFilter" (change)="applyFilters()">
+          <option value="all">All Families</option>
+          <option *ngFor="let f of families" [value]="f">{{ f }}</option>
+        </select>
+        <select class="pb-select pb-select-sm" aria-label="Catalog" [(ngModel)]="catalogFilter" (change)="onCatalogFilterChange()"
+          [disabled]="categoriesLoading">
+          <option value="">{{ categoriesLoading ? 'Loading catalogs...' : 'All Catalogs' }}</option>
+          <option *ngFor="let c of catalogs" [value]="c.id">{{ c.name }}</option>
+        </select>
+        <select class="pb-select pb-select-sm" aria-label="Category" [(ngModel)]="categoryFilter" (change)="applyFilters()"
+          [disabled]="!categoryChoices.length">
+          <option value="">All Categories</option>
+          <option *ngFor="let n of categoryChoices" [value]="n.id">{{ catalogFilter ? n.path : n.catalogName + ' › ' + n.path }}</option>
+        </select>
+        <span *ngIf="!categoriesLoading && categoriesError" class="small" style="color:var(--brand-danger);" role="alert"
+          [title]="categoriesError" data-test="category-choices-error">
+          <i class="pi pi-times-circle me-1"></i>Catalogs not read.
+          <a class="pb-link" (click)="loadCategoryChoices()">Try again</a>
+        </span>
+        <select class="pb-select pb-select-sm" aria-label="Pricing" [(ngModel)]="pricingFilter" (change)="applyFilters()">
+          <option value="all">Any Pricing</option>
+          <option value="priced">Priced</option>
+          <option value="notPriced">Not Priced</option>
+        </select>
+        <button *ngIf="activeAdvancedFilters" type="button" class="pb-filter" (click)="clearAdvancedFilters()"
+          title="Clear the catalog, category and pricing filters">Clear ({{ activeAdvancedFilters }})</button>
+
+        <div class="btn-group">
+          <button type="button" class="pb-filter" [class.active]="statusFilter === 'all'"
+            (click)="setStatusFilter('all')">All</button>
+          <button type="button" class="pb-filter" [class.active]="statusFilter === 'active'"
+            (click)="setStatusFilter('active')">Active</button>
+          <button type="button" class="pb-filter" [class.active]="statusFilter === 'inactive'"
+            (click)="setStatusFilter('inactive')">Inactive</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bulk actions: shown while products are ticked. -->
+    <div class="pl-bulk mx-3 mb-3" *ngIf="selectedIds.size">
+      <span class="fw-semibold small">{{ selectedIds.size }} selected</span>
+      <div class="d-flex gap-2 flex-wrap">
+        <button pButton label="Activate" icon="pi pi-check-circle" class="p-button-outlined p-button-sm"
+          [disabled]="bulkBusy" (click)="bulkSetActive(true)"></button>
+        <button pButton label="Deactivate" icon="pi pi-ban" class="p-button-outlined p-button-sm"
+          [disabled]="bulkBusy" (click)="bulkSetActive(false)"></button>
+        <button pButton label="Assign Category" icon="pi pi-sitemap" class="p-button-outlined p-button-sm"
+          [disabled]="bulkBusy || !categoryNodes.length" [title]="categoryNodes.length ? '' : 'Create a category first'"
+          (click)="openBulkCategory()"></button>
+        <button pButton label="Delete" icon="pi pi-trash" class="p-button-outlined p-button-danger p-button-sm"
+          [disabled]="bulkBusy" (click)="bulkDelete()"></button>
+        <button pButton label="Clear" class="p-button-text p-button-sm" [disabled]="bulkBusy" (click)="clearSelection()"></button>
+      </div>
+    </div>
+
+    <!-- Charts: the products the filters show, by family, and priced or not. -->
+    <div class="pl-charts px-3 pb-3" *ngIf="showCharts">
+      <div class="pl-chart">
+        <div class="pl-chart-title">Products by Family</div>
+        <div *ngFor="let row of familyChart" class="pl-bar-row">
+          <span class="pl-bar-label">{{ row.label }}</span>
+          <span class="pl-bar"><span class="pl-bar-fill" [style.width.%]="row.percent"></span></span>
+          <span class="pl-bar-value">{{ row.count }}</span>
+        </div>
+        <div *ngIf="!familyChart.length" class="text-muted small">No products to chart.</div>
+      </div>
+      <div class="pl-chart">
+        <div class="pl-chart-title">Standard Price</div>
+        <div class="pl-bar-row">
+          <span class="pl-bar-label">Priced</span>
+          <span class="pl-bar"><span class="pl-bar-fill" [style.width.%]="pricedPercent"></span></span>
+          <span class="pl-bar-value">{{ pricedCount }}</span>
+        </div>
+        <div class="pl-bar-row">
+          <span class="pl-bar-label">Not priced</span>
+          <span class="pl-bar"><span class="pl-bar-fill pl-bar-warn" [style.width.%]="filtered.length ? 100 - pricedPercent : 0"></span></span>
+          <span class="pl-bar-value">{{ filtered.length - pricedCount }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="pb-table-wrap">
+      <table class="table mb-0 pb-table">
+        <thead>
+          <tr>
+            <th style="width:3%">
+              <input type="checkbox" aria-label="Select the products on this page" [checked]="pageSelected" (change)="togglePage()">
+            </th>
+            <th style="width:20%" class="sortable" (click)="sortBy('name')">
+              Product Name <i class="pi" [ngClass]="sortKey === 'name' ? (sortAsc ? 'pi-sort-up' : 'pi-sort-down') : 'pi-sort'"></i>
+            </th>
+            <th style="width:14%" class="sortable" (click)="sortBy('code')">
+              Product Code <i class="pi" [ngClass]="sortKey === 'code' ? (sortAsc ? 'pi-sort-up' : 'pi-sort-down') : 'pi-sort'"></i>
+            </th>
+            <th style="width:26%">Product Description</th>
+            <th style="width:13%" class="sortable" (click)="sortBy('family')">
+              Product Family <i class="pi" [ngClass]="sortKey === 'family' ? (sortAsc ? 'pi-sort-up' : 'pi-sort-down') : 'pi-sort'"></i>
+            </th>
+            <th style="width:12%">Standard Price</th>
+            <th style="width:8%">Active</th>
+            <th style="width:4%" class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- A page that could not be read shows nothing rather than the one before it. -->
+          <tr *ngFor="let p of (paging.error ? [] : paging.items); trackBy: trackById">
+            <td><input type="checkbox" [attr.aria-label]="'Select ' + p.name" [checked]="selectedIds.has(p.id)" (change)="toggleSelect(p.id)"></td>
+            <td><a class="pb-link" (click)="open(p)">{{ p.name }}</a></td>
+            <td class="text-muted">{{ p.code || '—' }}</td>
+            <td class="text-muted text-truncate" style="max-width:0;" [title]="p.description || ''">{{ p.description || '—' }}</td>
+            <td>
+              <span *ngIf="p.family; else noFamily" class="pb-badge pb-badge-fam">{{ p.family }}</span>
+              <ng-template #noFamily><span class="text-muted">—</span></ng-template>
+            </td>
+            <td>
+              <span *ngIf="p.standardPrice != null">{{ p.standardPrice | currency: standardCurrency }}</span>
+              <span *ngIf="p.standardPrice == null && pricesLoading" class="text-muted" data-test="price-loading"
+                title="Reading the standard price from the server"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i><span class="visually-hidden">Loading price</span></span>
+              <span *ngIf="p.standardPrice == null && !pricesLoading && pricesUnavailable" class="text-muted"
+                title="The standard prices could not be read from the server.">—</span>
+              <!-- No standard price means no Standard Price Book entry, so nothing can sell it. -->
+              <button type="button" class="pb-badge pb-badge-warn pl-badge-btn" *ngIf="p.standardPrice == null && !pricesLoading && !pricesUnavailable"
+                (click)="openStandardPrice(p)" [attr.aria-label]="'Add a standard price for ' + p.name"
+                title="Not in the Standard Price Book, so it cannot be sold yet. Click to add a standard price.">
+                Not priced<i class="pi pi-plus-circle ms-1"></i>
+              </button>
+            </td>
+            <td>
+              <span class="pb-badge" [class.pb-badge-ok]="p.isActive" [class.pb-badge-off]="!p.isActive">
+                {{ p.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+            <td class="text-end text-nowrap">
+              <button pButton icon="pi pi-pencil" class="p-button-text p-button-sm"
+                title="Edit" (click)="openEdit(p)"></button>
+              <button pButton class="p-button-text p-button-sm"
+                [icon]="p.isActive ? 'pi pi-ban' : 'pi pi-check-circle'"
+                [ngClass]="p.isActive ? 'p-button-danger' : 'p-button-success'"
+                [title]="p.isActive ? 'Deactivate' : 'Activate'"
+                (click)="toggleActive(p)"></button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <crm-list-paginator [paging]="paging"></crm-list-paginator>
+
+      <div *ngIf="paging.loading && !paging.items.length" class="text-center text-muted py-5" data-test="list-loading">
+        <i class="pi pi-spin pi-spinner me-1"></i>Loading products...
+      </div>
+      <div *ngIf="paging.error && !paging.loading" class="text-center py-4" role="alert" data-test="list-error">
+        <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The products could not be read from the server.</p>
+        <p class="text-muted small mb-2">{{ paging.error }}</p>
+        <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="paging.load()"></button>
+      </div>
+      <div *ngIf="filtered.length === 0 && !paging.loading && !paging.error" class="text-center py-5">
+        <i class="pi pi-box d-block mb-2" style="font-size:2.5rem;opacity:.3;"></i>
+        <p class="text-muted mb-0">No products match your search.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Standard Price for a "Not priced" product -->
+<p-dialog [(visible)]="showPriceDialog" [modal]="true" [style]="{width: '440px'}" [breakpoints]="{'500px': '95vw'}"
+  appendTo="body" header="Add Standard Price">
+  <div class="p-fluid px-2" *ngIf="priceTarget">
+    <p class="small mb-3">
+      <strong>{{ priceTarget.name }}</strong> has no standard price, so no opportunity or quote can sell it.
+      Its price in the Standard Price Book is what every other price book starts from.
+    </p>
+
+    <div *ngIf="priceBooksLoading" class="small text-muted mb-3"><i class="pi pi-spin pi-spinner me-1"></i>Loading price books...</div>
+
+    <ng-container *ngIf="!priceBooksLoading">
+      <div class="mb-3">
+        <label class="pb-label required" for="pl-std-price">{{ needsStandardPrice ? 'List Price' : 'Standard Price' }}</label>
+        <input id="pl-std-price" pInputText type="number" min="0" step="0.01" [(ngModel)]="priceValue" placeholder="0.00"
+          [class.field-error]="priceSubmitted && !priceValueValid" (keyup.enter)="saveStandardPrice()">
+        <small class="field-error-msg" *ngIf="priceSubmitted && !priceValueValid">Enter a price of 0 or more.</small>
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-5">
+          <label class="pb-label required" for="pl-std-currency">Currency</label>
+          <select id="pl-std-currency" class="pb-select w-100" [(ngModel)]="priceCurrency" (ngModelChange)="onPriceCurrencyChange()"
+            [disabled]="!priceCurrencies.length">
+            <option *ngFor="let c of priceCurrencies" [value]="c">{{ c }}</option>
+          </select>
+        </div>
+        <div class="col-7">
+          <label class="pb-label required" for="pl-std-book">Price Book</label>
+          <select id="pl-std-book" class="pb-select w-100" [(ngModel)]="priceBookId" [disabled]="!priceBooksForCurrency.length"
+            [class.field-error]="priceSubmitted && !priceBook">
+            <option *ngFor="let b of priceBooksForCurrency" [value]="b.id">{{ b.name }}{{ b.isStandard ? ' (Standard)' : '' }}</option>
+          </select>
+        </div>
+      </div>
+      <small class="field-error-msg d-block mb-3" *ngIf="!priceBooks.length">There is no active price book.</small>
+
+      <div class="mb-2" *ngIf="needsStandardPrice">
+        <label class="pb-label required" for="pl-std-standard">Standard Price ({{ currencyOf(standardPriceBook!) }})</label>
+        <input id="pl-std-standard" pInputText type="number" min="0" step="0.01" [(ngModel)]="priceStandardValue" placeholder="0.00"
+          [class.field-error]="priceSubmitted && !priceStandardValueValid" (keyup.enter)="saveStandardPrice()">
+        <small class="text-muted d-block">{{ priceBook?.name }} is in {{ priceCurrency }}; a product needs its price in the
+          Standard Price Book ({{ currencyOf(standardPriceBook!) }}) first.</small>
+        <small class="field-error-msg" *ngIf="priceSubmitted && !priceStandardValueValid">Enter a price of 0 or more.</small>
+      </div>
+      <small class="text-muted d-block" *ngIf="priceBook && !priceBook.isStandard && !needsStandardPrice">
+        The price is set in the Standard Price Book and in {{ priceBook.name }}.
+      </small>
+    </ng-container>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Other Price Books" class="p-button-text" *ngIf="priceTarget" (click)="openPriceBooks(priceTarget)"></button>
+    <button pButton label="Cancel" class="p-button-text p-button-secondary" [disabled]="priceSaving" (click)="showPriceDialog = false"></button>
+    <button pButton [label]="priceSaving ? 'Saving...' : 'Save'" [icon]="priceSaving ? 'pi pi-spin pi-spinner' : ''"
+      [disabled]="priceSaving || priceBooksLoading || !priceBook" (click)="saveStandardPrice()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Assign Category to the ticked products -->
+<p-dialog [(visible)]="showBulkCategory" [modal]="true" [style]="{width: '460px'}" [breakpoints]="{'500px': '95vw'}"
+  appendTo="body" header="Assign Category">
+  <div class="p-fluid px-2">
+    <p class="small mb-2">Put the {{ selectedIds.size }} selected product{{ selectedIds.size === 1 ? '' : 's' }} in a category.
+      A product can be in several categories; one already in it stays as it is.</p>
+    <label class="pb-label required" for="pl-bulk-cat">Category</label>
+    <select id="pl-bulk-cat" class="pb-select" [(ngModel)]="bulkCategoryId">
+      <option value="">-- Select Category --</option>
+      <option *ngFor="let n of categoryNodes" [value]="n.id" [disabled]="!n.isActive">
+        {{ n.catalogName }} › {{ n.path }}{{ n.isActive ? '' : ' (inactive)' }}
+      </option>
+    </select>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="showBulkCategory = false"></button>
+    <button pButton [label]="bulkBusy ? 'Saving...' : 'Assign'" [disabled]="bulkBusy || !bulkCategoryId" (click)="saveBulkCategory()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- New / Edit dialog -->
+<p-dialog [(visible)]="displayDialog" [modal]="true" [style]="{width: '620px'}"
+  [breakpoints]="{'700px': '95vw'}" appendTo="body"
+  [header]="isEditMode ? 'Edit Product' : 'New Product'">
+
+  <div class="p-fluid px-2">
+    <div class="pb-info-banner mb-3 text-center small text-muted border py-1 bg-light border-round">
+      <span class="text-danger">*</span> = Required Information
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-7">
+        <label class="pb-label required">Product Name</label>
+        <input pInputText [(ngModel)]="draft.name" maxlength="100" placeholder="Product Name"
+          [class.field-error]="submitted && !isNameValid">
+        <small class="field-error-msg" *ngIf="submitted && !isNameValid">
+          Product Name is required.
+        </small>
+      </div>
+
+      <div class="col-md-5">
+        <label class="pb-label required">Product Code</label>
+        <input pInputText [(ngModel)]="draft.code" maxlength="40" placeholder="e.g. CRM-ENT-001"
+          (ngModelChange)="onCodeChanged()"
+          [class.field-error]="submitted && (!isCodeValid || codeTaken)">
+        <small class="field-error-msg" *ngIf="submitted && !isCodeValid">
+          Product Code is required.
+        </small>
+        <small class="field-error-msg" *ngIf="codeTaken">
+          Another product already uses this code.
+        </small>
+      </div>
+
+      <div class="col-md-7">
+        <label class="pb-label">Product Family</label>
+        <select class="pb-select" [(ngModel)]="draft.family">
+          <option *ngFor="let f of families" [value]="f">{{ f }}</option>
+        </select>
+      </div>
+
+      <div class="col-md-5">
+        <label class="pb-label">Product SKU</label>
+        <input pInputText [(ngModel)]="draft.sku" maxlength="40" placeholder="Defaults to the Product Code">
+      </div>
+
+      <div class="col-md-5">
+        <label class="pb-label">Standard Price</label>
+        <input pInputText type="number" min="0" [(ngModel)]="draft.standardPrice"
+          placeholder="0.00" [class.field-error]="submitted && !isPriceValid">
+        <small class="field-error-msg" *ngIf="submitted && !isPriceValid">
+          Enter a price of 0 or more.
+        </small>
+        <small class="text-muted d-block mt-1" *ngIf="!isEditMode">
+          Setting this also adds the product to the Standard Price Book.
+        </small>
+      </div>
+
+      <div class="col-12">
+        <label class="pb-label">Description</label>
+        <textarea pInputText [(ngModel)]="draft.description" rows="3" class="w-100"></textarea>
+      </div>
+
+      <div class="col-12 d-flex align-items-center gap-2">
+        <p-checkbox [binary]="true" [(ngModel)]="draft.isActive" inputId="p-active"></p-checkbox>
+        <label for="p-active" class="mb-0 small">Active</label>
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary"
+      (click)="displayDialog = false"></button>
+    <button pButton [label]="isEditMode ? 'Save' : 'Create'" class="p-button-primary"
+      (click)="save()"></button>
+  </ng-template>
+</p-dialog>

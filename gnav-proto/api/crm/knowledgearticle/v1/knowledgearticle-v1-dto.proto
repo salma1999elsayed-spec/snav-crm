@@ -1,0 +1,102 @@
+syntax = "proto3";
+
+package api.crm.knowledgearticle.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.KnowledgeArticle.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+// A Knowledge article as a CRM keeps one: numbered, with a summary and a URL name, moving
+// Draft -> Published -> Archived, visible internally and/or to customers.
+// publication_status is one of "Draft", "Published", "Archived"; is_published mirrors it.
+
+message CreateKnowledgeArticleRequest {
+  string title = 1;
+  google.protobuf.StringValue body = 2;
+  google.protobuf.StringValue category = 3;
+  google.protobuf.StringValue case_id = 4;
+  bool is_published = 5;
+  google.protobuf.StringValue article_number = 6;
+  google.protobuf.StringValue url_name = 7;
+  google.protobuf.StringValue summary = 8;
+  google.protobuf.StringValue publication_status = 9;
+  google.protobuf.StringValue validation_status = 10;
+  bool visible_internal = 11;
+  bool visible_customer = 12;
+  google.protobuf.StringValue owner = 13;
+}
+
+message UpdateKnowledgeArticleRequest {
+  string id = 1;
+  string title = 2;
+  google.protobuf.StringValue body = 3;
+  google.protobuf.StringValue category = 4;
+  google.protobuf.StringValue url_name = 5;
+  google.protobuf.StringValue summary = 6;
+  // Moving to Published stamps published_date; to Archived stamps archived_date and archived_by.
+  google.protobuf.StringValue publication_status = 7;
+  google.protobuf.StringValue validation_status = 8;
+  bool visible_internal = 9;
+  bool visible_customer = 10;
+  google.protobuf.StringValue owner = 11;
+  int32 view_count = 12;
+  google.protobuf.StringValue modified_by = 13;
+}
+
+message KnowledgeArticleResponse {
+  string id = 1;
+  string title = 2;
+  google.protobuf.StringValue body = 3;
+  google.protobuf.StringValue category = 4;
+  google.protobuf.StringValue case_id = 5;
+  bool is_published = 6;
+  google.protobuf.StringValue article_number = 7;
+  google.protobuf.StringValue url_name = 8;
+  google.protobuf.StringValue summary = 9;
+  google.protobuf.StringValue publication_status = 10;
+  google.protobuf.StringValue validation_status = 11;
+  bool visible_internal = 12;
+  bool visible_customer = 13;
+  int32 view_count = 14;
+  google.protobuf.StringValue owner = 15;
+  google.protobuf.Timestamp published_date = 16;
+  google.protobuf.Timestamp archived_date = 17;
+  google.protobuf.StringValue archived_by = 18;
+  google.protobuf.Timestamp created_at = 19;
+  google.protobuf.Timestamp last_modified = 20;
+  google.protobuf.StringValue last_modified_by = 21;
+}
+
+message KnowledgeArticleResDtoMessage {
+  int32 status = 1;
+  KnowledgeArticleResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message KnowledgeArticleListResDto {
+  repeated KnowledgeArticleResponse items = 1;
+}
+
+message KnowledgeArticleListResDtoMessage {
+  int32 status = 1;
+  KnowledgeArticleListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message KnowledgeArticlePageResDto {
+  repeated KnowledgeArticleResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message KnowledgeArticlePageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  KnowledgeArticlePageResDto data = 4;
+}

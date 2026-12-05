@@ -1,0 +1,35 @@
+
+syntax = "proto3";
+package api.crm.department.v1;
+option php_namespace = "App\\Grpc\\Protobuf\\crm\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\crm\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.crm.department.v1";
+
+import "api/crm/department/v1/department-v1-dto.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMDepartment{
+
+rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.department.v1.dto.DepartmentListResDtoMessage);
+rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.department.v1.dto.DepartmentListResDtoMessage);
+rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.department.v1.dto.DepartmentResDtoMessage);
+rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.department.v1.dto.DepartmentPageResDtoMessage);
+rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+rpc Add (api.crm.department.v1.dto.CreateDepartmentRequest) returns (api.crm.department.v1.dto.DepartmentResDtoMessage);
+
+rpc Update (api.crm.department.v1.dto.UpdateDepartmentRequest) returns (api.crm.department.v1.dto.DepartmentResDtoMessage);
+rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+
+
+
+
+}
+	

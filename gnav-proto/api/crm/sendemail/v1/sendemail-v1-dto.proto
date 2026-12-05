@@ -1,0 +1,71 @@
+
+syntax = "proto3";
+package api.crm.sendemail.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\crm\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\sendemail\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.crm.sendemail.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/timestamp.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateSendEmailRequest{
+	string Name = 1;
+	string Subject = 2;
+	string Email = 3;
+	string body = 4;
+	string Type = 5;
+}
+
+message UpdateSendEmailRequest{
+	string Id = 1;
+}
+
+message SendEmailResponse {
+	google.protobuf.StringValue Id = 1;
+	google.protobuf.StringValue Name = 2;
+	google.protobuf.StringValue Subject = 3;
+	google.protobuf.StringValue Email = 4;
+	google.protobuf.StringValue body = 5;
+	google.protobuf.StringValue Type = 6;
+	google.protobuf.StringValue SenderId = 7;
+	
+}
+
+message DeleteSendEmailRequest{
+	string Id = 1 ;
+}
+message SendEmailResDtoMessage{
+	int32 status = 1;
+	SendEmailResponse data = 2;
+	map<string, string> errors = 3;
+	google.protobuf.StringValue title = 4;
+}
+
+
+message SendEmailPageResDto {
+	repeated SendEmailResponse items = 1;
+	api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message SendEmailPageResDtoMessage {
+	int32 status = 1;
+	google.protobuf.StringValue title = 2;
+	map<string, string> errors = 3;
+	SendEmailPageResDto data = 4;
+}
+
+message SendEmailListResDto{
+	repeated SendEmailResponse items = 1;
+}
+
+message SendEmailListResDtoMessage {
+	int32 status = 1;
+	google.protobuf.StringValue title = 2;
+	map<string, string> errors = 3;
+	SendEmailListResDto data = 4;
+}
+
+
+	

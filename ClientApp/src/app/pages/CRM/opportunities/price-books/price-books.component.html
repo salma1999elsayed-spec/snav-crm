@@ -1,0 +1,487 @@
+<!-- price-books.component.html -->
+<p-toast></p-toast>
+<div class="pb-page">
+
+  <!-- ══ HEADER ════════════════════════════════════════════════════ -->
+  <div class="pb-header">
+    <div class="pb-header-left">
+      <div class="pb-icon">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M6 2h12a2 2 0 012 2v16a2 2 0 01-2 2H6a2 2 0 01-2-2V4a2 2 0 012-2z"
+                stroke="#fff" stroke-width="1.5"/>
+          <path d="M9 7h6M9 11h6M9 15h4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M15 1v4M9 1v4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="pb-breadcrumb">Price Books</div>
+        <h1 class="pb-title">Price Books</h1>
+      </div>
+    </div>
+    <div class="pb-header-actions">
+      <button class="btn-white" (click)="openNewProduct()">
+        <i class="pi pi-plus me-1"></i> New Product
+      </button>
+  <button class="btn-blue" (click)="openNewPB()">
+    <i class="pi pi-plus me-1"></i> New Price Book
+  </button>
+</div>
+  </div>
+
+  <div class="pb-layout">
+
+    <!-- ── LEFT: Price Books list ─────────────────────────────── -->
+    <div class="pb-list-panel">
+      <div class="pb-list-header">
+        <div class="pb-search">
+          <i class="pi pi-search"></i>
+          <input type="text" placeholder="Search price books..."
+                 [(ngModel)]="searchQuery"/>
+        </div>
+        <span class="pb-count">{{ filteredPriceBooks.length }} Price Books</span>
+      </div>
+
+      <div class="pb-list">
+        <div *ngIf="booksLoading && !priceBooks.length" class="text-center text-muted small py-4" data-test="books-loading">
+          <i class="pi pi-spin pi-spinner me-1"></i>Loading price books...
+        </div>
+        <div *ngIf="booksError && !booksLoading" class="text-center small py-4 px-2" role="alert" data-test="books-error">
+          <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The price books could not be read from the server.</p>
+          <p class="text-muted mb-2">{{ booksError }}</p>
+          <button class="btn-white small" (click)="loadBooks()"><i class="pi pi-refresh me-1"></i>Try again</button>
+        </div>
+        <div *ngFor="let pb of filteredPriceBooks"
+     class="pb-list-item"
+     [class.active]="selectedPriceBook?.id === pb.id"
+     (click)="selectPriceBook(pb)">
+
+  <div class="pb-item-main">
+    <div class="pb-item-name">
+      {{ pb.name }}
+      <span class="pb-standard-badge" *ngIf="pb.isStandard">Standard</span>
+    </div>
+    <div class="pb-item-meta">
+      <span class="pb-currency-tag">{{ pb.currency }}</span>
+      <span>{{ productsCountFor(pb.id) ?? '…' }} products</span>
+      <span class="pb-status-dot" [class.active]="pb.isActive"
+            [class.inactive]="!pb.isActive">
+        {{ pb.isActive ? 'Active' : 'Inactive' }}
+      </span>
+    </div>
+  </div>
+
+  <div class="pb-item-actions" (click)="$event.stopPropagation()">
+    <button class="pb-item-btn" (click)="openEditPB(pb)" title="Edit" aria-label="Edit">
+      <i class="pi pi-pencil"></i>
+    </button>
+    <button class="pb-item-btn" (click)="clonePB(pb)" [disabled]="cloning" title="Clone (with its products)" aria-label="Clone">
+      <i class="pi" [class.pi-copy]="!cloning" [class.pi-spin]="cloning" [class.pi-spinner]="cloning"></i>
+    </button>
+    <button class="pb-item-btn" (click)="togglePBActive(pb)"
+            [title]="pb.isActive ? 'Deactivate' : 'Activate'">
+      <i class="pi" [class.pi-eye]="pb.isActive"
+         [class.pi-eye-slash]="!pb.isActive"></i>
+    </button>
+    <button class="pb-item-btn danger" *ngIf="!pb.isStandard"
+            (click)="deletePB(pb)" title="Delete" aria-label="Delete">
+      <i class="pi pi-trash"></i>
+    </button>
+    <!-- The Standard Price Book holds every standard price: it cannot be deleted. -->
+    <span class="pb-item-btn pb-item-locked" *ngIf="pb.isStandard" title="The Standard Price Book cannot be deleted">
+      <i class="pi pi-lock"></i>
+    </span>
+  </div>
+</div>
+
+      </div>
+    </div>
+
+    <!-- ── RIGHT: Price Book detail ───────────────────────────── -->
+    <div class="pb-detail-panel" *ngIf="selectedPriceBook">
+
+      <!-- Detail header -->
+      <div class="pb-detail-header">
+        <div>
+          <h2 class="pb-detail-name">{{ selectedPriceBook.name }}</h2>
+          <div class="pb-detail-meta">
+            <span class="pb-currency-tag large">{{ selectedPriceBook.currency }}</span>
+            <span class="pb-status-pill" [class.active]="selectedPriceBook.isActive">
+              {{ selectedPriceBook.isActive ? '● Active' : '○ Inactive' }}
+            </span>
+            <span *ngIf="selectedPriceBook.isStandard" class="pb-standard-pill">
+              ★ Standard Price Book
+            </span>
+          </div>
+          <crm-description class="pb-detail-desc" [text]="selectedPriceBook.description" placeholder="No description."></crm-description>
+        </div>
+        <div class="pb-kpi-row">
+          <div class="pb-kpi">
+            <div class="pb-kpi-val">{{ productsCountFor(selectedPriceBook.id) ?? '…' }}</div>
+            <div class="pb-kpi-label">Products</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="pb-tabs">
+        <button class="pb-tab" [class.active]="activeTab==='products'"
+                (click)="activeTab='products'">
+          Products & Pricing
+          <span class="tab-count">{{ entryPaging.total }}</span>
+        </button>
+        <button class="pb-tab" [class.active]="activeTab==='info'"
+                (click)="activeTab='info'">
+          Price Book Info
+        </button>
+      </div>
+
+      <!-- TAB: Products & Pricing -->
+      <div *ngIf="activeTab==='products'">
+        <div class="pb-entries-toolbar">
+          <div class="pb-search small">
+            <i class="pi pi-search"></i>
+            <input type="text" placeholder="Search products..."
+                   [(ngModel)]="entrySearch" (ngModelChange)="onEntrySearch()"/>
+          </div>
+          <button class="btn-blue small" (click)="openAddEntry()">
+            <i class="pi pi-plus me-1"></i> Add Product
+          </button>
+        </div>
+
+        <!-- Products table -->
+        <div class="pb-entries-table-wrap">
+          <table class="pb-entries-table">
+            <thead>
+              <tr>
+                <th>Product Name</th>
+                <th>Product Code</th>
+                <th>Family</th>
+                <th>List Price</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="entryPaging.loading && !entries.length">
+                <td colspan="6" class="text-center text-muted py-4" data-test="entries-loading">
+                  <i class="pi pi-spin pi-spinner me-1"></i>Loading the price book's products...
+                </td>
+              </tr>
+              <tr *ngIf="entryPaging.error && !entryPaging.loading">
+                <td colspan="6" class="text-center py-4" role="alert" data-test="entries-error">
+                  <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The price book's products could not be read from the server.</p>
+                  <p class="text-muted small mb-2">{{ entryPaging.error }}</p>
+                  <button class="btn-white small" (click)="entryPaging.load()"><i class="pi pi-refresh me-1"></i>Try again</button>
+                </td>
+              </tr>
+              <tr *ngFor="let entry of entries">
+                <td>
+                  <div class="prod-name-cell">
+                    <span class="prod-family-icon">{{ getFamilyIcon(getProductFamily(entry.productId)) }}</span>
+                    <span class="prod-name-link">{{ entry.productName }}</span>
+                  </div>
+                </td>
+                <td class="prod-code">{{ entry.productCode }}</td>
+                <td>
+                  <span class="family-badge">{{ getProductFamily(entry.productId) }}</span>
+                </td>
+    <td class="price-cell">
+  <ng-container *ngIf="editingPriceEntryId !== entry.id">
+    <strong>{{ getCurrencySymbol(selectedPriceBook!.currency) }}{{ entry.listPrice | number:'1.2-2' }}</strong>
+    <span *ngIf="entry.useStandardPrice" class="sync-badge" title="Synced with Standard Price">🔗</span>
+    <button *ngIf="!selectedPriceBook!.isStandard && (canInheritStandard || entry.useStandardPrice)" class="pb-item-btn" style="margin-left:6px;"
+      (click)="toggleEntryStandard(entry)"
+      [title]="entry.useStandardPrice ? 'Use its own list price instead of the standard price' : 'Use the standard price (and follow it)'">
+      <i class="pi" [class.pi-link]="!entry.useStandardPrice" [class.pi-unlock]="entry.useStandardPrice"></i>
+    </button>
+    <button class="pb-item-btn" style="margin-left:6px;" (click)="startEditPrice(entry)" title="Edit price">
+      <i class="pi pi-pencil"></i>
+    </button>
+  </ng-container>
+  <ng-container *ngIf="editingPriceEntryId === entry.id">
+    <input type="number" [(ngModel)]="editingPriceValue" style="width:90px;padding:3px 6px;" />
+    <button class="pb-item-btn" (click)="confirmEditPrice(entry)" title="Save"><i class="pi pi-check"></i></button>
+    <button class="pb-item-btn" (click)="cancelEditPrice()" title="Cancel"><i class="pi pi-times"></i></button>
+  </ng-container>
+</td>
+                <!-- </td> -->
+                <td>
+                  <button type="button" class="entry-status entry-status-toggle" [class.active]="entry.isActive"
+                    (click)="toggleEntryActive(entry)"
+                    [title]="entry.isActive ? 'Deactivate: no longer offered to opportunities and quotes' : 'Activate'">
+                    {{ entry.isActive ? 'Active' : 'Inactive' }}
+                  </button>
+                </td>
+                <td class="entry-actions">
+                  <button class="pb-item-btn danger" (click)="deleteEntry(entry)">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="entries.length === 0 && !entryPaging.loading && !entryPaging.error">
+                <td colspan="6" class="empty-entry" data-test="empty-book">
+                  <i class="pi pi-box" style="font-size:2rem;color:var(--brand-text-disabled);"></i>
+                  <ng-container *ngIf="entrySearch; else emptyBook">
+                    <p>No product in this price book matches "{{ entrySearch }}".</p>
+                  </ng-container>
+                  <ng-template #emptyBook>
+                    <p>No products in this price book yet.</p>
+                    <div class="d-flex justify-content-center flex-wrap gap-2 mb-2">
+                      <button class="btn-white small" data-test="add-one-product" (click)="openAddEntry()">Add a product</button>
+                    </div>
+                    <p class="small" *ngIf="!selectedPriceBook!.isStandard && standardBook" data-test="needs-standard">
+                      A product joins this book once it has a standard price.
+                      <a href="javascript:void(0)" (click)="selectPriceBook(standardBook)">Open {{ standardBook.name }}</a>
+                    </p>
+                    <p class="small" *ngIf="!selectedPriceBook!.isStandard && !standardBook" data-test="no-standard-book">
+                      There is no Standard Price Book yet: products get their standard price there first.
+                    </p>
+                  </ng-template>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <crm-list-paginator [paging]="entryPaging"></crm-list-paginator>
+        </div>
+      </div>
+
+      <!-- TAB: Info -->
+      <div *ngIf="activeTab==='info'" class="pb-info-tab">
+        <div class="info-grid">
+          <div class="info-field"><div class="info-label">Price Book Name</div><div class="info-val">{{ selectedPriceBook.name }}</div></div>
+          <div class="info-field"><div class="info-label">Currency</div><div class="info-val">{{ selectedPriceBook.currency }}</div></div>
+          <div class="info-field"><div class="info-label">Active</div><div class="info-val">{{ selectedPriceBook.isActive ? 'Yes' : 'No' }}</div></div>
+          <div class="info-field"><div class="info-label">Standard</div><div class="info-val">{{ selectedPriceBook.isStandard ? 'Yes' : 'No' }}</div></div>
+          <div class="info-field"><div class="info-label">Valid From</div><div class="info-val">{{ selectedPriceBook.validFrom ? (selectedPriceBook.validFrom | crmDate:'medium') : '—' }}</div></div>
+          <div class="info-field"><div class="info-label">Valid To</div><div class="info-val">{{ selectedPriceBook.validTo ? (selectedPriceBook.validTo | crmDate:'medium') : '—' }}</div></div>
+          <div class="info-field full-width"><div class="info-label">Description</div><crm-description class="info-val" [text]="selectedPriceBook.description"></crm-description></div>
+        </div>
+        <div class="info-actions">
+          <button class="btn-blue" (click)="openEditPB(selectedPriceBook)">
+            <i class="pi pi-pencil me-1"></i> Edit Price Book
+          </button>
+          <button class="btn-danger" *ngIf="!selectedPriceBook.isStandard"
+                  (click)="deletePB(selectedPriceBook)">
+            <i class="pi pi-trash me-1"></i> Delete
+          </button>
+        </div>
+      </div>
+
+    </div><!-- end detail panel -->
+
+    <!-- Empty state -->
+    <div class="pb-empty-detail" *ngIf="!selectedPriceBook">
+      <i class="pi pi-book" style="font-size:3rem;color:var(--brand-text-disabled);"></i>
+      <p>Select a price book to view its products and pricing.</p>
+    </div>
+
+  </div><!-- end layout -->
+
+
+  <!-- ══ MODAL: New / Edit Price Book ═════════════════════════════ -->
+  <div class="modal-overlay" *ngIf="showPBModal" (click)="showPBModal = false"></div>
+  <div class="sf-modal" *ngIf="showPBModal" (click)="$event.stopPropagation()">
+    <div class="sf-modal-header">
+      <h2>{{ isEditingPB ? 'Edit Price Book' : 'New Price Book' }}</h2>
+      <button class="sf-modal-close" (click)="showPBModal = false">✕</button>
+    </div>
+    <div class="sf-modal-body p-4">
+      <div class="sf-form-grid-2">
+
+        <div class="sf-field full-width">
+          <label>* Price Book Name</label>
+          <input type="text" [(ngModel)]="editPB.name"
+                 [class.field-error]="pbSubmitted && !editPB.name?.trim()"
+                 placeholder="e.g. Standard Price Book"/>
+          <small class="error-msg" *ngIf="pbSubmitted && !editPB.name?.trim()">Required</small>
+        </div>
+        <div class="sf-field">
+          <label>Currency</label>
+          <select [(ngModel)]="editPB.currency">
+            <option *ngFor="let c of currencyOptions" [value]="c">{{ c }}</option>
+          </select>
+        </div>
+        <div class="sf-field">
+          <label>Active</label>
+          <div class="toggle-wrap">
+            <input type="checkbox" [(ngModel)]="editPB.isActive" id="pb-active"/>
+            <label for="pb-active" class="toggle-label">{{ editPB.isActive ? 'Yes' : 'No' }}</label>
+          </div>
+        </div>
+        <div class="sf-field">
+          <label>Valid From</label>
+          <input type="datetime-local" [(ngModel)]="editPB.validFrom"/>
+        </div>
+        <div class="sf-field">
+          <label>Valid To</label>
+          <input type="datetime-local" [(ngModel)]="editPB.validTo"
+                 [class.field-error]="!isValidityRangeOk"/>
+          <small class="error-msg" *ngIf="!isValidityRangeOk">Must be on or after Valid From</small>
+        </div>
+        <div class="sf-field full-width">
+          <label>Is Standard Price Book</label>
+          <!-- There is exactly one standard book and every other book's "use standard price"
+               reads from it, so it is fixed rather than toggled here. -->
+          <div class="toggle-wrap" title="The Standard Price Book is fixed — there is always exactly one.">
+            <input type="checkbox" [checked]="!!editPB.isStandard" disabled id="pb-standard"/>
+            <label for="pb-standard" class="toggle-label">{{ editPB.isStandard ? 'Yes' : 'No' }}</label>
+          </div>
+        </div>
+        <div class="sf-field full-width">
+          <label>Description</label>
+          <textarea [(ngModel)]="editPB.description" rows="3"
+                    placeholder="Describe this price book..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="sf-modal-footer">
+      <button class="btn-white" (click)="showPBModal = false">Cancel</button>
+      <button class="btn-blue" [disabled]="pbSaving" (click)="savePB()">
+        <i *ngIf="pbSaving" class="pi pi-spin pi-spinner me-1"></i>Save
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ══ MODAL: Add Product to Price Book ═════════════════════════ -->
+  <div class="modal-overlay" *ngIf="showEntryModal" (click)="showEntryModal = false"></div>
+  <div class="sf-modal" *ngIf="showEntryModal" (click)="$event.stopPropagation()">
+    <div class="sf-modal-header">
+      <h2>Add Product to {{ selectedPriceBook?.name }}</h2>
+      <button class="sf-modal-close" (click)="showEntryModal = false">✕</button>
+    </div>
+    <div class="sf-modal-body p-4">
+      <div class="sf-form-grid-2">
+        <div class="sf-field full-width" *ngIf="!selectedPriceBook?.isStandard && unpricedCount > 0">
+  <small style="color:var(--brand-warning);background:var(--brand-warning-tint);padding:6px 10px;border-radius:4px;display:block;">
+    <i class="pi pi-exclamation-triangle me-1"></i>
+    {{ unpricedCount === 1 ? 'One active product is' : unpricedCount + ' active products are' }} not listed because {{ unpricedCount === 1 ? 'it has' : 'they have' }} no Standard Price yet.
+    Add them to the Standard Price Book first.
+  </small>
+</div>
+<div class="sf-field" *ngIf="!selectedPriceBook?.isStandard && !canInheritStandard">
+  <label>Pricing</label>
+  <small class="text-muted d-block">
+    This price book is in {{ selectedPriceBook?.currency }} and the Standard Price Book in {{ standardCurrency }}, so it
+    cannot use the standard price: enter its list price.
+  </small>
+</div>
+<div class="sf-field" *ngIf="!selectedPriceBook?.isStandard && canInheritStandard">
+  <label>Pricing</label>
+  <div class="toggle-wrap">
+    <input type="checkbox" [(ngModel)]="newEntry.useStandardPrice" id="use-std-price"
+           (change)="onProductSelect()"/>
+    <label for="use-std-price" class="toggle-label">
+      Use Standard Price {{ newEntry.useStandardPrice ? '(auto-synced)' : '' }}
+    </label>
+  </div>
+</div>
+        <div class="sf-field full-width">
+          <label for="pb-picker-search">* Select Product</label>
+          <input id="pb-picker-search" type="text" class="mb-2" placeholder="Search by name or code"
+                 [(ngModel)]="pickerSearch" (ngModelChange)="onPickerSearch()" autocomplete="off"/>
+          <div *ngIf="pickerLoading" class="small text-muted mb-1" data-test="picker-loading">
+            <i class="pi pi-spin pi-spinner me-1"></i>Searching products...
+          </div>
+          <div *ngIf="pickerError && !pickerLoading" class="small mb-1" style="color:var(--brand-danger);" role="alert" data-test="picker-error">
+            <i class="pi pi-times-circle me-1"></i>The products could not be read: {{ pickerError }}
+            <a href="javascript:void(0)" class="ms-1" (click)="loadPicker()">Try again</a>
+          </div>
+          <select [(ngModel)]="newEntry.productId" (change)="onProductSelect()" size="8" aria-label="Product"
+                  [disabled]="pickerLoading" data-test="picker-list">
+            <option *ngFor="let p of pickerProducts; trackBy: trackPickerProduct" [value]="p.id">{{ productLabel(p) }}</option>
+          </select>
+          <small class="text-muted d-block mt-1" *ngIf="!pickerLoading && !pickerError && !pickerProducts.length" data-test="picker-empty">
+            {{ pickerSearch ? 'No product to add matches "' + pickerSearch + '".' : (selectedPriceBook?.isStandard ? 'Every product has a standard price already.' : 'No product with a standard price is left to add.') }}
+          </small>
+          <small class="text-muted d-block mt-1" *ngIf="!pickerLoading && pickerTotal > pickerProducts.length && pickerProducts.length">
+            The first {{ pickerProducts.length }} of {{ pickerTotal }} matches: search by name or code to find the rest.
+          </small>
+        </div>
+        <div class="sf-field">
+          <label>* List Price ({{ selectedPriceBook?.currency }})</label>
+<input type="number" [(ngModel)]="newEntry.listPrice" min="0" placeholder="0.00"
+         [disabled]="newEntry.useStandardPrice"/>
+                 </div>
+        <div class="sf-field">
+          <label>Active</label>
+          <div class="toggle-wrap">
+            <input type="checkbox" [(ngModel)]="newEntry.isActive" id="entry-active"/>
+            <label for="entry-active" class="toggle-label">
+              {{ newEntry.isActive ? 'Yes' : 'No' }}
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sf-modal-footer">
+      <button class="btn-white" (click)="showEntryModal = false">Cancel</button>
+      <button class="btn-blue" [disabled]="!newEntry.productId || entrySaving" (click)="saveEntry()">
+        <i *ngIf="entrySaving" class="pi pi-spin pi-spinner me-1"></i>Add to Price Book
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ══ MODAL: New Product ════════════════════════════════════════ -->
+  <div class="modal-overlay" *ngIf="showProductModal" (click)="showProductModal = false"></div>
+  <div class="sf-modal" *ngIf="showProductModal" (click)="$event.stopPropagation()">
+    <div class="sf-modal-header">
+      <h2>New Product</h2>
+      <button class="sf-modal-close" (click)="showProductModal = false">✕</button>
+    </div>
+    <div class="sf-modal-body p-4">
+      <div class="sf-form-grid-2">
+        <div class="sf-field full-width">
+          <label>* Product Name</label>
+          <input type="text" [(ngModel)]="newProduct.name"
+                 [class.field-error]="productSubmitted && !newProduct.name?.trim()"
+                 placeholder="Product name"/>
+          <small class="error-msg" *ngIf="productSubmitted && !newProduct.name?.trim()">Required</small>
+        </div>
+        <div class="sf-field">
+          <label>* Product Code</label>
+          <input type="text" [(ngModel)]="newProduct.code"
+                 [class.field-error]="productSubmitted && !newProduct.code?.trim()"
+                 placeholder="e.g. PRD-001"/>
+          <small class="error-msg" *ngIf="productSubmitted && !newProduct.code?.trim()">Required</small>
+        </div>
+        <div class="sf-field">
+          <label>Product Family</label>
+          <select [(ngModel)]="newProduct.family">
+            <option *ngFor="let f of familyOptions" [value]="f">{{ f }}</option>
+          </select>
+        </div>
+        <div class="sf-field">
+          <label>Active</label>
+          <div class="toggle-wrap">
+            <input type="checkbox" [(ngModel)]="newProduct.active" id="prod-active"/>
+            <label for="prod-active" class="toggle-label">{{ newProduct.active ? 'Yes' : 'No' }}</label>
+          </div>
+        </div>
+        <div class="sf-field full-width">
+          <label>Description</label>
+          <textarea [(ngModel)]="newProduct.description" rows="3"></textarea>
+        </div>
+        <div class="sf-field full-width">
+          <small style="color:var(--brand-warning);background:var(--brand-warning-tint);padding:6px 10px;border-radius:4px;display:block;margin-bottom:8px;">
+            <i class="pi pi-info-circle me-1"></i>
+            A Standard Price is required — the product won't appear anywhere in the system without one.
+          </small>
+          <label>* Standard List Price ({{ standardCurrency || 'USD' }})</label>
+          <input type="number" [(ngModel)]="newProductPrice" min="0" placeholder="0.00"
+                 [class.field-error]="productSubmitted && (newProductPrice === null || newProductPrice === undefined)"/>
+          <small class="error-msg" *ngIf="productSubmitted && (newProductPrice === null || newProductPrice === undefined)">Required</small>
+        </div>
+      </div>
+    </div>
+    <div class="sf-modal-footer">
+      <button class="btn-white" (click)="showProductModal = false">Cancel</button>
+      <button class="btn-blue" [disabled]="productSaving" (click)="saveProduct()">
+        <i *ngIf="productSaving" class="pi pi-spin pi-spinner me-1"></i>Save Product
+      </button>
+    </div>
+  </div>
+<crm-delete-confirm-dialog [record]="'Price Book ' + (pbToDelete?.name || '') + ' and its product prices'"
+  [visible]="!!pbToDelete" (visibleChange)="onDeletePBVisible($event)" (confirmed)="confirmDeletePB()"></crm-delete-confirm-dialog>
+</div>

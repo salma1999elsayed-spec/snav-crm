@@ -1,0 +1,89 @@
+// Shared form/dialog primitives.
+//
+// Angular scopes component styles, so a class defined in one page's .scss does nothing in
+// another page's template. Several pages were written against these `sf-*` classes without
+// defining them, which left their dialogs rendering as raw unstyled markup — no section
+// borders, no field labels, browser-default buttons.
+//
+// The rules below are copied verbatim from account-detail.component.scss, the page whose look
+// they were written for, so a page adopting this partial matches that page exactly.
+//
+// Visual only — no page's behaviour depends on any of it.
+//
+// Usage:  @use '../../shared/crm-sf-form';   (put it above the file's own rules, so a page
+//         that also defines one of these keeps its own version)
+
+$sf-blue:        var(--brand-primary);
+$sf-blue-dark:   var(--brand-primary-hover);
+$sf-text:        var(--brand-text);
+$sf-text-muted:  var(--brand-text-secondary);
+$sf-border:      var(--brand-border);
+$sf-bg-soft:     var(--brand-surface-hover);
+
+/* ── Layout ──────────────────────────────────── */
+.sf-act-body { flex: 1; min-width: 0; }
+
+.sf-edit-form-container { padding: 4px 4px 0; }
+
+.sf-form-section {
+  border: 1px solid var(--brand-surface-subtle);
+  border-radius: 6px;
+  padding: 16px;
+}
+
+.sf-section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: $sf-text;
+  margin-bottom: 14px;
+}
+
+.sf-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: $sf-text-muted;
+  margin-bottom: 4px;
+}
+
+.sf-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 4px 4px;
+}
+
+/* ── Buttons ─────────────────────────────────── */
+.sf-btn-outline {
+  background: #fff;
+  border: 1px solid $sf-border;
+  color: $sf-text;
+
+  &:hover { background: $sf-bg-soft; }
+}
+
+.sf-btn-primary {
+  background: $sf-blue;
+  border: 1px solid $sf-blue;
+  color: #fff;
+
+  &:hover { background: $sf-blue-dark; }
+}
+
+.sf-delete-btn { font-weight: 600; }
+
+/* ── Lookup / search fields ──────────────────── */
+.sf-lookup-group { position: relative; }
+
+.sf-search-area { position: relative; }
+
+.sf-lookup-text-input { padding-right: 32px; }
+
+.sf-search-icon-right {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: $sf-text-muted;
+  font-size: 13px;
+}

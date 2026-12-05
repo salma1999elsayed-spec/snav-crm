@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package api.crm.recordhistory.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.RecordHistory.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+// One change to a tracked field of a record: an opportunity's stage, an account's type, lifecycle
+// status or active state. Written by the server when the change is saved; read-only.
+message RecordHistoryResponse {
+  string id = 1;
+  string entity_name = 2;
+  string record_id = 3;
+  string field = 4;
+  google.protobuf.StringValue old_value = 5;
+  google.protobuf.StringValue new_value = 6;
+  google.protobuf.StringValue changed_by = 7;
+  google.protobuf.Timestamp changed_at = 8;
+}
+
+// The history of one record, newest first. entity_name is "Opportunity" or "Account".
+message GetRecordHistoryRequest {
+  string entity_name = 1;
+  string record_id = 2;
+}
+
+message RecordHistoryListResDto {
+  repeated RecordHistoryResponse items = 1;
+}
+
+message RecordHistoryListResDtoMessage {
+  int32 status = 1;
+  RecordHistoryListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message RecordHistoryPageResDto {
+  repeated RecordHistoryResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message RecordHistoryPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  RecordHistoryPageResDto data = 4;
+}

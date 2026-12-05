@@ -1,0 +1,178 @@
+// The Leads, Contacts and Accounts list look: page header, toolbar and table.
+@use '../../shared/crm-list-toolbar';
+@use '../../shared/crm-sf-table';
+
+.ct-list-page { background: var(--brand-surface-subtle); min-height: 100%; }
+.page-icon.contracts-icon { background: var(--brand-success); }
+.ct-title { margin: 0; font-size: 20px; font-weight: 700; color: var(--brand-text); line-height: 1.2; }
+
+.ct-table-container { margin: 12px 20px 20px; background: #fff; border: 1px solid var(--brand-border); border-radius: 4px; overflow: hidden; }
+.ct-table-scroll { overflow-x: auto; }
+.ct-link { color: var(--brand-primary); text-decoration: none; &:hover { text-decoration: underline; } }
+.ct-expired { color: var(--brand-danger); }
+
+// Contract statuses as pills, one colour each.
+.ct-status-pill {
+  display: inline-block;
+  min-width: 84px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  // A dot in the status colour, so the status reads at a glance even where colours are hard to tell apart.
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: middle;
+  }
+  &.ct-status-draft { background: var(--brand-surface-subtle); color: var(--brand-text-secondary); border-color: var(--brand-border); }
+  &.ct-status-in-approval-process { background: var(--brand-warning-tint); color: var(--brand-warning); border-color: #fde68a; }
+  &.ct-status-activated { background: var(--brand-success-tint); color: var(--brand-success); border-color: var(--brand-success-tint); }
+  &.ct-status-terminated { background: var(--brand-danger-tint); color: var(--brand-danger-hover); border-color: #fecaca; }
+  &.ct-status-expired { background: var(--brand-border); color: var(--brand-text-secondary); border-color: var(--brand-border-strong); }
+}
+
+.ct-ending {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--brand-warning);
+  font-weight: 600;
+}
+
+// The table: fixed widths for the short columns, so every row lines up, and one actions cell.
+.ct-table {
+  table-layout: auto;
+  th, td { vertical-align: middle; padding-top: 8px; padding-bottom: 8px; }
+  th { white-space: nowrap; }
+  // Every column sizes to its content and shares the rest of the width, so no single column
+  // (Account, the only one without a width) takes the whole gap. A long account name wraps.
+  .ct-col-account { min-width: 160px; max-width: 320px; overflow-wrap: anywhere; }
+  .ct-col-actions { width: 1%; }
+  .ct-actions { padding-left: 4px; padding-right: 8px; white-space: nowrap; }
+  .ct-col-index { width: 1%; }
+  // Figures line up digit under digit.
+  .ct-num { font-variant-numeric: tabular-nums; }
+  tbody tr { transition: background-color .12s ease; }
+  // Another page or order is being read: the rows shown stay, dimmed, until it comes.
+  &.ct-busy tbody { opacity: .55; pointer-events: none; transition: opacity .15s ease; }
+}
+
+.ct-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 20px 0;
+  padding: 8px 12px;
+  border: 1px solid #d8e6f5;
+  border-radius: 6px;
+  background: var(--brand-primary-tint);
+  font-size: 13px;
+  color: var(--brand-primary-active);
+}
+
+.ct-load-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 20px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--brand-danger-tint);
+  border-radius: 6px;
+  background: var(--brand-danger-tint);
+  color: var(--brand-danger);
+  font-size: 13px;
+}
+
+.ct-refresh { color: var(--brand-text-secondary); }
+
+:host ::ng-deep .ct-status-menu .ct-menu-danger .p-menuitem-text,
+:host ::ng-deep .ct-status-menu .ct-menu-danger .p-menuitem-icon { color: var(--brand-danger); }
+
+// The filters (Sales Management > Contracts).
+.ct-filters {
+  flex-wrap: wrap;
+  gap: 8px;
+
+  .ct-search input { width: 260px; max-width: 100%; }
+}
+
+:host ::ng-deep {
+  .ct-filter-account { min-width: 180px; }
+  .ct-filter-dates { width: 240px; }
+  .ct-filter-dates .p-inputtext { width: 100%; }
+  .ct-filter-status { min-width: 190px; }
+}
+
+// The Status panel is appended to <body>: its rules stay under its own class.
+::ng-deep .ct-status-panel {
+  .ct-status-option {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .ct-status-count {
+    min-width: 24px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: var(--brand-surface-subtle);
+    color: var(--brand-text-secondary);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  // Expiring Soon with contracts in it asks for attention.
+  .ct-status-count.ct-status-warn { background: var(--brand-warning-tint); color: var(--brand-warning); }
+}
+
+// A narrow screen: one filter per line, each the full width.
+@media (max-width: 768px) {
+  .ct-filters {
+    width: 100%;
+    > * { flex: 1 1 100%; }
+    .ct-search input { width: 100%; }
+  }
+
+  :host ::ng-deep {
+    .ct-filter-account, .ct-filter-status, .ct-filter-dates { width: 100%; min-width: 0; }
+  }
+
+  .ct-table-container { margin: 12px 8px 16px; }
+  .ct-context, .ct-load-error { margin-left: 8px; margin-right: 8px; }
+}
+
+.ct-clear {
+  margin-left: 8px;
+  border: 0;
+  background: none;
+  color: var(--brand-primary);
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; }
+}
+
+.ct-readonly {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: var(--brand-surface-subtle);
+  color: var(--brand-text-secondary);
+  font-size: 12px;
+}
+
+/* Contract Owner: a name, kept on one line. */
+.ct-col-owner { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }

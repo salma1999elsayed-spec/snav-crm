@@ -1,0 +1,238 @@
+/* tokens shared with the rest of the CRM: var(--brand-border) borders, var(--brand-surface-subtle)
+   section fills, var(--brand-primary) accent, var(--brand-danger) error. Component styles are scoped, so
+   field-error / field-error-msg are defined here rather than inherited. */
+
+:host { display: block; }
+
+.pb-page { padding: 12px; }
+
+.extra-small { font-size: 0.7rem; }
+
+.pb-card {
+  background: #fff;
+  border: 1px solid var(--brand-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.pb-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--brand-text);
+  margin-bottom: 6px;
+  display: block;
+
+  &.required::before { content: "* "; color: var(--brand-danger); }
+}
+
+.search-box input {
+  border: 1px solid var(--brand-border);
+  min-width: 260px;
+
+  &:focus {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 0.2rem rgba(var(--brand-primary-rgb), 0.15);
+  }
+}
+
+@media (max-width: 600px) {
+  .search-box input { min-width: 0; width: 100%; }
+}
+
+.pb-filter {
+  border: 1px solid var(--brand-border);
+  background: #fff;
+  color: var(--brand-text-secondary);
+  font-size: 0.75rem;
+  padding: 6px 14px;
+  cursor: pointer;
+
+  &:first-child { border-radius: 4px 0 0 4px; }
+  &:last-child { border-radius: 0 4px 4px 0; }
+  &+ .pb-filter { border-left: none; }
+
+  &.active {
+    background: var(--brand-primary);
+    border-color: var(--brand-primary);
+    color: #fff;
+    font-weight: 700;
+  }
+}
+
+.pb-table-wrap {
+  border-top: 1px solid var(--brand-border);
+  /* Never let the page scroll sideways — the table carries its own scroller. */
+  overflow-x: auto;
+}
+
+.pb-table {
+  font-size: 0.8rem;
+  margin-bottom: 0;
+
+  thead th {
+    background: var(--brand-surface-subtle);
+    border-bottom: 1px solid var(--brand-border);
+    font-weight: 700;
+    color: var(--brand-text);
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    font-size: 0.68rem;
+    padding: 10px 12px;
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 12px;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--brand-surface-subtle);
+  }
+
+  tbody tr:hover { background: var(--brand-surface-hover); }
+}
+
+.pb-link {
+  color: var(--brand-primary);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; }
+}
+
+.pb-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.pb-badge-ok  { background: var(--brand-success-tint); color: var(--brand-success); border-color: var(--brand-success-tint); }
+.pb-badge-off { background: var(--brand-surface-subtle); color: var(--brand-text-secondary); border-color: var(--brand-border); }
+.pb-badge-warn { background: var(--brand-warning-tint); color: var(--brand-warning); border-color: var(--brand-warning-tint); }
+.pb-badge-std { background: var(--brand-primary-tint); color: var(--brand-primary); border-color: var(--brand-primary-tint-strong); }
+
+// ── validation classes, matching the project's convention ────────────────────
+input.field-error,
+textarea.field-error {
+  border: 1px solid var(--brand-danger) !important;
+  background-color: var(--brand-danger-tint);
+}
+
+.field-error-msg {
+  color: var(--brand-danger);
+  font-size: 11px;
+  display: block;
+  margin-top: 4px;
+}
+
+// ── detail-view additions ────────────────────────────────────────────────────
+.pb-metrics {
+  display: flex;
+  gap: 24px;
+}
+
+.pb-metric-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: var(--brand-text-secondary);
+  font-weight: 700;
+}
+
+.pb-metric-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+
+/* Inline editors sit inside table cells, so they must not inherit the full width
+   an input would otherwise take. */
+.pb-inline-input {
+  width: 100%;
+  max-width: 160px;
+  font-size: 0.8rem;
+  padding: 4px 8px;
+}
+
+/* Both dialog tables can list the whole catalogue; scroll them, not the dialog. */
+.pb-scroll {
+  max-height: 380px;
+  overflow-y: auto;
+}
+
+// ── product-detail additions ─────────────────────────────────────────────────
+.pb-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--brand-border);
+  padding: 0 12px;
+}
+
+.pb-tab {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 12px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--brand-text-secondary);
+  cursor: pointer;
+
+  &:hover { color: var(--brand-primary); }
+
+  &.active {
+    color: var(--brand-primary);
+    border-bottom-color: var(--brand-primary);
+  }
+}
+
+.pb-tab-count {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--brand-surface-subtle);
+  color: var(--brand-text-secondary);
+  font-size: 0.68rem;
+}
+
+/* Native select, to match the dialogs elsewhere in the CRM that use one. */
+.pb-select {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--brand-border);
+  border-radius: 4px;
+  font-size: 0.8rem;
+  outline: none;
+  background: #fff;
+
+  &:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 0.2rem rgba(var(--brand-primary-rgb), 0.15); }
+  &.field-error { border-color: var(--brand-danger) !important; background-color: var(--brand-danger-tint); }
+}
+
+.pb-alert {
+  display: flex;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  border: 1px solid transparent;
+}
+
+.pb-alert-info { background: var(--brand-primary-tint); border-color: var(--brand-primary-tint-strong); color: #044d8c; }
+
+// ── detail tabs additions ────────────────────────────────────────────────────
+.pb-detail-value {
+  font-size: 0.85rem;
+  color: var(--brand-text);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--brand-surface-subtle);
+}
+
+.pb-badge-fam { background: var(--brand-secondary-tint); color: var(--brand-secondary); border-color: var(--brand-secondary-tint); }
+
+.pb-metric-warn { color: var(--brand-warning); font-size: 0.95rem; }
+
+.pb-alert-warn { background: var(--brand-warning-tint); border-color: var(--brand-warning-tint); color: var(--brand-warning); }

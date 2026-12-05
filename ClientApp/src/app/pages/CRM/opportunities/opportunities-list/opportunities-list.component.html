@@ -1,0 +1,577 @@
+<p-toast></p-toast>
+<div class="page-wrapper" (click)="showListViewMenu = false">
+  <div class="page-header">
+    <div class="breadcrumb">Opportunities</div>
+    <div class="page-title-row">
+      <div class="page-icon opps-icon">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6L12 2z" fill="#fff"/></svg>
+      </div>
+      <div class="title-area">
+        <div class="list-view-selector" (click)="$event.stopPropagation(); showListViewMenu = !showListViewMenu">
+          <h1>{{ getListViewLabel() }}</h1>
+          <span class="dropdown-caret">▾</span>
+          <crm-list-view-pin [views]="views" [builtInName]="activeListView" [label]="getListViewLabel()"></crm-list-view-pin>
+        </div>
+        <div class="list-view-dropdown" *ngIf="showListViewMenu" (click)="$event.stopPropagation()">
+          <div class="dropdown-search">
+            <svg viewBox="0 0 20 20" fill="none">
+              <circle cx="8" cy="8" r="5" stroke="#9CA3AF" stroke-width="1.5"/>
+              <path d="M12 12l3 3" stroke="#9CA3AF" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input type="text" placeholder="Search lists..." [(ngModel)]="listViewSearch" />
+          </div>
+          <div class="dropdown-section-label">List Views</div>
+          <div *ngFor="let lv of filteredListViewOptions"
+               class="dropdown-item"
+               [class.selected]="!views.selected && lv.id === activeListView"
+               (click)="setListView(lv.id)">
+            <span class="check-icon" *ngIf="!views.selected && lv.id === activeListView">✓</span>
+            <span class="check-spacer" *ngIf="views.selected || lv.id !== activeListView"></span>
+            {{ lv.label }}
+          </div>
+          <div class="dropdown-section-label">My &amp; Shared Views</div>
+          <div class="dropdown-item text-muted" *ngIf="views.loading">Loading saved views…</div>
+          <div class="dropdown-item text-muted" *ngIf="views.error">
+            {{ views.error }} <a class="record-link" (click)="views.reload()">Try again</a>
+          </div>
+          <div class="dropdown-item text-muted" *ngIf="!views.loading && !views.error && !filteredSavedViews.length">
+            No saved views yet: use the gear's New.
+          </div>
+          <div *ngFor="let view of filteredSavedViews" class="dropdown-item" data-test="saved-view"
+               [class.selected]="views.selected?.id === view.id" (click)="selectSavedView(view)">
+            <span class="check-icon" *ngIf="views.selected?.id === view.id">✓</span>
+            <span class="check-spacer" *ngIf="views.selected?.id !== view.id"></span>
+            {{ view.name }}
+            <i *ngIf="view.visibility === 'AllUsers'" class="pi pi-users ms-1" style="font-size:11px;"
+              [title]="view.isMine ? 'Shared with all users' : 'Shared by another user'"></i>
+            <i *ngIf="views.pinned === view.id" class="pi pi-thumbtack ms-1" style="font-size:11px;" title="Your default view"></i>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div class="record-count">{{ paging.total }} items • Updated a few seconds ago</div>
+  </div>
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <div class="search-list">
+        <svg viewBox="0 0 20 20" fill="none">
+          <circle cx="8" cy="8" r="5" stroke="#9CA3AF" stroke-width="1.5"/>
+          <path d="M12 12l3 3" stroke="#9CA3AF" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <input type="text" placeholder="Search this list..." [(ngModel)]="searchQuery" (ngModelChange)="onQueryChange()" (click)="$event.stopPropagation()" />
+      </div>
+    </div>
+    <div class="toolbar-right">
+     <crm-list-view-menu [views]="views" [columns]="columns" [builtInLabel]="getListViewLabel()"
+       (deleted)="onSavedViewDeleted()"></crm-list-view-menu>
+    <button class="icon-toolbar-btn" [class.spinning]="isRefreshing" (click)="refreshList()" title="Refresh">
+  <svg viewBox="0 0 18 18" fill="none"><path d="M15.5 9A6.5 6.5 0 113 5.5" stroke="#6B7280" stroke-width="1.5" stroke-linecap="round"/><path d="M3 2v3.5H6.5" stroke="#6B7280" stroke-width="1.5" stroke-linecap="round"/></svg>
+</button>
+    <button class="icon-toolbar-btn" [class.active]="showFilters" (click)="$event.stopPropagation(); showFilters = !showFilters">
+  <svg viewBox="0 0 18 18" fill="none"><path d="M2 4h14M5 9h8M8 14h2" stroke="#6B7280" stroke-width="1.5" stroke-linecap="round"/></svg>
+  <span *ngIf="activeFilterCount > 0" style="position:absolute;top:-4px;right:-4px;background:var(--brand-primary);color:#fff;border-radius:50%;width:16px;height:16px;font-size:10px;display:flex;align-items:center;justify-content:center;">{{ activeFilterCount }}</span>
+</button>
+      <button class="icon-toolbar-btn" (click)="exportCSV()" title="Export as CSV">
+  <svg viewBox="0 0 18 18" fill="none"><path d="M9 2v9m0 0l3-3m-3 3L6 8M3 13v2a1 1 0 001 1h10a1 1 0 001-1v-2" stroke="#6B7280" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+      <crm-bulk-actions records="opportunities" [selectedCount]="selectedCount()" statusLabel="Change Stage"
+        [canUpdate]="access.canUpdate" [canDelete]="access.canDelete"
+        (createNew)="openNewModal()" (changeOwner)="openOwnerForSelected()" (changeStatus)="openBulkChangeStage()"
+        (delete)="deleteSelected()">
+        <button class="btn-secondary" (click)="displayImportWizard = true">Import</button>
+        <crm-communication-actions label="Send Email" [emails]="selectedEmails"></crm-communication-actions>
+        <button class="btn-secondary" (click)="openAssignLabel()">Assign Label</button>
+      </crm-bulk-actions>
+      <crm-bulk-status-dialog [(visible)]="displayBulkStage" title="Change Stage" fieldLabel="New stage" recordLabel="opportunity" records="opportunities"
+        [options]="bulkStageOptions" [ids]="bulkStageIds" [names]="bulkStageNames" [apply]="applyOpportunityStage"
+        note="Closed Won and Closed Lost are set on each deal: they ask for its close details."
+        (done)="onBulkStageDone($event)"></crm-bulk-status-dialog>
+    </div>
+  </div>
+<div class="filters-panel" *ngIf="showFilters" (click)="$event.stopPropagation()">
+    <div class="filter-header">
+      <span>Filters</span>
+      <button (click)="showFilters = false">✕</button>
+    </div>
+
+    <div class="filter-row">
+      <label>Stage</label>
+      <select [(ngModel)]="filterStage" (ngModelChange)="paging.reset()">
+        <option value="">All Stages</option>
+        <option *ngFor="let s of stages" [value]="s">{{ s }}</option>
+      </select>
+    </div>
+
+    <div class="filter-row">
+      <label>Owner</label>
+      <select [(ngModel)]="filterOwner" (ngModelChange)="paging.reset()">
+        <option value="">All Owners</option>
+        <option *ngFor="let o of ownerChoices" [value]="o.value">{{ o.label }}</option>
+      </select>
+    </div>
+
+    <div class="filter-row">
+      <label>Amount (Min)</label>
+      <input type="number" [(ngModel)]="filterAmountMin" (ngModelChange)="onQueryChange()" placeholder="0" min="0"/>
+    </div>
+
+    <div class="filter-row">
+      <label>Amount (Max)</label>
+      <input type="number" [(ngModel)]="filterAmountMax" (ngModelChange)="onQueryChange()" placeholder="No limit" min="0"/>
+    </div>
+
+    <div class="filter-actions">
+      <button class="btn-secondary small" (click)="clearFilters()">Clear All</button>
+      <button class="btn-primary small" (click)="showFilters = false">Apply</button>
+    </div>
+  </div>
+  <div class="table-container">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="col-check">
+  <p-checkbox [binary]="true" [(ngModel)]="allSelected" (onChange)="toggleSelectAll()"></p-checkbox>
+</th>
+          <!-- <th class="col-check">
+            <input type="checkbox" [checked]="allSelected" (change)="toggleSelectAll()" />
+          </th> -->
+          <th class="col-num">#</th>
+          <ng-container *ngFor="let col of columns.visible">
+            <th *ngIf="col.sortable; else plainHead" (click)="sortBy(col.key)" [ngClass]="col.className || ''" [attr.data-column]="col.key">
+              {{ col.label }}
+              <span class="sort-icon" *ngIf="sortField === col.key">{{ sortAsc ? '↑' : '↓' }}</span>
+              <span class="sort-icon inactive" *ngIf="sortField !== col.key">⇅</span>
+            </th>
+            <ng-template #plainHead><th [ngClass]="col.className || ''" [attr.data-column]="col.key">{{ col.label }}</th></ng-template>
+          </ng-container>
+          <th class="col-actions"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let opp of paging.items; let i = index; trackBy: trackById"
+            [class.selected-row]="opp.selected">
+          <!-- <td class="col-check">
+              <input type="checkbox" [checked]="opp.selected" (change)="toggleOppSelected(opp)" /> -->
+<td class="col-check">
+  <p-checkbox [binary]="true" [(ngModel)]="opp.selected"></p-checkbox>
+</td>
+            <!-- <input type="checkbox" [(ngModel)]="opp.selected" /></td> -->
+          <td class="col-num">{{ paging.firstRow + i }}</td>
+          <ng-container *ngFor="let col of columns.visible" [ngSwitch]="col.key">
+            <td *ngSwitchCase="'name'"><a class="record-link" (click)="openDetail(opp)">{{ opp.name }}</a></td>
+            <td *ngSwitchCase="'accountName'">
+              <a *ngIf="opp.accountName; else noAccountName" class="record-link secondary" (click)="openDetail(opp)">{{ opp.accountName }}</a>
+              <ng-template #noAccountName>—</ng-template>
+            </td>
+            <td *ngSwitchCase="'stage'">
+              <span class="stage-badge" [class]="getStageBadgeClass(opp.stage)">{{ opp.stage || '—' }}</span>
+            </td>
+            <td *ngSwitchCase="'closeDate'">{{ opp.closeDate ? (opp.closeDate | crmDate:'shortDate') : '—' }}</td>
+            <td *ngSwitchCase="'ownerAlias'">
+              <a *ngIf="opp.ownerAlias; else noOwnerAlias" class="record-link secondary" (click)="openDetail(opp)">{{ opp.ownerAlias }}</a>
+              <ng-template #noOwnerAlias>—</ng-template>
+            </td>
+            <td *ngSwitchCase="'amount'" class="col-amount">
+              {{ opp.amount ? (opp.amount | currency:(opp.currencyCode || 'USD'):'symbol':'1.0-0') : '—' }}
+            </td>
+            <td *ngSwitchCase="'probability'" class="col-probability">{{ probabilityOf(opp) }}%</td>
+            <td *ngSwitchCase="'createdDate'">{{ opp.createdDate ? (opp.createdDate | crmDate:'shortDate') : '—' }}</td>
+            <td *ngSwitchCase="'labels'" class="col-labels"><crm-label-pills [labels]="rowLabels.byRecord[opp.id]" [loading]="rowLabels.loading"></crm-label-pills></td>
+            <td *ngSwitchDefault>{{ cellValue(opp, col.key) }}</td>
+          </ng-container>
+            <td class="col-actions text-nowrap">
+            <crm-communication-actions *ngIf="accountEmailFor(opp)" [compact]="true" [emails]="accountEmailFor(opp)"
+              [subject]="'Regarding ' + opp.name"></crm-communication-actions>
+            <button class="row-owner-btn" type="button" title="Change Owner" (click)="openOwnerFor([opp])">
+              <i class="pi pi-user-edit"></i>
+            </button>
+            <button type="button" class="row-menu-btn" aria-haspopup="menu" [attr.aria-label]="'Actions for ' + opp.name"
+              (click)="openRowMenu($event, opp)"><i class="pi pi-chevron-down"></i></button>
+          </td>
+          
+        </tr>
+        <tr *ngIf="paging.total === 0 && !paging.loading">
+          <td [attr.colspan]="columns.visible.length + 3" class="empty-row">
+            <div class="empty-state">
+              <svg viewBox="0 0 80 60" fill="none"><rect x="5" y="5" width="70" height="50" rx="4" stroke="#E5E7EB" stroke-width="2"/><path d="M20 25h40M20 35h25" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round"/></svg>
+              <p>No opportunities found for this view</p>
+              <button class="btn-primary small" (click)="openNewModal()">Create Opportunity</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot *ngIf="filteredOpportunities.length > 0">
+        <!-- Under the Amount column whichever columns are shown; it sums every record the view and filters show, not this page alone. -->
+        <tr class="opp-total-row">
+          <td [attr.colspan]="columnsBeforeAmount" class="summary-label">
+            Total Amount, this page <span class="summary-count">({{ filteredOpportunities.length }} of {{ paging.total }} record{{ paging.total === 1 ? '' : 's' }})</span>
+          </td>
+          <td *ngIf="columns.has('amount')" class="summary-amount">
+            {{ getTotalAmount() | currency:'USD':'symbol':'1.0-0' }}
+          </td>
+          <!-- The columns after Amount and the actions. -->
+          <td [attr.colspan]="columnsAfterAmount"></td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <!-- Pages the table only. The Total Pipeline row above stays over every match, not this page. -->
+    <crm-list-paginator [paging]="paging"></crm-list-paginator>
+    <p-menu #oppRowMenu [model]="rowMenuItems" [popup]="true" appendTo="body" styleClass="sf-row-menu"></p-menu>
+    <crm-delete-confirm-dialog [record]="deleteLabel" [(visible)]="showDeleteConfirm" [busy]="deleting"
+      (confirmed)="confirmDelete()"></crm-delete-confirm-dialog>
+  </div>
+  <!-- <div class="detail-overlay" *ngIf="showDetailPanel" (click)="showDetailPanel = false"></div>
+  <div class="detail-panel" [class.open]="showDetailPanel" *ngIf="selectedOpportunity">
+    <div class="detail-header">
+      <div class="detail-title-row">
+        <div class="detail-icon">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6L12 2z" fill="#fff"/></svg>
+        </div>
+        <div>
+          <h2>{{ selectedOpportunity.name }}</h2>
+          <span class="detail-account">{{ selectedOpportunity.accountName }}</span>
+        </div>
+      </div>
+      <button class="detail-close" (click)="showDetailPanel = false">✕</button>
+    </div>
+
+    <div class="stage-progress-bar">
+      <div *ngFor="let s of stages.slice(0,8)"
+           class="stage-step"
+           [class.active]="selectedOpportunity.stage === s"
+           [class.past]="stages.indexOf(selectedOpportunity.stage) > stages.indexOf(s)"
+           [class.won]="selectedOpportunity.stage === 'Closed Won'"
+           [class.lost]="selectedOpportunity.stage === 'Closed Lost'"
+           [title]="s">
+        <div class="step-label">{{ s | slice:0:8 }}</div>
+      </div>
+    </div>
+
+    <div class="detail-body">
+      <div class="key-metrics">
+        <div class="metric">
+          <span class="metric-value">{{ selectedOpportunity.amount ? (selectedOpportunity.amount | currency:(selectedOpportunity.currencyCode || 'USD'):'symbol':'1.0-0') : '—' }}</span>
+          <span class="metric-label">Amount</span>
+        </div>
+        <div class="metric">
+          <span class="metric-value">{{ selectedOpportunity.probability ?? 0 }}%</span>
+          <span class="metric-label">Probability</span>
+        </div>
+        <div class="metric">
+          <span class="metric-value">{{ selectedOpportunity.closeDate | crmDate:'MMM d' }}</span>
+          <span class="metric-label">Close Date</span>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <h3>Opportunity Information</h3>
+        <div class="detail-grid">
+          <div class="detail-field"><label>Name</label><span>{{ selectedOpportunity.name }}</span></div>
+          <div class="detail-field"><label>Account</label><span class="link-text">{{ selectedOpportunity.accountName }}</span></div>
+          <div class="detail-field"><label>Stage</label>
+            <span class="stage-badge" [class]="getStageBadgeClass(selectedOpportunity.stage)">{{ selectedOpportunity.stage }}</span>
+          </div>
+          <div class="detail-field"><label>Close Date</label><span>{{ selectedOpportunity.closeDate | crmDate:'mediumDate' }}</span></div>
+          <div class="detail-field"><label>Amount</label><span>{{ selectedOpportunity.amount ? (selectedOpportunity.amount | currency:(selectedOpportunity.currencyCode || 'USD'):'symbol') : '—' }}</span></div>
+          <div class="detail-field"><label>Probability</label><span>{{ selectedOpportunity.probability ?? 0 }}%</span></div>
+          <div class="detail-field"><label>Type</label><span>{{ selectedOpportunity.type || '—' }}</span></div>
+          <div class="detail-field"><label>Owner</label><span>{{ selectedOpportunity.ownerAlias }}</span></div>
+          <div class="detail-field"><label>Created</label><span>{{ selectedOpportunity.createdDate | crmDate:'mediumDate' }}</span></div>
+        </div>
+      </div>
+
+      <div class="detail-section" *ngIf="selectedOpportunity.nextStep">
+        <h3>Next Step</h3>
+        <p class="detail-desc">{{ selectedOpportunity.nextStep }}</p>
+      </div>
+
+      <div class="detail-section" *ngIf="selectedOpportunity.description">
+        <h3>Description</h3>
+        <crm-description class="detail-desc" [text]="selectedOpportunity.description"></crm-description>
+      </div>
+
+      <div class="detail-actions">
+        <button class="btn-primary">Edit</button>
+        <button class="btn-secondary">Clone</button>
+        <button class="btn-danger" (click)="deleteOpportunity(selectedOpportunity!)">Delete</button>
+      </div>
+    </div>
+  </div> -->
+
+  <div class="modal-overlay" *ngIf="showNewModal" (click)="closeNewModal()"></div>
+  <form class="modal" *ngIf="showNewModal" [formGroup]="newOppForm" (click)="$event.stopPropagation()"
+        (ngSubmit)="saveOpportunity()" novalidate>
+
+    <div class="sf-modal-header">
+      <h2>{{ cloneSource ? 'Clone Opportunity' : 'New Opportunity' }}</h2>
+      <div class="sf-modal-required">* = Required Information</div>
+      <button type="button" class="sf-modal-close" (click)="closeNewModal()">✕</button>
+    </div>
+
+    <div class="sf-modal-body">
+
+      <div class="sf-modal-section">
+        <div class="sf-section-title">Opportunity Information</div>
+        <div class="sf-form-grid">
+
+          <div class="sf-field required full-width">
+            <label for="new-opp-name">* Opportunity Name</label>
+            <input id="new-opp-name" type="text" formControlName="name" [class.field-error]="newOppError('name')"/>
+            <small class="error-msg" *ngIf="newOppError('name')">Complete this field.</small>
+          </div>
+
+          <div class="sf-field">
+            <label>* Account Name</label>
+            <!-- The account by id: a typed name the lookup does not know used to create no deal. -->
+            <crm-record-picker entity="Accounts" formControlName="accountId" placeholder="Search Accounts..."
+                    [class.field-error]="newOppError('accountId')"></crm-record-picker>
+            <small class="error-msg" *ngIf="newOppError('accountId')">Complete this field.</small>
+          </div>
+
+          <div class="sf-field">
+            <label for="new-opp-close">* Close Date</label>
+            <div class="sf-date-field">
+              <input id="new-opp-close" type="date" formControlName="closeDate" [class.field-error]="newOppError('closeDate')"/>
+              <i class="pi pi-calendar sf-cal-icon"></i>
+            </div>
+            <small class="error-msg" *ngIf="newOppError('closeDate')">Complete this field.</small>
+          </div>
+
+          <div class="sf-field">
+            <label for="new-opp-amount">Amount</label>
+            <input id="new-opp-amount" type="number" formControlName="amount" min="0" step="0.01"
+                   [class.field-error]="newOppError('amount')"/>
+            <small class="error-msg" *ngIf="newOppError('amount')">The amount can't be negative.</small>
+          </div>
+
+          <div class="sf-field">
+            <label for="new-opp-type">Type</label>
+            <select id="new-opp-type" formControlName="opportunityTypeId">
+              <option value="">--None--</option>
+              <option *ngFor="let t of opportunityTypeOptions" [value]="t.value">{{ t.label }}</option>
+            </select>
+          </div>
+
+          <div class="sf-field">
+            <label for="new-opp-source">Lead Source</label>
+            <select id="new-opp-source" formControlName="leadSource">
+              <option value="">--None--</option>
+              <option *ngFor="let s of leadSources" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+
+          <div class="sf-field">
+            <label for="new-opp-owner">Opportunity Owner</label>
+            <select id="new-opp-owner" formControlName="ownerId">
+              <option *ngFor="let u of newOppOwnerChoices" [value]="u.value">{{ u.label }}</option>
+            </select>
+          </div>
+
+          <div class="sf-field full-width">
+            <label>Primary Campaign Source</label>
+            <crm-campaign-select inputId="new-opp-primary-campaign" [value]="newOppForm.controls.primaryCampaignId.value || undefined" placeholder="--None--"
+              (valueChange)="newOppForm.controls.primaryCampaignId.setValue($event || '')"></crm-campaign-select>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="sf-modal-section">
+        <div class="sf-section-title">Status</div>
+        <div class="sf-form-grid">
+
+          <div class="sf-field required">
+            <label for="new-opp-stage">* Stage</label>
+            <select id="new-opp-stage" formControlName="stage" [class.field-error]="newOppError('stage')">
+              <option *ngFor="let s of stages" [value]="s">{{ s }}</option>
+            </select>
+            <small class="error-msg" *ngIf="newOppError('stage')">Complete this field.</small>
+          </div>
+
+          <div class="sf-field">
+            <label for="new-opp-probability">Probability (%)</label>
+            <input id="new-opp-probability" type="number" formControlName="probability" min="0" max="100"
+                   [class.field-error]="newOppError('probability')"/>
+            <small class="error-msg" *ngIf="newOppError('probability')">Enter a value from 0 to 100.</small>
+            <small class="text-muted" *ngIf="!newOppError('probability') && newOppExpectedRevenue !== null">
+              Expected Revenue: {{ newOppExpectedRevenue | currency:'USD':'symbol':'1.0-0' }}
+            </small>
+          </div>
+
+          <div class="sf-field full-width">
+            <label for="new-opp-pricebook">Price Book</label>
+            <!-- Optional: products can be added later. Only active books are offered. -->
+            <select id="new-opp-pricebook" formControlName="pricebookId">
+              <option value="">--None--</option>
+              <option *ngFor="let pb of activePricebooks" [value]="pb.id">{{ pb.name }}{{ pb.currency ? ' (' + pb.currency + ')' : '' }}</option>
+            </select>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="sf-modal-section">
+        <div class="sf-section-title">Description Information</div>
+        <div class="sf-form-grid">
+          <div class="sf-field full-width">
+            <label for="new-opp-description">Description</label>
+            <textarea id="new-opp-description" formControlName="description" rows="3"></textarea>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="sf-modal-footer">
+      <button type="button" class="btn-secondary" (click)="closeNewModal()" [disabled]="savingOpportunity">Cancel</button>
+      <button type="button" class="btn-primary" (click)="saveOpportunityAndNew()" [disabled]="savingOpportunity">Save &amp; New</button>
+      <button type="submit" class="btn-primary" [disabled]="savingOpportunity">{{ savingOpportunity ? 'Saving...' : 'Save' }}</button>
+    </div>
+  </form>
+
+  <div class="modal-overlay" *ngIf="showImportModal" (click)="showImportModal = false"></div>
+  <div class="sf-modal import-modal" *ngIf="showImportModal" (click)="$event.stopPropagation()">
+ 
+    <div class="sf-modal-header">
+      <h2>Import Opportunities</h2>
+      <button class="sf-modal-close" (click)="showImportModal = false">✕</button>
+    </div>
+    <div class="import-stepper">
+      <div class="step" [class.active]="importStep===1" [class.done]="importStep>1">
+        <div class="step-dot">{{ importStep>1 ? '✓' : '1' }}</div>
+        <span>Upload File</span>
+      </div>
+      <div class="step-line"></div>
+      <div class="step" [class.active]="importStep===2" [class.done]="importStep>2">
+        <div class="step-dot">{{ importStep>2 ? '✓' : '2' }}</div>
+        <span>Map Fields</span>
+      </div>
+      <div class="step-line"></div>
+      <div class="step" [class.active]="importStep===3">
+        <div class="step-dot">3</div>
+        <span>Review &amp; Import</span>
+      </div>
+    </div>
+
+    <div class="sf-modal-body">
+       <div *ngIf="importStep === 1">
+        <p class="import-desc">
+          Upload a CSV file containing your opportunity records.
+          The first row must contain column headers.
+        </p>
+        <div class="upload-zone" (click)="fileInput.click()">
+          <svg viewBox="0 0 48 48" fill="none" style="width:48px;height:48px;margin-bottom:12px;">
+            <path d="M24 8v24M16 16l8-8 8 8" stroke="#9CA3AF" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M8 36h32" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <p *ngIf="!importFileSelected" style="font-size:14px;color:var(--brand-text);font-weight:600;">
+            Click to upload or drag and drop
+          </p>
+          <p *ngIf="importFileSelected" style="font-size:14px;color:var(--brand-primary);font-weight:600;">
+            <i class="pi pi-file me-1"></i>{{ importFileName }}
+          </p>
+          <div class="upload-hint">CSV files only — max 5 MB</div>
+          <input #fileInput type="file" accept=".csv"
+                 style="display:none" (change)="onImportFileChange($event)"/>
+        </div>
+ 
+        <div class="import-options mt-3">
+          <p class="import-opt-label">If a record already exists:</p>
+          <label class="import-radio">
+            <input type="radio" [(ngModel)]="updateMode" value="keep"/>
+            Keep existing record unchanged
+          </label>
+          <label class="import-radio">
+            <input type="radio" [(ngModel)]="updateMode" value="update"/>
+            Update existing record with imported data
+          </label>
+        </div>
+      </div>
+       <div *ngIf="importStep === 2">
+        <p class="import-desc">
+          Match your CSV columns to the corresponding Opportunity fields.
+        </p>
+        <table class="mapping-table">
+          <thead>
+            <tr>
+              <th>CSV Column (Sample)</th>
+              <th>Maps To Field</th>
+              <th>Sample Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let m of fieldMappings">
+              <td>{{ m.csvColumn }}</td>
+              <td>
+                <select [(ngModel)]="m.mappedTo">
+                  <option value="">-- Skip --</option>
+                  <option *ngFor="let f of mappableFields" [value]="f.value">{{ f.label }}</option>
+                </select>
+              </td>
+              <td class="sample-data">{{ m.sample }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div *ngIf="importStep === 3">
+        <div class="import-review">
+          <div class="import-review-icon success">
+            <i class="pi pi-check-circle" style="font-size:3rem;color:var(--brand-success);"></i>
+          </div>
+          <h3 class="mt-2">Ready to Import</h3>
+          <div class="import-summary">
+            <div class="summary-row">
+              <span>Records to import:</span>
+              <strong>{{ importPreviewCount }}</strong>
+            </div>
+            <div class="summary-row">
+              <span>Duplicate handling:</span>
+              <strong>{{ updateMode === 'keep' ? 'Keep existing' : 'Update existing' }}</strong>
+            </div>
+            <div class="summary-row">
+              <span>File:</span>
+              <strong>{{ importFileName }}</strong>
+            </div>
+          </div>
+          <div *ngIf="importDone" class="import-done-banner">
+            <i class="pi pi-check me-1"></i>
+            Import complete — {{ importPreviewCount }} records added successfully.
+          </div>
+        </div>
+      </div>
+ 
+    </div>
+ 
+    <div class="sf-modal-footer">
+      <button class="btn-secondary" *ngIf="importStep > 1" (click)="prevImportStep()">Back</button>
+      <button class="btn-secondary" (click)="showImportModal = false">Cancel</button>
+      <button class="btn-primary" *ngIf="importStep < 3"
+              [disabled]="importStep===1 && !importFileSelected"
+              (click)="nextImportStep()">
+        Next
+      </button>
+      <button class="btn-primary" *ngIf="importStep === 3 && !importDone"
+              (click)="finishImport()">
+        Import Now
+      </button>
+       <button class="btn-secondary" *ngIf="importDone" (click)="showImportModal = false">
+        Close
+      </button>
+    </div>
+  </div>
+ 
+<app-assign-label-dialog
+  [(visible)]="showAssignLabelModal"
+  recordType="opportunity"
+  [selectedIds]="getSelectedIds()"
+  (labelsSaved)="onLabelsSaved($event)">
+</app-assign-label-dialog>
+
+</div>
+<app-data-import-wizard [schema]="importSchema" [commit]="importCommit" [match]="importMatch"
+  [(visible)]="displayImportWizard" (imported)="onImportFinished($event)"></app-data-import-wizard>
+
+<crm-change-owner-dialog kind="opportunity" [records]="ownerTargets" [(visible)]="showOwnerDialog"
+  (changed)="onOwnerChanged($event)"></crm-change-owner-dialog>

@@ -1,0 +1,29 @@
+{
+  "organizationUrn": "{{ORG}}",
+  "events": [
+    {
+      "type": "message",
+      "messageId": "{{MSG}}-1",
+      "conversationUrn": "urn:li:messagingThread:{{THREAD}}",
+      "senderId": "{{MEMBER}}",
+      "senderName": "Jane   Doe",
+      "text": "Hi, do you ship to Riyadh?",
+      "attachments": [ { "type": "IMAGE", "url": "https://media.licdn.test/expiring/abc" } ],
+      "createdAt": {{SENT_MS}}
+    },
+    {
+      "type": "message",
+      "messageId": "{{MSG}}-echo",
+      "conversationUrn": "urn:li:messagingThread:{{THREAD}}",
+      "senderId": "{{ORG}}",
+      "text": "Thanks for reaching out!",
+      "createdAt": {{SENT_MS}}
+    },
+    {
+      "type": "MESSAGE_READ",
+      "eventId": "{{MSG}}-read",
+      "conversationUrn": "urn:li:messagingThread:{{THREAD}}",
+      "senderId": "{{MEMBER}}"
+    }
+  ]
+}

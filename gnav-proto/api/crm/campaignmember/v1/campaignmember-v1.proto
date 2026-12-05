@@ -1,0 +1,21 @@
+syntax = "proto3";
+package api.crm.campaignmember.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.CampaignMember.v1";
+
+
+import "api/crm/campaignmember/v1/campaignmember-v1-dto.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+service CRMCampaignMembers {
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.campaignmember.v1.dto.CampaignMemberListResDtoMessage);
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.campaignmember.v1.dto.CampaignMemberPageResDtoMessage);
+
+  rpc Add (api.crm.campaignmember.v1.dto.CreateCampaignMemberRequest) returns (api.crm.campaignmember.v1.dto.CampaignMemberResDtoMessage);
+  rpc Update (api.crm.campaignmember.v1.dto.UpdateCampaignMemberRequest) returns (api.crm.campaignmember.v1.dto.CampaignMemberResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

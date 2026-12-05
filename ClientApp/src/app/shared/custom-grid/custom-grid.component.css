@@ -1,0 +1,36 @@
+.table-buttons {
+  margin-bottom: 10px;
+}
+
+.table-buttons button {
+  margin-right: 10px;
+}
+
+@media print {
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    padding: 8px;
+    border: 1px solid #cb0e0e;
+  }
+
+  th {
+    background-color: #1349e9;
+  }
+
+  .filter-container {
+    display: none;
+  }
+
+  /* Add more styles as needed */
+}
+
+
+.export-table .p-sortable-column .p-sortable-column-icon,
+.export-table .p-tablefilter {
+display: none;
+}
+

@@ -1,0 +1,195 @@
+<p-dialog [visible]="visible" (visibleChange)="close($event)"
+  [header]="isEditMode ? 'Edit ' + (newLead.firstName || '') + ' ' + (newLead.lastName || '') : 'New Lead'"
+  [modal]="true" [style]="{width: '850px'}" [breakpoints]="{'960px': '95vw'}" styleClass="sf-dialog-modern" appendTo="body">
+  <div class="p-fluid px-3" #formBody>
+    <!-- The lead this one duplicates, with the way to it. -->
+    <div *ngIf="duplicateFound as dup" class="lf-duplicate mb-3" role="alert">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <div>
+        <div class="fw-bold">Duplicate Lead Found</div>
+        <div>
+          Already registered — matched on {{ dup.matchedOn }}:
+          <a [routerLink]="duplicateLink(dup.id)" (click)="close(false)">{{ dup.name }}</a><ng-container *ngIf="dup.company"> ({{ dup.company }})</ng-container>
+        </div>
+      </div>
+    </div>
+    <div class="sf-info-banner mb-3 text-left small text-muted border py-1 bg-light border-round">
+      <span class="text-danger">*</span> = Required Information
+    </div>
+    <!-- About -->
+    <div class="sf-form-section-head">About</div>
+    <div class="row g-3 mb-4">
+       <div class="col-12">
+        <label class="sf-label required">Lead Status</label>
+        <p-dropdown [options]="leadStatuses" optionLabel="label" optionValue="value" [(ngModel)]="newLead.status"
+          placeholder="--None--" styleClass="w-100" appendTo="body"
+          [class.field-error]="leadSubmitted && !newLead.status"></p-dropdown>
+        <small class="field-error-msg" *ngIf="leadSubmitted && !newLead.status">Lead Status is required</small>
+      </div>
+      
+      <div class="col-12">
+        <label class="sf-label">Salutation</label>
+        <p-dropdown [options]="salutations" [(ngModel)]="newLead.salutation" optionLabel="label" optionValue="value"
+          placeholder="--None--" styleClass="w-100" appendTo="body"></p-dropdown>
+      </div>
+
+       <div class="col-12">
+        <label class="sf-label required">First Name</label>
+        <input pInputText #firstNameInput [(ngModel)]="newLead.firstName" maxlength="50"
+          [class.field-error]="leadSubmitted && !newLead.firstName?.trim()">
+        <small class="field-error-msg" *ngIf="leadSubmitted && !newLead.firstName?.trim()">First Name is required</small>
+      </div>
+      <div class="col-12">
+        <label class="sf-label required">Last Name</label>
+        <input pInputText [(ngModel)]="newLead.lastName" maxlength="50"
+          [class.field-error]="leadSubmitted && !newLead.lastName?.trim()">
+        <small class="field-error-msg" *ngIf="leadSubmitted && !newLead.lastName?.trim()">Last Name is required</small>
+      </div>
+
+      <div class="col-12">
+        <label class="sf-label required">Company</label>
+        <input pInputText [(ngModel)]="newLead.company" maxlength="100"
+          [class.field-error]="leadSubmitted && !isCompanyValid(newLead)">
+        <small class="field-error-msg" *ngIf="leadSubmitted && !isCompanyValid(newLead)">Company is required</small>
+      </div>
+
+      <div class="col-12">
+        <label class="sf-label">Title</label>
+        <input pInputText [(ngModel)]="newLead.title" maxlength="100">
+      </div>
+
+      <div class="col-12">
+        <label class="sf-label">Website</label>
+        <input pInputText [(ngModel)]="newLead.website" maxlength="200" placeholder="www.example.com"
+          [class.field-error]="leadSubmitted && newLead.website && !isWebsiteValid">
+        <small class="field-error-msg" *ngIf="leadSubmitted && newLead.website && !isWebsiteValid">Website is not a valid
+          address (e.g. www.example.com)</small>
+      </div>
+
+      <div class="col-12">
+        <label class="sf-label">Description</label>
+        <textarea pInputText rows="3" [(ngModel)]="newLead.desc" maxlength="200"
+          [class.field-error]="leadSubmitted && newLead.desc && !isDescValid"></textarea>
+        <small class="field-error-msg" *ngIf="leadSubmitted && newLead.desc && !isDescValid">Description is too
+          long (200 characters at most)</small>
+      </div>
+
+      <div class="col-12">
+        <label class="sf-label">Lead Owner</label>
+        <p-dropdown [options]="users" [(ngModel)]="newLead.assignTo" optionLabel="name" optionValue="id"
+          [filter]="true" filterBy="name,email" [showClear]="true" placeholder="Unassigned" appendTo="body"
+          styleClass="w-100" (onChange)="newLead.owner = ownerName(newLead.assignTo)"></p-dropdown>
+      </div>
+    </div>
+
+    <!-- Get in Touch -->
+    <div class="sf-form-section-head">Get in Touch</div>
+    <div class="row g-3 mb-4">
+      <div class="col-12">
+        <label class="sf-label">Phone</label>
+        <input pInputText [(ngModel)]="newLead.phone" maxlength="20" placeholder="e.g. +20 100 123 4567"
+          [class.field-error]="leadSubmitted && newLead.phone && !isPhoneValidForLead(newLead)">
+        <small class="field-error-msg" *ngIf="leadSubmitted && newLead.phone && !isPhoneValidForLead(newLead)">Phone is
+          not a valid number</small>
+      </div>
+      <div class="col-12">
+        <label class="sf-label">Email</label>
+        <input pInputText [(ngModel)]="newLead.email" maxlength="150" placeholder="example@domain.com"
+          [class.field-error]="leadSubmitted && newLead.email && !isEmailValidForLead(newLead)">
+        <small class="field-error-msg" *ngIf="leadSubmitted && newLead.email && !isEmailValidForLead(newLead)">Email is
+          not a valid address</small>
+      </div>
+    </div>
+
+    <!-- Address -->
+    <div class="sf-form-section-head">Address</div>
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+        <label class="sf-label">Country</label>
+        <p-dropdown [options]="countries" [(ngModel)]="newLead.country" optionLabel="name" optionValue="name"
+          [filter]="true" filterBy="name" [showClear]="true" placeholder="--None--" styleClass="w-100"
+          appendTo="body"></p-dropdown>
+      </div>
+
+      <div class="col-12">
+        <label class="sf-label">Street</label>
+        <textarea pInputText rows="2" [(ngModel)]="newLead.street" maxlength="100"
+          [class.field-error]="leadSubmitted && newLead.street && !isStreetValid"></textarea>
+        <small class="field-error-msg" *ngIf="leadSubmitted && newLead.street && !isStreetValid">Street is too
+          long (100 characters at most)</small>
+      </div>
+      <div class="col-md-6">
+        <label class="sf-label">City</label>
+        <input pInputText [(ngModel)]="newLead.city" maxlength="100"
+          [class.field-error]="leadSubmitted && newLead.city && !isCityValid">
+        <small class="field-error-msg" *ngIf="leadSubmitted && newLead.city && !isCityValid">City is not a valid
+          city name</small>
+      </div>
+      <div class="col-md-6">
+        <label class="sf-label">State/Province</label>
+        <p-dropdown [options]="stateOptions" [(ngModel)]="newLead.state" optionLabel="label" optionValue="value"
+          [filter]="true" filterBy="label" [showClear]="true" placeholder="--None--" styleClass="w-100"
+          appendTo="body"></p-dropdown>
+      </div>
+      <div class="col-md-6">
+        <label class="sf-label">Zip/Postal Code</label>
+        <input pInputText [(ngModel)]="newLead.zip" maxlength="10"
+          [class.field-error]="leadSubmitted && newLead.zip && !isZipValid">
+        <small class="field-error-msg" *ngIf="leadSubmitted && newLead.zip && !isZipValid">Zip/Postal Code is
+          not valid</small>
+      </div>
+    
+    </div>
+
+    <!-- Segment -->
+    <div class="sf-form-section-head">Segment</div>
+    <div class="row g-3 mb-4">
+      <div class="col-6">
+        <label class="sf-label">No. of Employees</label>
+        <input pInputText type="number" min="0" max="1000000" [(ngModel)]="newLead.noOfEmployees"
+          [class.field-error]="leadSubmitted && !isNoOfEmployeesValid">
+        <small class="field-error-msg" *ngIf="leadSubmitted && !isNoOfEmployeesValid">No. of Employees cannot be negative</small>
+      </div>
+      <div class="col-6">
+        <label class="sf-label">Annual Revenue</label>
+        <input pInputText type="number" min="0" max="1000000000" [(ngModel)]="newLead.annualRevenue"
+          [class.field-error]="leadSubmitted && !isAnnualRevenueValid">
+        <small class="field-error-msg" *ngIf="leadSubmitted && !isAnnualRevenueValid">Annual Revenue cannot be negative</small>
+      </div>
+      <div class="col-6">
+        <label class="sf-label" [class.required]="dealFieldsRequired">Amount</label>
+        <input pInputText type="number" min="0" max="1000000000" [(ngModel)]="newLead.amount"
+          [class.field-error]="leadSubmitted && (!isAmountValid || amountMissing)">
+        <small class="field-error-msg" *ngIf="leadSubmitted && !isAmountValid">Amount cannot be negative</small>
+        <small class="field-error-msg" *ngIf="leadSubmitted && isAmountValid && amountMissing">Amount is required for {{ newLead.status }}</small>
+      </div>
+      <div class="col-6">
+        <label class="sf-label" [class.required]="dealFieldsRequired">Expected Close Date</label>
+        <p-calendar [(ngModel)]="closeDate" [showIcon]="true" dateFormat="yy-mm-dd" styleClass="w-100"
+          appendTo="body" [class.field-error]="leadSubmitted && closeDateMissing"></p-calendar>
+        <small class="field-error-msg" *ngIf="leadSubmitted && closeDateMissing">Expected Close Date is required for {{ newLead.status }}</small>
+      </div>
+      <div class="col-md-6">
+        <label class="sf-label">Lead Source</label>
+        <p-dropdown [options]="LeadSources" [(ngModel)]="newLead.leadSources" optionLabel="label" optionValue="value"
+          [showClear]="true" [disabled]="!leadSourcesLoading && !leadSourcesLoadFailed && LeadSources.length === 0"
+          [placeholder]="leadSourcesLoadFailed ? 'Unavailable' : (leadSourcesLoading ? 'Loading...' : (LeadSources.length ? '--None--' : 'No Lead Sources configured'))"
+          styleClass="w-100" appendTo="body"></p-dropdown>
+      </div>
+      <div class="col-md-6">
+        <label class="sf-label">Industry</label>
+        <p-dropdown [options]="industries" [(ngModel)]="newLead.industry" [filter]="true" [showClear]="true"
+          placeholder="--None--" styleClass="w-100" appendTo="body"></p-dropdown>
+      </div>
+    </div>
+
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary"
+      (click)="close(false)"></button>
+    <button *ngIf="!isEditMode" pButton label="Save & New" class="p-button-outlined" [disabled]="saving"
+      [loading]="saving && savingAndNew" (click)="saveLead(true)"></button>
+    <button pButton label="Save" class="p-button-primary px-4 btn-sf-save" [disabled]="saving"
+      [loading]="saving && !savingAndNew" (click)="saveLead()"></button>
+  </ng-template>
+</p-dialog>

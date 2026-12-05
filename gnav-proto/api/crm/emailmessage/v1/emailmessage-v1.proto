@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package api.crm.emailmessage.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.EmailMessage.v1";
+
+import "api/crm/emailmessage/v1/emailmessage-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMEmailMessages {
+  rpc Add (api.crm.emailmessage.v1.dto.CreateEmailMessageRequest) returns (api.crm.emailmessage.v1.dto.EmailMessageResDtoMessage);
+  rpc GetAll (api.crm.emailmessage.v1.dto.GetEmailMessagesRequest) returns (api.crm.emailmessage.v1.dto.EmailMessageListResDtoMessage);
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.emailmessage.v1.dto.EmailMessagePageResDtoMessage);
+}

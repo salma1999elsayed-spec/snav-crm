@@ -1,0 +1,534 @@
+@use '../../shared/crm-sf-dialog';
+@use '../../shared/crm-sf-form';
+
+// ── Contact Avatar ────────────────────────────────────────────────
+.contact-avatar-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-secondary), var(--brand-primary));
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+// ============================================================
+// HIGHLIGHTS PANEL — name + primary actions banner, and the quick-glance
+// metrics strip beneath it, wrapped as one card by .sf-highlights-card.
+// ============================================================
+.sf-highlights-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  overflow: hidden;
+}
+
+.sf-unified-header {
+  background: #fff;
+  flex-wrap: wrap;
+  row-gap: 12px;
+
+  // The actions wrap under the name on a narrow page instead of running past the card's edge.
+  .header-right {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 8px;
+  }
+  border-left: 5px solid var(--brand-secondary);
+  border-bottom: 1px solid var(--brand-surface-subtle);
+
+  .sf-entity-label {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--brand-text-secondary);
+    font-weight: 700;
+  }
+
+  .sf-entity-name {
+    color: var(--brand-text);
+    font-weight: 700;
+    font-size: 1.4rem;
+  }
+}
+
+.sf-highlights-metrics {
+  background: #fff;
+}
+
+.metric-block {
+  min-width: 120px;
+  max-width: 220px;
+
+  .metric-label {
+    font-size: 11.5px;
+    color: var(--brand-text-secondary);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .metric-value {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &:not(:last-child) {
+    padding-right: 24px;
+    margin-right: 24px;
+    border-right: 1px solid var(--brand-surface-subtle);
+  }
+}
+// Subtle inline trigger shown in the Highlights Panel when a contact has no account yet.
+.sf-btn-add-account-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--brand-primary-tint);
+  border: 1px dashed var(--brand-primary);
+  border-radius: 4px;
+  color: var(--brand-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  cursor: pointer;
+  transition: background .15s;
+  &:hover { background: var(--brand-primary-tint-strong); }
+  i { font-size: 11px; }
+}
+
+.owner-avatar-sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+// ── Header Buttons ────────────────────────────────────────────────
+.sf-btn-new-opp {
+  background: #fff;
+  border: 1px solid var(--brand-primary);
+  color: var(--brand-primary);
+  border-radius: 4px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+  &:hover { background: var(--brand-primary-tint); }
+}
+
+.sf-btn-edit {
+  background: #fff;
+  border: 1px solid var(--brand-border-strong);
+  color: var(--brand-text);
+  border-radius: 4px 0 0 4px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .15s;
+  &:hover { background: var(--brand-surface-hover); color: var(--brand-primary); }
+}
+
+.sf-btn-danger-text {
+  color: var(--brand-danger);
+  &:hover { background: var(--brand-danger-tint); color: var(--brand-danger); border-color: var(--brand-danger-tint); }
+}
+
+.sf-btn-dropdown {
+  background: #fff;
+  border: 1px solid var(--brand-border-strong);
+  border-left: none;
+  color: var(--brand-text);
+  border-radius: 0 4px 4px 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all .15s;
+  &:hover { background: var(--brand-surface-hover); }
+}
+
+// ── Detail Card (Left Panel) ──────────────────────────────────────
+.sf-detail-card {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  overflow: hidden;
+}
+
+.sf-detail-section {
+  border-bottom: 1px solid var(--brand-surface-subtle);
+  &:last-child { border-bottom: none; }
+}
+
+.sf-section-header {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand-text);
+  padding: 12px 16px 8px;
+  border-bottom: 1px solid var(--brand-surface-hover);
+  background: var(--brand-surface-hover);
+}
+
+.sf-field-list { padding: 4px 0 8px; }
+
+.sf-field-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 7px 16px;
+  position: relative;
+  transition: background .1s;
+  gap: 8px;
+
+  &:hover {
+    background: var(--brand-surface-hover);
+    .sf-inline-edit { opacity: 1; }
+  }
+}
+
+.sf-field-label {
+  font-size: 11px;
+  color: var(--brand-text-secondary);
+  min-width: 100px;
+  max-width: 100px;
+  flex-shrink: 0;
+  padding-top: 2px;
+  line-height: 1.4;
+}
+
+.sf-field-val {
+  font-size: 13px;
+  color: var(--brand-text);
+  flex: 1;
+  line-height: 1.5;
+  word-break: break-word;
+
+  a { color: var(--brand-primary); text-decoration: none;
+    &:hover { text-decoration: underline; }
+  }
+}
+
+.sf-inline-edit {
+  background: none;
+  border: none;
+  color: var(--brand-primary);
+  font-size: 11px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s;
+  padding: 2px 4px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+// ── Activity Card (Middle) ────────────────────────────────────────
+.sf-activity-card {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  padding: 16px;
+
+  // p-tabView ships its own ink-bar/tab styling; this only tightens the spacing so the
+  // Activity toolbar / feed sit at the same padding they did before tabs were introduced.
+  ::ng-deep .sf-detail-tabs {
+    .p-tabview-nav { margin-bottom: 14px; }
+    .p-tabview-panels { padding: 0; }
+  }
+}
+
+.sf-feed-composer {
+  textarea { resize: vertical; }
+}
+
+.sf-settings-btn {
+  background: none;
+  border: 1px solid var(--brand-border);
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--brand-text-secondary);
+  font-size: 13px;
+  transition: all .15s;
+  &:hover { background: var(--brand-surface-subtle); border-color: var(--brand-text-disabled); }
+}
+
+.sf-feed-section {
+  border: 1px solid var(--brand-border);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.sf-feed-header {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--brand-surface-hover);
+  border-bottom: 1px solid var(--brand-border);
+  cursor: pointer;
+}
+
+.sf-feed-body { padding: 4px 0; }
+
+.sf-activity-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--brand-surface-subtle);
+  transition: background .1s;
+  &:last-child { border-bottom: none; }
+  &:hover { background: var(--brand-surface-hover); }
+}
+
+.sf-act-icon {
+  width: 30px; height: 30px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; flex-shrink: 0;
+
+  &.act-email  { background: var(--brand-primary-tint); color: var(--brand-primary); }
+  &.act-call   { background: var(--brand-success-tint); color: var(--brand-success); }
+  &.act-task   { background: var(--brand-warning-tint); color: var(--brand-warning); }
+  &.act-event  { background: var(--brand-secondary-tint); color: var(--brand-secondary); }
+}
+
+.sf-act-title {
+  font-size: 13px; font-weight: 600; color: var(--brand-text);
+}
+
+.sf-act-meta {
+  font-size: 11px; color: var(--brand-text-secondary); margin-top: 2px;
+}
+
+.sf-feed-empty {
+  padding: 20px 14px;
+  text-align: center;
+  color: var(--brand-text-secondary);
+  font-size: 13px;
+  border-top: 1px solid var(--brand-surface-subtle);
+}
+
+.sf-feed-divider {
+  height: 1px; background: var(--brand-surface-subtle); margin: 12px 0;
+}
+
+// ── Related Records (Right) ───────────────────────────────────────
+.sf-related-card {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  overflow: hidden;
+}
+
+.sf-related-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--brand-surface-hover);
+  border-bottom: 1px solid var(--brand-surface-subtle);
+}
+
+.sf-related-icon {
+  width: 26px; height: 26px;
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: #fff;
+
+  &.opp-icon      { background: var(--brand-warning); }
+  &.cases-icon    { background: var(--brand-primary); }
+  &.campaign-icon { background: var(--brand-secondary); }
+  &.files-icon    { background: var(--brand-success); }
+}
+
+.sf-related-action {
+  background: none; border: none;
+  color: var(--brand-text-secondary); font-size: 12px;
+  cursor: pointer; padding: 4px;
+  border-radius: 4px;
+  transition: background .1s;
+  &:hover { background: var(--brand-surface-subtle); color: var(--brand-text); }
+}
+
+.sf-related-body { padding: 4px 0; }
+
+.sf-related-item {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--brand-surface-hover);
+  transition: background .1s;
+  cursor: pointer;
+  &:last-child { border-bottom: none; }
+  &:hover { background: var(--brand-surface-hover); }
+}
+
+.sf-related-item-name {
+  font-size: 13px; font-weight: 600;
+  color: var(--brand-primary); margin-bottom: 3px;
+}
+/* A case's menu (View, Delete), at the item's top right; the number leaves it room. */
+.sf-related-case { position: relative; padding-right: 40px; }
+.sf-related-item-menu {
+  position: absolute; top: 8px; right: 10px;
+  background: none; border: 1px solid var(--brand-border); border-radius: 4px;
+  padding: 2px 6px; font-size: 10px; color: var(--brand-text-secondary); cursor: pointer;
+  &:hover, &:focus-visible { background: var(--brand-surface-subtle); color: var(--brand-text); }
+}
+
+/* A case number is a link to the case. */
+a.sf-related-item-name { display: block; text-decoration: none; cursor: pointer; &:hover { text-decoration: underline; } }
+
+.sf-related-item-meta {
+  font-size: 11px; color: var(--brand-text-secondary);
+}
+
+.sf-related-view-all {
+  padding: 8px 16px;
+  font-size: 12px; font-weight: 600;
+  cursor: pointer; text-align: center;
+  border-top: 1px solid var(--brand-surface-subtle);
+  &:hover { background: var(--brand-surface-hover); }
+}
+
+.sf-related-empty {
+  padding: 16px;
+  font-size: 13px;
+  color: var(--brand-text-disabled);
+  text-align: center;
+}
+
+.sf-related-upload {
+  padding: 16px;
+  text-align: center;
+  font-size: 13px;
+  border: 2px dashed var(--brand-border);
+  border-radius: 6px;
+  margin: 10px 12px;
+  transition: border-color .15s;
+  &:hover { border-color: var(--brand-primary); background: var(--brand-primary-tint); }
+}
+// Upload zone
+.sf-upload-zone {
+  border: 2px dashed var(--brand-border-strong);
+  border-radius: 8px;
+  padding: 32px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+
+  &:hover, &.dragging {
+    border-color: var(--brand-primary);
+    background: var(--brand-primary-tint);
+  }
+}
+
+// Account lookup badge
+.sf-account-lookup {
+  .sf-account-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--brand-primary);
+    border-radius: 4px;
+    padding: 5px 10px;
+    font-size: 13px;
+    color: var(--brand-primary);
+    background: var(--brand-primary-tint);
+
+    .sf-acct-icon {
+      width: 20px; height: 20px;
+      border-radius: 3px;
+      background: var(--brand-primary);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+  }
+}
+// The Edit form: labels sit on their own line above the field, with even spacing between rows.
+.sf-edit-form-container {
+  .sf-form-section { padding: 16px; border: 1px solid #eef0f3; border-radius: 8px; background: #fff; }
+  .sf-section-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+  .sf-label { display: block; margin-bottom: 4px; font-size: 12px; color: var(--brand-text); }
+}
+.sf-add-account-body { padding: 4px 2px 8px; }
+
+// Primary contact toggle, next to the account in the highlights bar.
+.sf-btn-primary-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  background: #fff;
+  border: 1px solid var(--brand-border);
+  border-radius: 4px;
+  color: var(--brand-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background .15s, border-color .15s;
+
+  i { font-size: 12px; color: var(--brand-text-disabled); }
+
+  &:hover:not(:disabled) { background: var(--brand-surface-subtle); }
+
+  &.is-primary {
+    background: var(--brand-warning-tint);
+    border-color: var(--brand-warning);
+    color: var(--brand-warning);
+
+    i { color: var(--brand-warning); }
+  }
+
+  &:disabled { cursor: default; opacity: .7; }
+}
+
+// A field with an invalid value (standard error state): red border and text on a pale red field,
+// and a red message with an icon. The border alone, as it was, did not read as an error.
+input.field-error,
+textarea.field-error {
+  border-color: var(--brand-danger) !important;
+  box-shadow: 0 0 0 1px var(--brand-danger) !important;
+  color: var(--brand-danger) !important;
+  background-color: var(--brand-danger-tint) !important;
+}
+::ng-deep p-dropdown.field-error .p-dropdown,
+::ng-deep .field-error.p-dropdown {
+  border-color: var(--brand-danger) !important;
+  box-shadow: 0 0 0 1px var(--brand-danger) !important;
+}
+.field-error-msg {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--brand-danger);
+
+  i { font-size: 12px; }
+}
+
+.cd-load-state {
+  text-align: center;
+  padding: 80px 16px;
+  color: var(--brand-text);
+
+  i { font-size: 2.2rem; opacity: .35; display: block; margin-bottom: 12px; }
+  h5 { font-weight: 700; color: var(--brand-text); }
+}

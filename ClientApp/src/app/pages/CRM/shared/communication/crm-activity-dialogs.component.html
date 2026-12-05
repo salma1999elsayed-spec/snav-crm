@@ -1,0 +1,298 @@
+<p-dialog [visible]="visible" (visibleChange)="onVisibleChange($event)" [header]="title" [modal]="true"
+  [style]="{ width: kind === 'email' ? '760px' : '680px' }" [breakpoints]="{ '800px': '95vw' }"
+  [draggable]="false" [resizable]="false" appendTo="body" styleClass="crm-act-dialog">
+
+  <div class="act-form" *ngIf="kind">
+    <div class="act-required-note"><span class="act-star">*</span> = Required Information</div>
+
+    <!-- ── Send Email: From, To, Cc, Bcc ───────────────────────────── -->
+    <ng-container *ngIf="kind === 'email'">
+      <div class="act-field">
+        <label class="act-label">From</label>
+        <div class="act-static"><i class="pi pi-user"></i>{{ senderName }}</div>
+      </div>
+      <div class="act-field">
+        <label class="act-label" for="act-to"><span class="act-star">*</span> To</label>
+        <div class="act-inline">
+          <input id="act-to" pInputText [(ngModel)]="email.to" placeholder="name@example.com"
+            [class.act-invalid]="error('to')" [attr.aria-invalid]="!!error('to')" />
+          <button type="button" class="act-link" (click)="showCc = !showCc">Cc</button>
+          <button type="button" class="act-link" (click)="showBcc = !showBcc">Bcc</button>
+        </div>
+        <small class="act-error" *ngIf="error('to')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('to') }}</small>
+      </div>
+      <div class="act-field" *ngIf="showCc">
+        <label class="act-label" for="act-cc">Cc</label>
+        <input id="act-cc" pInputText [(ngModel)]="email.cc" [class.act-invalid]="error('cc')" />
+        <small class="act-error" *ngIf="error('cc')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('cc') }}</small>
+      </div>
+      <div class="act-field" *ngIf="showBcc">
+        <label class="act-label" for="act-bcc">Bcc</label>
+        <input id="act-bcc" pInputText [(ngModel)]="email.bcc" [class.act-invalid]="error('bcc')" />
+        <small class="act-error" *ngIf="error('bcc')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('bcc') }}</small>
+      </div>
+    </ng-container>
+
+    <!-- ── Send Email: a template fills Subject and Body ──────────────── -->
+    <div class="act-field" *ngIf="kind === 'email' && templates.length">
+      <label class="act-label" for="act-template">Template</label>
+      <p-dropdown inputId="act-template" [options]="templates" [(ngModel)]="templateId" (onChange)="applyTemplate($event.value)"
+        optionLabel="name" optionValue="id" [showClear]="true" placeholder="--None--" appendTo="body" styleClass="w-100"></p-dropdown>
+      <small class="act-hint"><i class="pi pi-info-circle"></i> Replaces the Subject and Body, with this record's names filled in.</small>
+    </div>
+
+    <!-- ── Subject: required on every activity; pick a common one or type any text ── -->
+    <div class="act-field">
+      <label class="act-label" for="act-subject"><span class="act-star">*</span> Subject</label>
+      <p-autoComplete inputId="act-subject" [(ngModel)]="subject" [suggestions]="subjectOptions"
+        (completeMethod)="onSubjectSearch($event.query)" [dropdown]="true" dropdownMode="blank" [forceSelection]="false"
+        [completeOnFocus]="true" [maxlength]="subjectMax" [placeholder]="kind === 'email' ? 'Enter subject...' : 'Pick or type a subject'"
+        appendTo="body" styleClass="act-subject" [class.act-invalid]="error('subject')"
+        [inputStyleClass]="error('subject') ? 'act-invalid' : ''" [attr.aria-invalid]="!!error('subject')"></p-autoComplete>
+      <small class="act-error" *ngIf="error('subject')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('subject') }}</small>
+    </div>
+
+    <!-- ── Comments / Description ──────────────────────────────────── -->
+    <div class="act-field" *ngIf="kind !== 'email'">
+      <label class="act-label" for="act-comments">{{ kind === 'meeting' ? 'Description' : 'Comments' }}</label>
+      <textarea id="act-comments" pInputTextarea rows="3" [(ngModel)]="comments"></textarea>
+    </div>
+
+    <!-- ── Log a Call: when it took place ──────────────────────────── -->
+    <div class="act-row" *ngIf="kind === 'call'">
+      <div class="act-field">
+        <label class="act-label"><span class="act-star">*</span> Call Date</label>
+        <p-calendar [(ngModel)]="callDate" [showIcon]="true" dateFormat="dd/mm/yy" [maxDate]="today"
+          appendTo="body" styleClass="w-100" [class.act-invalid]="error('when')"></p-calendar>
+      </div>
+      <div class="act-field">
+        <label class="act-label"><span class="act-star">*</span> Call Time</label>
+        <p-calendar [(ngModel)]="callTime" [timeOnly]="true" hourFormat="12" [showIcon]="true" icon="pi pi-clock"
+          appendTo="body" styleClass="w-100" [class.act-invalid]="error('when')"></p-calendar>
+      </div>
+      <small class="act-error act-row-error" *ngIf="error('when')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('when') }}</small>
+    </div>
+    <div class="act-row" *ngIf="kind === 'call'">
+      <div class="act-field">
+        <label class="act-label" for="act-call-result">Call Result</label>
+        <p-dropdown inputId="act-call-result" [options]="callResultOptions" [(ngModel)]="callResult" [showClear]="true"
+          placeholder="--None--" appendTo="body" styleClass="w-100"></p-dropdown>
+      </div>
+      <div class="act-field">
+        <label class="act-label" for="act-duration">Duration (minutes)</label>
+        <input id="act-duration" pInputText type="number" min="1" [max]="durationMax" step="1" [(ngModel)]="durationMinutes"
+          placeholder="e.g. 15" [class.act-invalid]="error('duration')" [attr.aria-invalid]="!!error('duration')" />
+        <small class="act-error" *ngIf="error('duration')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('duration') }}</small>
+      </div>
+    </div>
+    <div class="act-field" *ngIf="kind === 'call'">
+      <ng-container *ngTemplateOutlet="assigneeField; context: { id: 'act-call-assignee', locked: false }"></ng-container>
+    </div>
+    <div class="act-followup" *ngIf="kind === 'call'">
+      <p-checkbox inputId="act-followup" [(ngModel)]="createFollowUp" [binary]="true" (onChange)="onFollowUpToggle()"></p-checkbox>
+      <label for="act-followup">Create follow-up task</label>
+    </div>
+    <div class="act-row" *ngIf="kind === 'call' && createFollowUp">
+      <div class="act-field">
+        <label class="act-label" for="act-followup-subject"><span class="act-star">*</span> Follow-up Subject</label>
+        <input id="act-followup-subject" pInputText [(ngModel)]="followUpSubject" [maxlength]="subjectMax"
+          [class.act-invalid]="error('followUpSubject')" [attr.aria-invalid]="!!error('followUpSubject')" />
+        <small class="act-error" *ngIf="error('followUpSubject')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('followUpSubject') }}</small>
+      </div>
+      <div class="act-field">
+        <label class="act-label"><span class="act-star">*</span> Follow-up Due Date</label>
+        <p-calendar [(ngModel)]="followUpDue" [showIcon]="true" dateFormat="dd/mm/yy" [minDate]="today" appendTo="body"
+          styleClass="w-100" [class.act-invalid]="error('followUpDue')"></p-calendar>
+        <small class="act-error" *ngIf="error('followUpDue')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('followUpDue') }}</small>
+      </div>
+    </div>
+    <ng-container *ngIf="kind === 'call' && createFollowUp">
+      <div class="act-row">
+        <div class="act-field">
+          <label class="act-label" for="act-followup-assignee"><span class="act-star">*</span> Assigned To</label>
+          <p-dropdown inputId="act-followup-assignee" [options]="users" [(ngModel)]="followUpAssignedTo" optionLabel="name" optionValue="id"
+            [filter]="true" filterBy="name,email" placeholder="Search users..." [loading]="loadingUsers"
+            emptyMessage="No users found" appendTo="body" styleClass="w-100" [class.act-invalid]="error('followUpAssignedTo')">
+            <ng-template let-u pTemplate="item">
+              <div class="act-user"><span>{{ u.name }}</span><small *ngIf="u.email">{{ u.email }}</small></div>
+            </ng-template>
+          </p-dropdown>
+          <small class="act-error" *ngIf="error('followUpAssignedTo')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('followUpAssignedTo') }}</small>
+        </div>
+        <div class="act-field">
+          <label class="act-label" for="act-followup-priority">Priority</label>
+          <p-dropdown inputId="act-followup-priority" [options]="priorityOptions" [(ngModel)]="followUpPriority" appendTo="body" styleClass="w-100"></p-dropdown>
+        </div>
+      </div>
+      <div class="act-row">
+        <div class="act-field">
+          <label class="act-label" for="act-followup-status">Status</label>
+          <p-dropdown inputId="act-followup-status" [options]="followUpStatusOptions" [(ngModel)]="followUpStatus" appendTo="body" styleClass="w-100"></p-dropdown>
+        </div>
+        <div class="act-field">
+          <label class="act-label" for="act-followup-reminder">Set Reminder</label>
+          <p-dropdown inputId="act-followup-reminder" [options]="reminderOptions" [(ngModel)]="followUpReminder" optionLabel="label"
+            optionValue="value" appendTo="body" styleClass="w-100" [disabled]="!reminderAvailable"
+            [class.act-invalid]="error('followUpReminder')"></p-dropdown>
+          <small class="act-hint" *ngIf="followUpReminderAt && !error('followUpReminder')"><i class="pi pi-bell"></i> {{ followUpReminderAt | crmDate:'EEE, MMM d, h:mm a' }}</small>
+          <small class="act-error" *ngIf="error('followUpReminder')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('followUpReminder') }}</small>
+        </div>
+      </div>
+      <small class="act-hint"><i class="pi pi-info-circle"></i> The follow-up task is saved right after the call, following up on it, with the call's Name and Related To.</small>
+      <small class="act-hint" *ngIf="!reminderAvailable"><i class="pi pi-info-circle"></i> Reminders are saved once the API gateway takes them.</small>
+    </ng-container>
+
+    <!-- ── New Task: due date, priority, assignee ──────────────────── -->
+    <ng-container *ngIf="kind === 'task'">
+      <div class="act-row">
+        <div class="act-field">
+          <label class="act-label">Due Date</label>
+          <p-calendar [(ngModel)]="dueDate" [showIcon]="true" dateFormat="dd/mm/yy" appendTo="body" styleClass="w-100"></p-calendar>
+        </div>
+        <div class="act-field">
+          <label class="act-label">Priority</label>
+          <p-dropdown [options]="priorityOptions" [(ngModel)]="priority" appendTo="body" styleClass="w-100"></p-dropdown>
+        </div>
+      </div>
+      <div class="act-field">
+        <label class="act-label" for="act-status"><span class="act-star">*</span> Status</label>
+        <p-dropdown inputId="act-status" [options]="statusOptions" [(ngModel)]="status" appendTo="body" styleClass="w-100"></p-dropdown>
+      </div>
+      <div class="act-field">
+        <ng-container *ngTemplateOutlet="assigneeField; context: { id: 'act-assignee', locked: false }"></ng-container>
+      </div>
+      <ng-container *ngTemplateOutlet="reminderField; context: { hint: 'Counts back from 9:00 AM on the due date.' }"></ng-container>
+    </ng-container>
+
+    <!-- ── New Event: start and end ────────────────────────────────── -->
+    <ng-container *ngIf="kind === 'meeting'">
+      <div class="act-field">
+        <ng-container *ngTemplateOutlet="assigneeField; context: { id: 'act-meeting-assignee', locked: !meetingTakesAssignee }"></ng-container>
+        <small *ngIf="!meetingTakesAssignee" class="act-hint">An event is assigned to whoever creates it until the server takes another assignee.</small>
+      </div>
+      <div class="act-row">
+        <div class="act-field">
+          <label class="act-label"><span class="act-star">*</span> Start Date</label>
+          <p-calendar [(ngModel)]="startDate" (ngModelChange)="onStartChange()" [showIcon]="true" dateFormat="dd/mm/yy"
+            appendTo="body" styleClass="w-100" [class.act-invalid]="error('start')"></p-calendar>
+        </div>
+        <div class="act-field">
+          <label class="act-label"><span class="act-star">*</span> Start Time</label>
+          <p-calendar [(ngModel)]="startTime" (ngModelChange)="onStartChange()" [timeOnly]="true" hourFormat="12"
+            [showIcon]="true" icon="pi pi-clock" appendTo="body" styleClass="w-100"></p-calendar>
+        </div>
+        <small class="act-error act-row-error" *ngIf="error('start')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('start') }}</small>
+      </div>
+      <div class="act-row">
+        <div class="act-field">
+          <label class="act-label"><span class="act-star">*</span> End Date</label>
+          <p-calendar [(ngModel)]="endDate" [showIcon]="true" dateFormat="dd/mm/yy" appendTo="body" styleClass="w-100"
+            [class.act-invalid]="error('end')"></p-calendar>
+        </div>
+        <div class="act-field">
+          <label class="act-label"><span class="act-star">*</span> End Time</label>
+          <p-calendar [(ngModel)]="endTime" [timeOnly]="true" hourFormat="12" [showIcon]="true" icon="pi pi-clock"
+            appendTo="body" styleClass="w-100" [class.act-invalid]="error('end')"></p-calendar>
+        </div>
+        <small class="act-error act-row-error" *ngIf="error('end')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('end') }}</small>
+      </div>
+      <div class="act-row">
+        <div class="act-field">
+          <label class="act-label" for="act-duration-meeting">Duration</label>
+          <p-dropdown inputId="act-duration-meeting" [options]="meetingDurationOptions" [(ngModel)]="meetingDuration"
+            optionLabel="label" optionValue="value" placeholder="Pick a length" appendTo="body" styleClass="w-100"></p-dropdown>
+        </div>
+        <div class="act-field">
+          <label class="act-label" for="act-location">Location / Meeting Link</label>
+          <input id="act-location" pInputText [(ngModel)]="location" [maxlength]="locationMax" placeholder="Room, address or https://..."
+            [class.act-invalid]="error('location')" [attr.aria-invalid]="!!error('location')" />
+          <small class="act-error" *ngIf="error('location')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('location') }}</small>
+        </div>
+      </div>
+      <ng-container *ngTemplateOutlet="reminderField; context: { hint: '' }"></ng-container>
+    </ng-container>
+
+    <ng-template #reminderField let-hint="hint">
+      <div class="act-field">
+        <label class="act-label" for="act-reminder">Set Reminder</label>
+        <p-dropdown inputId="act-reminder" [options]="reminderOptions" [(ngModel)]="reminderMinutes" optionLabel="label" optionValue="value"
+          appendTo="body" styleClass="w-100" [disabled]="!reminderAvailable" [class.act-invalid]="error('reminder')"></p-dropdown>
+        <small class="act-hint" *ngIf="reminderAt && !error('reminder')"><i class="pi pi-bell"></i> You will be notified {{ reminderAt | crmDate:'EEE, MMM d, h:mm a' }}.<ng-container *ngIf="hint"> {{ hint }}</ng-container></small>
+        <small class="act-hint" *ngIf="!reminderAvailable"><i class="pi pi-info-circle"></i> Reminders are saved once the API gateway takes them.</small>
+        <small class="act-error" *ngIf="error('reminder')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('reminder') }}</small>
+      </div>
+    </ng-template>
+
+    <!-- ── Name and Related To: the same on every page, from the page's context ── -->
+    <div class="act-row">
+      <div class="act-field" *ngIf="kind !== 'email' && (context.who || (context.whoOptions && kind !== 'meeting'))">
+        <label class="act-label">Name</label>
+        <div class="act-static" *ngIf="context.who"><i [class]="recordIcon"></i>{{ context.who.name }}</div>
+        <p-dropdown *ngIf="!context.who && context.whoOptions && kind !== 'meeting'" [options]="context.whoOptions" [(ngModel)]="whoId"
+          optionLabel="name" optionValue="id" [filter]="true" filterBy="name" [showClear]="true"
+          placeholder="Search contacts..." emptyMessage="No contacts" appendTo="body" styleClass="w-100"></p-dropdown>
+      </div>
+      <div class="act-field" *ngIf="kind === 'email' && context.recordName">
+        <label class="act-label">Related To</label>
+        <div class="act-static"><i [class]="recordIcon"></i>{{ context.recordName }}</div>
+      </div>
+      <div class="act-field" *ngIf="kind !== 'email' && (context.what || context.whatPicker)">
+        <label class="act-label">Related To</label>
+        <div class="act-static" *ngIf="context.what"><i class="pi pi-link"></i>{{ context.what.name }}</div>
+        <crm-related-to-picker *ngIf="!context.what && context.whatPicker" [(value)]="related"></crm-related-to-picker>
+      </div>
+    </div>
+
+    <div class="act-field">
+      <crm-follow-up-of [activities]="activities" [(parentId)]="parentId"></crm-follow-up-of>
+    </div>
+
+    <div class="act-field" *ngIf="kind === 'meeting' && context.attendees">
+      <label class="act-label">Attendees</label>
+      <crm-activity-attendees [(value)]="attendees"></crm-activity-attendees>
+    </div>
+
+    <!-- ── Email body ───────────────────────────────────────────────── -->
+    <div class="act-field" *ngIf="kind === 'email'">
+      <label class="act-label">Body</label>
+      <p-editor [(ngModel)]="email.body" [style]="{ height: '220px' }" placeholder="Write your message here...">
+        <ng-template pTemplate="header">
+          <span class="ql-formats">
+            <button class="ql-bold" aria-label="Bold"></button>
+            <button class="ql-italic" aria-label="Italic"></button>
+            <button class="ql-underline" aria-label="Underline"></button>
+          </span>
+          <span class="ql-formats">
+            <button class="ql-list" value="ordered" aria-label="Numbered list"></button>
+            <button class="ql-list" value="bullet" aria-label="Bulleted list"></button>
+            <button class="ql-link" aria-label="Link"></button>
+          </span>
+        </ng-template>
+      </p-editor>
+      <small class="act-hint"><i class="pi pi-info-circle"></i> Send opens your mail app with this email; it is recorded on this record.</small>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="act-footer">
+      <div class="act-failure" *ngIf="failure" role="alert"><i class="pi pi-exclamation-triangle"></i> {{ failure }}</div>
+      <div class="act-summary" *ngIf="!failure && submitted && (errors | keyvalue).length" role="alert">
+        <i class="pi pi-exclamation-circle"></i> Review the errors on this page.
+      </div>
+      <div class="act-buttons">
+        <button pButton type="button" label="Cancel" class="p-button-outlined act-cancel" [disabled]="saving" (click)="cancel()"></button>
+        <button pButton type="button" [label]="kind === 'email' ? 'Send' : kind === 'call' && createFollowUp ? 'Save Call & Task' : 'Save'" class="act-save"
+          [loading]="saving" [disabled]="saving" (click)="submit()"></button>
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- Assigned To, the same on New Task, Log a Call and New Event: the CRM's active users. -->
+<ng-template #assigneeField let-id="id" let-locked="locked">
+  <label class="act-label" [attr.for]="id"><span class="act-star">*</span> Assigned To</label>
+  <p-dropdown [inputId]="id" [options]="users" [(ngModel)]="assignedTo" optionLabel="name" optionValue="id"
+    [filter]="true" filterBy="name,email" placeholder="Search users..." [loading]="loadingUsers" [disabled]="locked"
+    emptyMessage="No users found" appendTo="body" styleClass="w-100" [class.act-invalid]="error('assignedTo')"></p-dropdown>
+  <small class="act-error" *ngIf="error('assignedTo')" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error('assignedTo') }}</small>
+</ng-template>

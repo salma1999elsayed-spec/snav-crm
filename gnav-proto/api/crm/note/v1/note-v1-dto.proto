@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package api.crm.note.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Note.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+// A note on one record: a lead, contact, account, opportunity, campaign or case. The author and
+// times come from the server; only the author edits or deletes a note.
+message CreateNoteRequest {
+  string title = 1;
+  google.protobuf.StringValue body = 2;
+  google.protobuf.StringValue lead_id = 3;
+  google.protobuf.StringValue contact_id = 4;
+  google.protobuf.StringValue account_id = 5;
+  google.protobuf.StringValue opportunity_id = 6;
+  google.protobuf.StringValue campaign_id = 7;
+  google.protobuf.StringValue case_id = 8;
+}
+
+message UpdateNoteRequest {
+  string id = 1;
+  string title = 2;
+  google.protobuf.StringValue body = 3;
+}
+
+// The notes of the one record named, newest first.
+message GetNotesRequest {
+  google.protobuf.StringValue lead_id = 1;
+  google.protobuf.StringValue contact_id = 2;
+  google.protobuf.StringValue account_id = 3;
+  google.protobuf.StringValue opportunity_id = 4;
+  google.protobuf.StringValue campaign_id = 5;
+  google.protobuf.StringValue case_id = 6;
+}
+
+message NoteResponse {
+  string id = 1;
+  string title = 2;
+  google.protobuf.StringValue body = 3;
+  google.protobuf.StringValue lead_id = 4;
+  google.protobuf.StringValue contact_id = 5;
+  google.protobuf.StringValue account_id = 6;
+  google.protobuf.StringValue opportunity_id = 7;
+  google.protobuf.StringValue campaign_id = 8;
+  google.protobuf.StringValue case_id = 9;
+  // The user id of the author.
+  string created_by = 10;
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp last_modified = 12;
+}
+
+message NoteResDtoMessage {
+  int32 status = 1;
+  NoteResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message NoteListResDto {
+  repeated NoteResponse items = 1;
+}
+
+message NoteListResDtoMessage {
+  int32 status = 1;
+  NoteListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message NotePageResDto {
+  repeated NoteResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message NotePageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  NotePageResDto data = 4;
+}

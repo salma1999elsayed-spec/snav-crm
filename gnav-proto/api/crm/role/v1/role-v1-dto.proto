@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package api.crm.role.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Role.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateRoleRequest {
+  string name = 1;
+  google.protobuf.StringValue parent_role_id = 2;
+}
+
+message RoleResponse {
+  string id = 1;
+  string name = 2;
+  google.protobuf.StringValue parent_role_id = 3;
+}
+
+message RoleResDtoMessage {
+  int32 status = 1;
+  RoleResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message RoleListResDto {
+  repeated RoleResponse items = 1;
+}
+
+message RoleListResDtoMessage {
+  int32 status = 1;
+  RoleListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message GetVisibleUserIdsRequest {
+  string user_id = 1;
+}
+
+message GetVisibleUserIdsResponse {
+  repeated string user_ids = 1;
+}
+
+message GetVisibleUserIdsResDtoMessage {
+  int32 status = 1;
+  GetVisibleUserIdsResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}

@@ -1,0 +1,33 @@
+﻿syntax = "proto3";
+package api.crm.activityemployeeattendee.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.ActivityEmployeeAttendee.v1";
+
+
+import "api/crm/activityemployeeattendee/v1/activityemployeeattendee-v1-dto.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+  
+service CRMActivityEmployeeAttendees {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.activityemployeeattendee.v1.dto.ActivityEmployeeAttendeeResDtoMessage);
+  rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+  rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.activityemployeeattendee.v1.dto.ActivityEmployeeAttendeeListResDtoMessage);
+  rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+  
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.activityemployeeattendee.v1.dto.ActivityEmployeeAttendeeListResDtoMessage);
+  rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+  
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.activityemployeeattendee.v1.dto.ActivityEmployeeAttendeePageResDtoMessage);
+  rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+  
+  rpc Add (api.crm.activityemployeeattendee.v1.dto.CreateActivityEmployeeAttendeeRequest) returns (api.crm.activityemployeeattendee.v1.dto.ActivityEmployeeAttendeeResDtoMessage);
+  rpc Update (api.crm.activityemployeeattendee.v1.dto.UpdateActivityEmployeeAttendeeRequest) returns (api.crm.activityemployeeattendee.v1.dto.ActivityEmployeeAttendeeResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}
+
+

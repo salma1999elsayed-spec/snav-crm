@@ -1,0 +1,286 @@
+<!-- One row: an open item in Upcoming & Overdue, or an activity of a thread in Past Activity. -->
+<ng-template #row let-act let-past="past" let-reply="reply" let-thread="thread">
+  <div class="cat-row" [class.cat-row-past]="past" [class.cat-row-reply]="reply" tabindex="0" role="button"
+       [attr.aria-label]="'Open ' + labelFor(act.kind) + ': ' + act.title"
+       (click)="openDetail(act)" (keydown.enter)="openDetail(act)">
+    <button *ngIf="past && !reply" type="button" class="cat-fold" (click)="toggleThread(act.id, $event)"
+      [class.cat-fold-empty]="!thread?.replies.length" [disabled]="!thread?.replies.length"
+      [attr.aria-label]="(isFolded(act.id) ? 'Show ' : 'Hide ') + 'follow-ups'">
+      <i class="pi" [class.pi-chevron-down]="thread?.replies.length && !isFolded(act.id)"
+        [class.pi-chevron-right]="!thread?.replies.length || isFolded(act.id)"></i>
+    </button>
+    <input *ngIf="!past && act.canComplete && !readOnly" type="checkbox" class="cat-checkbox"
+      pTooltip="Mark as complete" tooltipPosition="top"
+      (click)="$event.preventDefault(); $event.stopPropagation(); startComplete(act)">
+    <div class="cat-icon" [style.background]="bgFor(act.kind)">
+      <i [class]="iconFor(act.kind)" [style.color]="colorFor(act.kind)"></i>
+    </div>
+
+    <div class="cat-body">
+      <div class="cat-title crm-text-break">{{ act.title }}</div>
+      <div class="cat-origin" *ngIf="act.origin" [class.cat-origin-lead]="act.origin.startsWith('Converted Lead')">
+        <i class="pi pi-sitemap" aria-hidden="true"></i>{{ originHeading(act.origin) }}: {{ act.origin }}
+      </div>
+      <!-- Open: what it follows up on (Related To is the record it is about, on its full record). -->
+      <div class="cat-related" *ngIf="!past && relatedTitle(act)">
+        Follow-up of:
+        <a class="cat-related-link" (click)="openRelated(act, $event)">
+          <i [class]="iconFor(relatedKind(act))"></i>{{ relatedTitle(act) }}
+        </a>
+      </div>
+      <!-- Done: when, and who. -->
+      <div class="cat-meta" *ngIf="past">
+        <span>{{ fullDate(act.date) }}</span>
+        <ng-container *ngIf="byNameFor(act)">
+          <span class="cat-sep">|</span>
+          <span>{{ byLabelFor(act) }}: {{ byNameFor(act) }}</span>
+        </ng-container>
+      </div>
+      <div class="cat-notes" *ngIf="act.notes">
+        <crm-description rich class="cat-notes-text"><ng-container *ngFor="let part of noteParts(act.notes)"><a *ngIf="part.href; else plainPart" class="cat-notes-link" [href]="part.href" target="_blank" rel="noopener" (click)="$event.stopPropagation()">{{ part.text }}</a><ng-template #plainPart>{{ part.text }}</ng-template></ng-container></crm-description>
+      </div>
+    </div>
+
+    <div class="cat-side">
+      <span *ngIf="!past" class="cat-due" [class.cat-due-overdue]="isOverdue(act, false)">
+        <i class="pi pi-calendar"></i>{{ fullDate(act.date) }}
+      </span>
+      <span *ngIf="past" class="cat-badge cat-badge-done">Completed</span>
+      <span *ngIf="!past && isOverdue(act, false)" class="cat-badge cat-badge-overdue">Overdue</span>
+      <span *ngIf="!past && !isOverdue(act, false)" class="cat-badge cat-badge-upcoming">{{ statusBadge(act) }}</span>
+      <button type="button" class="cat-kebab" aria-label="Actions" (click)="openRowMenu($event, act, past)">
+        <i class="pi pi-ellipsis-v"></i>
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<div class="cat-filters" *ngIf="showFilterBar" role="search" aria-label="Filter activities">
+  <span class="cat-search">
+    <i class="pi pi-search" aria-hidden="true"></i>
+    <input type="search" [(ngModel)]="filter.search" (ngModelChange)="rebuild()" placeholder="Search activities"
+      aria-label="Search activities" />
+  </span>
+  <p-dropdown [options]="rangeOptions" [(ngModel)]="filter.range" (onChange)="rebuild()" optionLabel="label" optionValue="value"
+    appendTo="body" styleClass="cat-filter-range" ariaLabel="Date range"></p-dropdown>
+  <p-multiSelect [options]="typeOptions" [(ngModel)]="filter.types" (onChange)="rebuild()" optionLabel="label" optionValue="value"
+    placeholder="All types" [showHeader]="false" display="comma" appendTo="body" styleClass="cat-filter-types"
+    ariaLabel="Activity types"></p-multiSelect>
+  <ng-container *ngIf="filter.range === 'custom'">
+    <p-calendar [(ngModel)]="filter.from" (ngModelChange)="rebuild()" placeholder="From" dateFormat="dd/mm/yy"
+      [showIcon]="true" [maxDate]="filter.to ?? null" appendTo="body" styleClass="cat-filter-date"></p-calendar>
+    <p-calendar [(ngModel)]="filter.to" (ngModelChange)="rebuild()" placeholder="To" dateFormat="dd/mm/yy"
+      [showIcon]="true" [minDate]="filter.from ?? null" appendTo="body" styleClass="cat-filter-date"></p-calendar>
+  </ng-container>
+</div>
+
+<div class="cat-filter-bar" *ngIf="showFilterBar">
+  <span class="cat-filter-text">
+    {{ filterSummary }}
+    <ng-container *ngIf="filtered">
+      <span class="cat-sep">|</span> {{ hiddenCount }} hidden
+      <span class="cat-sep">|</span> <span class="cat-link" (click)="clearFilters()">Clear filters</span>
+    </ng-container>
+  </span>
+  <div class="cat-filter-actions">
+    <span class="cat-link" (click)="refresh.emit()">Refresh</span>
+    <span class="cat-sep">|</span>
+    <span class="cat-link" (click)="toggleAll()">{{ allCollapsed ? 'Expand All' : 'Collapse All' }}</span>
+  </div>
+</div>
+
+<!-- Read from the server: a loader while it waits, the server's reason with Try again when it cannot be read. -->
+<div *ngIf="loading" class="cat-card cat-empty" data-test="timeline-loading">
+  <p><i class="pi pi-spin pi-spinner"></i> Loading activity…</p>
+</div>
+<div *ngIf="error && !loading" class="cat-card cat-empty" role="alert" data-test="timeline-error">
+  <p>The activity could not be read from the server: {{ error }}</p>
+  <p class="cat-empty-sub"><span class="cat-link" (click)="retry.emit()">Try again</span></p>
+</div>
+
+<ng-container *ngIf="!loading && !error">
+<!-- Upcoming & Overdue: open follow-ups stay here until they are completed. -->
+<section class="cat-section">
+  <div class="cat-section-hdr">
+    <button type="button" class="cat-section-toggle" (click)="expandUpcoming = !expandUpcoming">
+      <i class="pi" [class.pi-chevron-down]="expandUpcoming" [class.pi-chevron-right]="!expandUpcoming"></i>
+      <span>Upcoming &amp; Overdue</span>
+      <span class="cat-count" *ngIf="upcomingRows.length > 0">{{ upcomingRows.length }}</span>
+    </button>
+    <label class="cat-sort" *ngIf="expandUpcoming && upcomingRows.length > 1">
+      <span>Sort by:</span>
+      <p-dropdown [options]="upcomingSortOptions" [(ngModel)]="upcomingSort" (onChange)="rebuild()"
+        optionLabel="label" optionValue="value" appendTo="body" styleClass="cat-sort-dropdown"></p-dropdown>
+    </label>
+  </div>
+
+  <div *ngIf="expandUpcoming" class="cat-card">
+    <div *ngIf="upcomingRows.length === 0" class="cat-empty">
+      <p>No activities to show.</p>
+      <p class="cat-empty-sub">{{ emptyUpcomingHint }}</p>
+    </div>
+    <ng-container *ngFor="let act of upcomingRows; trackBy: trackById">
+      <ng-container *ngTemplateOutlet="row; context: { $implicit: act, past: false }"></ng-container>
+    </ng-container>
+  </div>
+</section>
+
+<!-- Past Activity: one card per customer interaction, its completed follow-ups under it. -->
+<section class="cat-section mt-3">
+  <div class="cat-section-hdr">
+    <button type="button" class="cat-section-toggle" (click)="expandPast = !expandPast">
+      <i class="pi" [class.pi-chevron-down]="expandPast" [class.pi-chevron-right]="!expandPast"></i>
+      <span>Past Activity</span>
+      <span class="cat-count" *ngIf="pastCount > 0">{{ pastCount }}</span>
+    </button>
+    <label class="cat-sort" *ngIf="expandPast && pastThreads.length > 1">
+      <span>Sort by:</span>
+      <p-dropdown [options]="pastSortOptions" [(ngModel)]="pastSort" (onChange)="rebuild()"
+        optionLabel="label" optionValue="value" appendTo="body" styleClass="cat-sort-dropdown"></p-dropdown>
+    </label>
+  </div>
+
+  <div *ngIf="expandPast">
+    <div *ngIf="pastCount === 0" class="cat-card cat-empty">
+      <p class="cat-empty-sub">{{ emptyPastHint }}</p>
+    </div>
+    <div *ngFor="let thread of pastThreads; trackBy: trackThread" class="cat-card cat-thread-card"
+      [class.cat-thread-has-replies]="thread.replies.length">
+      <ng-container *ngTemplateOutlet="row; context: { $implicit: thread.root, past: true, thread: thread }"></ng-container>
+      <div class="cat-thread" *ngIf="thread.replies.length && !isFolded(thread.root.id)">
+        <div class="cat-thread-item" *ngFor="let reply of thread.replies; trackBy: trackById">
+          <ng-container *ngTemplateOutlet="row; context: { $implicit: reply, past: true, reply: true }"></ng-container>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</ng-container>
+
+<p-menu #rowMenu [model]="rowMenuItems" [popup]="true" appendTo="body" styleClass="cat-row-menu"></p-menu>
+
+<crm-delete-confirm-dialog [record]="deleteQuestion()" [(visible)]="deleteOpen" [busy]="deleting"
+  (confirmed)="confirmDelete()"></crm-delete-confirm-dialog>
+
+<!-- ══ Activity Outcome dialog — captures Call Result / Meeting Notes / Completion Notes before
+     an item moves from Upcoming into Past, with an optional one-click follow-up task. ══ -->
+<p-dialog header="Complete Activity" [(visible)]="outcomeOpen" [modal]="true" appendTo="body"
+  styleClass="cat-outcome-dialog" [style]="{width:'440px'}" [draggable]="false" (onHide)="cancelOutcome()">
+  <div class="cat-outcome-body" *ngIf="outcomeTarget as ot">
+    <div class="cat-outcome-subject">{{ ot.title }}</div>
+
+    <div class="cat-field" *ngIf="showCallResult(ot.kind)">
+      <label>{{ outcomeFieldLabel(ot.kind) }}</label>
+      <p-dropdown [options]="callResultOptions" [(ngModel)]="outcomeForm.result"
+        placeholder="Select an outcome..." styleClass="w-100" appendTo="body"></p-dropdown>
+    </div>
+
+    <div class="cat-field">
+      <label>{{ showCallResult(ot.kind) ? 'Notes' : outcomeFieldLabel(ot.kind) }}</label>
+      <textarea pInputTextarea [(ngModel)]="outcomeForm.notes" rows="3" class="w-100"
+        placeholder="Add any details..."></textarea>
+    </div>
+
+    <div class="cat-followup-row">
+      <input type="checkbox" id="cat-add-followup" [(ngModel)]="outcomeForm.addFollowUp">
+      <label for="cat-add-followup">Create a follow-up task</label>
+    </div>
+    <div class="cat-field" *ngIf="outcomeForm.addFollowUp">
+      <label>Follow-up Due Date</label>
+      <p-calendar [(ngModel)]="outcomeForm.followUpDueDate" [showIcon]="true" styleClass="w-100" appendTo="body"></p-calendar>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="cancelOutcome()"></button>
+    <button pButton label="Mark Complete" class="p-button-primary" (click)="confirmOutcome()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- ══ Activity Detail drawer — the comprehensive detail view: Who/What links, outcome,
+     and follow-up creation, all from the data already on hand (works for local as well as
+     server-backed activities alike). [modal]+appendTo="body" makes PrimeNG portal this straight
+     onto <body>, floating over the page with a backdrop, instead of rendering inline inside the
+     3-column grid where it used to fight the right column's own stacking context for layout. ══ -->
+<p-sidebar [(visible)]="detailOpen" position="right" [modal]="true" appendTo="body"
+  styleClass="cat-detail-sidebar" [style]="{width:'450px', maxWidth:'90vw'}" (onHide)="closeDetail()">
+  <ng-container *ngIf="selectedActivity as sa">
+    <div class="cat-drawer-head">
+      <div class="cat-drawer-icon" [style.background]="bgFor(sa.kind)">
+        <i [class]="iconFor(sa.kind)" [style.color]="colorFor(sa.kind)"></i>
+      </div>
+      <div>
+        <div class="cat-drawer-kind">{{ labelFor(sa.kind) }}</div>
+        <h5 class="cat-drawer-title crm-text-break">{{ sa.title }}</h5>
+      </div>
+    </div>
+
+    <div class="cat-drawer-meta">
+      <span class="cat-date" [class.cat-date-overdue]="sa.canComplete && isOverdue(sa, false)">{{ relativeDate(sa.date) }}</span>
+      <span class="cat-overdue-badge" *ngIf="sa.canComplete && isOverdue(sa, false)">Overdue</span>
+    </div>
+
+    <div class="cat-drawer-section" *ngIf="sa.origin">
+      <label>{{ originHeading(sa.origin) }}</label>
+      <span><i class="pi pi-sitemap"></i>{{ sa.origin }}</span>
+    </div>
+
+    <div class="cat-drawer-section" *ngIf="whoLink(sa) as wl">
+      <label>Name</label>
+      <a class="cat-drawer-link" [routerLink]="wl">
+        <i class="pi pi-user"></i>{{ sa.whoName }}
+      </a>
+    </div>
+
+    <div class="cat-drawer-section" *ngIf="whatLink(sa) as wal">
+      <label>Related To</label>
+      <a class="cat-drawer-link" [routerLink]="wal">
+        <i class="pi pi-briefcase"></i>{{ sa.whatName }}
+      </a>
+    </div>
+
+    <div class="cat-drawer-section" *ngIf="parentOf(sa) as original">
+      <label>Follow-up of</label>
+      <a class="cat-drawer-link" (click)="openDetail(original)">
+        <i [class]="iconFor(original.kind)"></i>{{ original.title }}
+      </a>
+    </div>
+
+    <div class="cat-drawer-section" *ngIf="byNameFor(sa)">
+      <label>{{ byLabelFor(sa) }}</label>
+      <span><i class="pi pi-user"></i>{{ byNameFor(sa) }}</span>
+    </div>
+
+    <div class="cat-drawer-section" *ngIf="sa.outcome">
+      <label>Outcome</label>
+      <span class="cat-outcome-chip">{{ sa.outcome }}</span>
+    </div>
+
+    <div class="cat-drawer-section" *ngIf="sa.notes">
+      <label>{{ sa.kind === 'task' ? 'Description' : sa.kind === 'call' ? 'Comments' : 'Notes' }}</label>
+      <p class="cat-drawer-notes crm-text-wrap"><ng-container *ngFor="let part of noteParts(sa.notes)"><a *ngIf="part.href; else drawerPlain" class="cat-notes-link" [href]="part.href" target="_blank" rel="noopener">{{ part.text }}</a><ng-template #drawerPlain>{{ part.text }}</ng-template></ng-container></p>
+    </div>
+
+    <div class="cat-drawer-actions">
+      <button pButton label="Mark Complete" icon="pi pi-check" class="p-button-primary w-100"
+        *ngIf="sa.canComplete && !readOnly" (click)="startComplete(sa)"></button>
+
+      <div class="cat-followup-buttons" *ngIf="!readOnly">
+        <button pButton label="Create Follow-up Task" icon="pi pi-check-square"
+          class="p-button-outlined w-100" (click)="requestFollowUp('task', sa)"></button>
+        <button pButton label="Create Follow-up Event" icon="pi pi-calendar-plus"
+          class="p-button-outlined w-100" (click)="requestFollowUp('event', sa)"></button>
+      </div>
+
+      <button *ngIf="hasFullRecord(sa); else onlyHere" pButton label="Open Full Record" icon="pi pi-external-link"
+        class="p-button-text w-100" (click)="navigateToActivityDetail(sa)"></button>
+      <ng-template #onlyHere>
+        <small class="d-block text-center text-muted mt-2">Not saved on the server, so it has no full record.</small>
+      </ng-template>
+
+      <button *ngIf="canDelete(sa)" pButton label="Delete" icon="pi pi-trash"
+        class="p-button-text p-button-danger w-100 cat-drawer-delete" (click)="askDelete(sa)"></button>
+    </div>
+  </ng-container>
+</p-sidebar>

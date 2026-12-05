@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package api.crm.payment.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Payment.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+import "api/crm/invoice/v1/invoice-v1-dto.proto";
+
+message RecordPaymentRequest {
+  string invoice_id = 1;
+  double amount = 2;
+  google.protobuf.Timestamp payment_date = 3;
+  string method = 4;
+  google.protobuf.StringValue reference = 5;
+}
+
+message GetPaymentsRequest {
+  google.protobuf.StringValue invoice_id = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+}
+
+message PaymentResponse {
+  string id = 1;
+  string invoice_id = 2;
+  double amount = 3;
+  google.protobuf.Timestamp payment_date = 4;
+  string method = 5;
+  google.protobuf.StringValue reference = 6;
+  google.protobuf.Timestamp recorded_at = 7;
+}
+
+message PaymentResDtoMessage {
+  int32 status = 1;
+  PaymentResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message PaymentListResDto {
+  repeated PaymentResponse items = 1;
+}
+
+message PaymentListResDtoMessage {
+  int32 status = 1;
+  PaymentListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message PaymentPageResDto {
+  repeated PaymentResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message PaymentPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  PaymentPageResDto data = 4;
+}

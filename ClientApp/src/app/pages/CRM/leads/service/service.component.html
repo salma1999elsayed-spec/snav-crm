@@ -1,0 +1,401 @@
+<div class="svc">
+  <p-toast></p-toast>
+
+  <nav class="svc-subnav">
+    <span class="svc-subnav__title">Service</span>
+    <div class="svc-subnav__links">
+      <span *ngFor="let tab of tabs" class="svc-subnav__item" [class.active]="activeTab === tab.key"
+        (click)="navigate(tab)">
+        {{ tab.label }}
+        <i *ngIf="tab.hasDropdown" class="pi pi-chevron-down"></i>
+      </span>
+    </div>
+  </nav>
+  <div class="svc-alert" *ngIf="alertMessage">
+    <i class="pi pi-times-circle svc-alert__icon"></i>
+    <span>{{ alertMessage }}</span>
+    <button class="svc-alert__close" (click)="alertMessage = ''">
+      <i class="pi pi-times"></i>
+    </button>
+  </div>
+
+  <div class="svc-list-header">
+    <div class="svc-list-header__left">
+      <span class="svc-list-header__breadcrumb">Cases</span>
+
+      <div class="svc-list-header__title-row">
+        <div class="svc-list-icon">
+          <i class="pi pi-stop-circle"></i>
+        </div>
+        <div class="svc-list-views" (clickOutside)="showListViews = false">
+          <h1 class="svc-list-header__title" (click)="toggleListViews()">
+            {{ viewTitle }}
+            <i class="pi pi-chevron-down"></i>
+          </h1>
+          <crm-list-view-pin [views]="views" [builtInName]="activeListView" [label]="viewTitle"></crm-list-view-pin>
+
+          <!-- Dropdown -->
+          <div class="svc-list-views__dropdown" *ngIf="showListViews">
+            <div class="svc-list-views__search">
+              <i class="pi pi-search"></i>
+              <input type="text" placeholder="Search lists..." [(ngModel)]="listViewSearch"
+                (click)="$event.stopPropagation()" />
+              <i class="pi pi-times" style="cursor:pointer; color:#888" *ngIf="listViewSearch"
+                (click)="listViewSearch = ''"></i>
+            </div>
+            <div class="svc-list-views__label">List Views</div>
+            <div class="svc-list-views__item" *ngFor="let view of filteredListViews"
+              [class.active]="!views.selected && activeListView === view" (click)="selectListView(view)">
+              <i class="pi pi-check" *ngIf="!views.selected && activeListView === view"></i>
+              <span>{{ view }}</span>
+            </div>
+            <div class="svc-list-views__label">My &amp; Shared Views</div>
+            <div class="svc-list-views__item" *ngIf="views.loading"><span>Loading saved views…</span></div>
+            <div class="svc-list-views__item" *ngIf="views.error" role="alert">
+              <span>{{ views.error }} <a href="javascript:void(0)" class="svc-link" (click)="$event.stopPropagation(); views.reload()">Try again</a></span>
+            </div>
+            <div class="svc-list-views__item" *ngIf="!views.loading && !views.error && !filteredSavedViews.length">
+              <span>No saved views yet: use the gear's New.</span>
+            </div>
+            <div class="svc-list-views__item" *ngFor="let view of filteredSavedViews" data-test="saved-view"
+              [class.active]="views.selected?.id === view.id" (click)="selectSavedView(view)">
+              <i class="pi pi-check" *ngIf="views.selected?.id === view.id"></i>
+              <span>{{ view.name }}</span>
+              <i *ngIf="view.visibility === 'AllUsers'" class="pi pi-users" style="font-size:11px;"
+                [title]="view.isMine ? 'Shared with all users' : 'Shared by another user'"></i>
+              <i *ngIf="views.pinned === view.id" class="pi pi-thumbtack" style="font-size:11px;" title="Your default view"></i>
+            </div>
+          </div>
+        </div>
+
+        <i class="pi pi-info-circle svc-list-header__info"></i>
+      </div>
+      <p class="svc-list-header__meta">
+        {{ filteredCases.length }} item{{ filteredCases.length === 1 ? '' : 's' }} • {{ sortField ? 'Sorted by ' + sortLabel : 'Newest first' }} •
+        Filtered by {{ viewFilterLabel }}<span *ngIf="hasActiveFilters">, plus the filter panel</span><span *ngIf="appliedSearch.trim()">, "{{ appliedSearch.trim() }}"</span>
+      </p>
+    </div>
+    <div class="svc-list-header__actions">
+      <crm-bulk-actions records="cases" [selectedCount]="selectedCount"
+        (createNew)="openNewCase()" (changeOwner)="onChangeOwner()" (changeStatus)="openBulkChangeStatus()"
+        (delete)="openBulkDeleteCases()">
+        <button class="sf-btn sf-btn--neutral" (click)="onMergeCases()">Merge Cases</button>
+      </crm-bulk-actions>
+    </div>
+    <crm-bulk-status-dialog [(visible)]="displayBulkStatus" recordLabel="case" records="cases"
+      [options]="bulkStatusOptions" [ids]="bulkStatusIds" [names]="bulkStatusNames" [apply]="applyCaseStatus"
+      note="Closed is set with Close Case: it asks for the resolution."
+      (done)="onBulkStatusDone($event)"></crm-bulk-status-dialog>
+    <crm-delete-confirm-dialog [record]="bulkDeleteLabel" [(visible)]="showBulkDeleteCases" [busy]="deletingCases"
+      (confirmed)="confirmBulkDeleteCases()"></crm-delete-confirm-dialog>
+  </div>
+
+  <div class="svc-table-controls">
+    <div class="svc-search">
+      <i class="pi pi-search"></i>
+      <input type="text" placeholder="Search this list..." aria-label="Search cases by number, subject or contact"
+        [(ngModel)]="searchTerm" (ngModelChange)="onSearchInput($event)" />
+      <i class="pi pi-times svc-search__clear" *ngIf="searchTerm" (click)="searchTerm = ''; onSearchInput('')"></i>
+    </div>
+    <div class="svc-table-controls__right">
+      <crm-list-view-menu [views]="views" [columns]="columns" [builtInLabel]="activeListView"
+        (deleted)="onSavedViewDeleted()"></crm-list-view-menu>
+      <div class="svc-icon-menu">
+        <button class="ctrl-icon-btn" [class.ctrl-icon-btn--active]="showListSettingsMenu"
+                pTooltip="List Settings" tooltipPosition="top" (click)="toggleListSettingsMenu()">
+          <i class="pi pi-cog"></i>
+          <i class="pi pi-chevron-down" style="font-size:9px"></i>
+        </button>
+        <div class="svc-icon-menu__dropdown" *ngIf="showListSettingsMenu">
+          <div class="svc-icon-menu__item" (click)="openFieldsDialog(); showListSettingsMenu = false">
+            <i class="pi pi-list"></i><span>Select Fields to Display</span>
+          </div>
+          <div class="svc-icon-menu__item" (click)="clearFilters(); showListSettingsMenu = false">
+            <i class="pi pi-filter-slash"></i><span>Clear All Filters</span>
+          </div>
+          <div class="svc-icon-menu__item" (click)="refreshCases(); showListSettingsMenu = false">
+            <i class="pi pi-refresh"></i><span>Refresh List</span>
+          </div>
+        </div>
+      </div>
+      <button class="ctrl-icon-btn" [class.ctrl-icon-btn--active]="compactView" pTooltip="Compact table view" tooltipPosition="top" (click)="toggleTableView()">
+        <i class="pi pi-table"></i>
+      </button>
+      <button class="ctrl-icon-btn" pTooltip="Refresh" tooltipPosition="top" (click)="refreshCases()">
+        <i class="pi pi-refresh"></i>
+      </button>
+      <button class="ctrl-icon-btn" pTooltip="Select Fields to Display" tooltipPosition="top" (click)="openFieldsDialog()">
+        <i class="pi pi-sliders-h"></i>
+      </button>
+      <button class="ctrl-icon-btn" [class.ctrl-icon-btn--active]="isEditMode" pTooltip="Inline edit Status/Priority" tooltipPosition="top" (click)="toggleEditMode()">
+        <i class="pi pi-pencil"></i>
+      </button>
+      <div class="svc-icon-menu">
+        <button class="ctrl-icon-btn" [class.ctrl-icon-btn--active]="showFilterPanel || hasActiveFilters" pTooltip="Filter" tooltipPosition="top" (click)="toggleFilterPanel()">
+          <i class="pi pi-filter"></i>
+        </button>
+        <div class="svc-icon-menu__dropdown svc-filter-panel" *ngIf="showFilterPanel">
+          <div class="svc-filter-panel__group">
+            <div class="svc-icon-menu__label">Status</div>
+            <label class="svc-filter-panel__option" *ngFor="let s of statusOptions">
+              <input type="checkbox" [checked]="activeStatusFilters.has(s.value)" (change)="toggleStatusFilter(s.value)" />
+              {{ s.label }}
+            </label>
+          </div>
+          <div class="svc-filter-panel__group">
+            <div class="svc-icon-menu__label">Priority</div>
+            <label class="svc-filter-panel__option" *ngFor="let p of priorityOptions">
+              <input type="checkbox" [checked]="activePriorityFilters.has(p.value)" (change)="togglePriorityFilter(p.value)" />
+              {{ p.label }}
+            </label>
+          </div>
+          <div class="svc-filter-panel__actions">
+            <span class="svc-icon-menu__item svc-icon-menu__item--link" (click)="clearFilters()">Clear</span>
+            <span class="svc-icon-menu__item svc-icon-menu__item--link" (click)="showFilterPanel = false">Done</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="svc-table-wrap">
+    <table class="svc-table" [class.svc-table--compact]="compactView">
+      <thead>
+        <tr>
+          <th class="col-check">
+            <input type="checkbox" [checked]="allSelected" (change)="toggleSelectAll($event)" />
+          </th>
+          <ng-container *ngFor="let col of columns.visible">
+            <th *ngIf="col.sortable; else plainHead" class="svc-sortable" [attr.data-column]="col.key" (click)="sortBy(col.key)"
+              [attr.aria-sort]="sortField === col.key ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null">
+              {{ col.label }} <i [class]="sortIcon(col.key)"></i></th>
+            <ng-template #plainHead><th [attr.data-column]="col.key">{{ col.label }}</th></ng-template>
+          </ng-container>
+          <th class="col-action"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngIf="paging.loading" data-test="cases-loading">
+          <td [attr.colspan]="columns.visible.length + 2" class="svc-table__state"><i class="pi pi-spin pi-spinner"></i> Loading cases…</td>
+        </tr>
+        <tr *ngIf="paging.error && !paging.loading" data-test="cases-error">
+          <td [attr.colspan]="columns.visible.length + 2" class="svc-table__state" role="alert" style="color:var(--brand-danger);">
+            <i class="pi pi-times-circle"></i> The cases could not be read from the server: {{ paging.error }}
+            <a href="javascript:void(0)" class="svc-link" (click)="paging.load()">Try again</a>
+          </td>
+        </tr>
+        <ng-container *ngIf="!paging.loading && !paging.error">
+        <tr *ngFor="let c of filteredCases; let i = index" [class.svc-table__row--selected]="c.selected">
+          <td class="col-check">
+            <input type="checkbox" [(ngModel)]="c.selected" (ngModelChange)="onRowSelect()" />
+          </td>
+          <ng-container *ngFor="let col of columns.visible" [ngSwitch]="col.key">
+          <td *ngSwitchCase="'caseNumber'"><a class="svc-link" [routerLink]="caseLink(c.id)">{{ c.caseNumber }}</a></td>
+          <td *ngSwitchCase="'contactName'">
+            <a *ngIf="contactLink(c) as link; else plainContact" class="svc-link" [routerLink]="link">{{ c.contactName }}</a>
+            <ng-template #plainContact>{{ c.contactName || '—' }}</ng-template>
+          </td>
+          <td *ngSwitchCase="'accountName'">
+            <a *ngIf="accountLink(c) as link; else plainAccount" class="svc-link" [routerLink]="link">{{ c.accountName }}</a>
+            <ng-template #plainAccount>{{ c.accountName || '—' }}</ng-template>
+          </td>
+          <td *ngSwitchCase="'subject'"><a class="svc-link" [routerLink]="caseLink(c.id)">{{ c.subject }}</a></td>
+          <td *ngSwitchCase="'status'">
+            <span *ngIf="!isEditMode" class="badge" [ngClass]="'badge--' + c.status.toLowerCase().replace(' ','-')">{{ c.status }}</span>
+            <p-dropdown *ngIf="isEditMode" [options]="statusOptions" [ngModel]="c.status" [disabled]="savingRowId === c.id"
+              (onChange)="onInlineStatusChange(c, $event.value)" styleClass="w-full"></p-dropdown>
+          </td>
+          <td *ngSwitchCase="'priority'">
+            <span *ngIf="!isEditMode" class="badge" [ngClass]="'badge--' + c.priority.toLowerCase()">{{ c.priority }}</span>
+            <p-dropdown *ngIf="isEditMode" [options]="priorityOptions" [ngModel]="c.priority" [disabled]="savingRowId === c.id"
+              (onChange)="onInlinePriorityChange(c, $event.value)" styleClass="w-full"></p-dropdown>
+          </td>
+          <td *ngSwitchCase="'createdDate'">{{ c.createdDate ? (c.createdDate | crmDate:'medium') : '—' }}</td>
+          <td *ngSwitchCase="'owner'">{{ ownerName(c) || '—' }}</td>
+          <td *ngSwitchCase="'queue'">{{ c.queueName || '—' }}</td>
+          <td *ngSwitchCase="'origin'">{{ c.origin || '—' }}</td>
+          </ng-container>
+          <td class="col-action">
+            <button type="button" class="row-action-btn" aria-haspopup="menu" [attr.aria-label]="'Actions for ' + c.caseNumber"
+              (click)="openCaseRowMenu($event, c)">
+              <i class="pi pi-chevron-down"></i>
+            </button>
+          </td>
+        </tr>
+        </ng-container>
+      </tbody>
+    </table>
+    <crm-list-paginator [paging]="paging"></crm-list-paginator>
+
+    <div class="svc-empty svc-empty--filtered" *ngIf="!paging.loading && !paging.error && filteredCases.length === 0 && cases.length > 0">
+      <h3 class="svc-empty__title">No cases in this view</h3>
+      <p class="svc-empty__desc">{{ activeListView }} has no cases<span *ngIf="appliedSearch.trim()"> matching "{{ appliedSearch.trim() }}"</span>.
+        Pick another list view or clear the search and filters.</p>
+    </div>
+
+    <div class="svc-empty" *ngIf="!paging.loading && !paging.error && cases.length === 0">
+      <div class="svc-empty__illustration">
+        <div class="svc-empty__circle">
+          <div class="svc-empty__doc">
+            <div class="svc-empty__line"></div>
+            <div class="svc-empty__line svc-empty__line--short"></div>
+            <div class="svc-empty__line svc-empty__line--shorter"></div>
+          </div>
+          <div class="svc-empty__heart">
+            <i class="pi pi-heart-fill"></i>
+          </div>
+        </div>
+      </div>
+      <h3 class="svc-empty__title">Track customer support in one place</h3>
+      <p class="svc-empty__desc">Cases bring together customer questions, feedback, and issues from any channel.</p>
+      <button class="sf-btn sf-btn--primary" (click)="openNewCase()">Add a Case</button>
+    </div>
+  </div>
+
+  <p-dialog header="New Case" [(visible)]="showNewCase" [modal]="true" [style]="{width:'620px'}" [closable]="true"
+    styleClass="sf-dialog">
+    <div class="sf-form">
+      <p class="sf-form__required-note">* = Required Information</p>
+
+      <div class="sf-form__section">Case Information</div>
+      <div class="sf-form__row">
+        <div class="sf-form__field">
+          <label>* Status</label>
+          <p-dropdown [options]="statusOptions" [(ngModel)]="newCase.status" styleClass="w-full"></p-dropdown>
+        </div>
+        <div class="sf-form__field">
+          <label>Case Origin</label>
+          <p-dropdown [options]="originOptions" [(ngModel)]="newCase.origin" styleClass="w-full"></p-dropdown>
+        </div>
+      </div>
+      <div class="sf-form__row">
+        <div class="sf-form__field">
+          <label>Priority</label>
+          <p-dropdown [options]="priorityOptions" [(ngModel)]="newCase.priority" styleClass="w-full"></p-dropdown>
+        </div>
+        <div class="sf-form__field">
+          <label>Case Owner</label>
+          <div class="sf-form__owner-field" title="Whoever opens the case owns it; Change Owner hands it on.">
+            <i class="pi pi-user"></i>
+            <input type="text" [value]="newCase.owner" readonly />
+          </div>
+        </div>
+      </div>
+      <div class="sf-form__row">
+        <div class="sf-form__field">
+          <label for="nc-queue">Queue</label>
+          <p-dropdown inputId="nc-queue" [options]="queueOptions" [(ngModel)]="newCase.queueId" styleClass="w-full"
+            placeholder="None"></p-dropdown>
+        </div>
+        <div class="sf-form__field"></div>
+      </div>
+
+      <div class="sf-form__section">Contact Information</div>
+      <div class="sf-form__row">
+        <div class="sf-form__field">
+          <label>Contact Name</label>
+          <p-autoComplete [(ngModel)]="selectedContact" [suggestions]="contactSuggestions"
+            (completeMethod)="searchContacts($event)" field="name" [minLength]="1"
+            placeholder="Search Contacts..." styleClass="w-full" inputStyleClass="w-full"
+            [dropdown]="true"></p-autoComplete>
+        </div>
+        <div class="sf-form__field">
+          <label>Account Name</label>
+          <p-autoComplete [(ngModel)]="selectedAccount" [suggestions]="accountSuggestions"
+            (completeMethod)="searchAccounts($event)" field="name" [minLength]="1"
+            placeholder="Search Accounts..." styleClass="w-full" inputStyleClass="w-full"
+            [dropdown]="true"></p-autoComplete>
+        </div>
+      </div>
+
+      <div class="sf-form__section">Description Information</div>
+      <div class="sf-form__field sf-form__field--full">
+        <label>Subject</label>
+        <input type="text" class="sf-form__input" [(ngModel)]="newCase.subject" />
+      </div>
+      <div class="sf-form__field sf-form__field--full mt-2">
+        <label>Description</label>
+        <textarea class="sf-form__textarea" [(ngModel)]="newCase.description" rows="3"></textarea>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="sf-dialog__footer">
+        <p-checkbox [(ngModel)]="newCase.sendEmail" [binary]="true"
+          label="Send notification email to contact"></p-checkbox>
+        <div class="sf-dialog__footer-actions">
+          <button class="sf-btn sf-btn--neutral" [disabled]="savingCase" (click)="showNewCase = false">Cancel</button>
+          <button class="sf-btn sf-btn--neutral" [disabled]="savingCase" (click)="saveAndNew()">Save & New</button>
+          <button class="sf-btn sf-btn--primary" [disabled]="savingCase" (click)="saveCase()">{{ savingCase ? 'Saving…' : 'Save' }}</button>
+        </div>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <p-menu #caseRowMenu [model]="caseRowMenuItems" [popup]="true" appendTo="body" styleClass="sf-row-menu"></p-menu>
+  <crm-case-delete-dialog [kase]="caseToDelete" [(visible)]="showDeleteCase" (deleted)="onCaseDeleted()"></crm-case-delete-dialog>
+
+  <p-dialog header="Change Owner" [(visible)]="showChangeOwner" [modal]="true" [style]="{width:'500px'}"
+    styleClass="sf-dialog">
+    <div class="sf-form">
+      <p class="sf-form__selected-info">You've selected {{ selectedCount }} record{{ selectedCount > 1 ? 's' : '' }}.
+      </p>
+      <p class="sf-form__required-note">* = Required Information</p>
+
+      <div class="sf-form__field mt-3">
+        <label>* Select New Owner</label>
+        <div class="sf-owner-search">
+          <div class="sf-owner-search__type">
+            <i class="pi pi-user" style="color:var(--brand-primary)"></i>
+          </div>
+          <p-dropdown class="sf-owner-search__picker" [options]="users" [(ngModel)]="newOwnerId" optionLabel="name" optionValue="id"
+            [filter]="true" filterBy="name,email" placeholder="Search users..."
+            [loading]="loadingUsers" appendTo="body" styleClass="w-100" emptyMessage="No users found">
+            <ng-template let-o pTemplate="item">
+              <div class="sf-owner-option"><span>{{ o.name }}</span><small *ngIf="o.email">{{ o.email }}</small></div>
+            </ng-template>
+          </p-dropdown>
+        </div>
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="sf-dialog__footer-actions">
+        <button class="sf-btn sf-btn--neutral" [disabled]="changingOwner" (click)="showChangeOwner = false">Cancel</button>
+        <button class="sf-btn sf-btn--primary" [disabled]="!newOwnerId || changingOwner" (click)="submitChangeOwner()">
+          {{ changingOwner ? 'Saving…' : 'Submit' }}</button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ══ SELECT FIELDS TO DISPLAY ══ -->
+  <crm-column-picker [layout]="columns" [(visible)]="showFieldsDialog" (applied)="views.columnsChanged()"></crm-column-picker>
+
+  <!-- ══ MERGE CASES ══ -->
+  <p-dialog header="Merge Cases" [(visible)]="showMergeDialog" [modal]="true" [style]="{width:'500px'}"
+    styleClass="sf-dialog">
+    <div class="sf-form" *ngIf="showMergeDialog">
+      <p class="sf-form__selected-info">
+        Choose the master case to keep. The others are merged into it: it takes the origin it is
+        missing, their descriptions are added to its own, their calls, tasks and articles move to
+        it, and they are deleted.
+      </p>
+      <label class="case-merge-option" *ngFor="let c of casesToMerge" [class.case-merge-option--master]="mergeMasterId === c.id">
+        <input type="radio" name="mergeMaster" [value]="c.id" [(ngModel)]="mergeMasterId" />
+        <span class="case-merge-option__body">
+          <strong>{{ c.caseNumber }}</strong> — {{ c.subject }}
+          <small>{{ c.status }} · {{ c.priority }} · {{ c.contactName || 'No contact' }} · Opened {{ c.createdDate | crmDate:'mediumDate' }}</small>
+        </span>
+        <span class="case-merge-option__tag" *ngIf="mergeMasterId === c.id">Master</span>
+      </label>
+    </div>
+    <ng-template pTemplate="footer">
+      <div class="sf-dialog__footer-actions">
+        <button class="sf-btn sf-btn--neutral" [disabled]="merging" (click)="cancelMerge()">Cancel</button>
+        <button class="sf-btn sf-btn--primary" [disabled]="!mergeMasterId || merging" (click)="confirmMerge()">
+          {{ merging ? 'Merging…' : 'Merge' }}</button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+</div>

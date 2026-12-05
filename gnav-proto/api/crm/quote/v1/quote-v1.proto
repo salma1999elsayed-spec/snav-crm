@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package api.crm.quote.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Quote.v1";
+
+import "api/crm/quote/v1/quote-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMQuotes {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.quote.v1.dto.QuoteResDtoMessage);
+  rpc GetAll (api.crm.quote.v1.dto.GetQuotesRequest) returns (api.crm.quote.v1.dto.QuoteListResDtoMessage);
+  // One page, searched (search), filtered (filters, by field name) and sorted (orders) on the server.
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.quote.v1.dto.QuotePageResDtoMessage);
+  rpc Add (api.crm.quote.v1.dto.CreateQuoteRequest) returns (api.crm.quote.v1.dto.QuoteResDtoMessage);
+  rpc Update (api.crm.quote.v1.dto.UpdateQuoteRequest) returns (api.crm.quote.v1.dto.QuoteResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+  rpc SyncQuote (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.quote.v1.dto.QuoteResDtoMessage);
+  // Creates the sales quotation in the ERP from this quote, once.
+  rpc SendToErp (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.quote.v1.dto.QuoteResDtoMessage);
+}

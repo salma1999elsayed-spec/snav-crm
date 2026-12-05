@@ -1,0 +1,49 @@
+<div class="af-card">
+  <div class="af-header">
+    <span class="af-title"><i class="pi pi-comments"></i> Updates</span>
+    <span class="af-count" *ngIf="posts.length">{{ posts.length }}</span>
+  </div>
+
+  <div class="af-composer">
+    <crm-feed-composer #postComposer [users]="users" [disabled]="!canPost" [saving]="saving === 'post'"
+      placeholder="Post an update on this account, or @mention a teammate..." label="Share"
+      (posted)="post($event)"></crm-feed-composer>
+    <div *ngIf="unavailableReason" class="af-note" role="note"><i class="pi pi-info-circle"></i> {{ unavailableReason }}</div>
+    <div *ngIf="error" class="af-error" role="alert"><i class="pi pi-exclamation-triangle"></i> {{ error }}</div>
+  </div>
+
+  <div *ngIf="posts.length === 0" class="af-empty">No updates yet. Share what is happening with this account.</div>
+
+  <article *ngFor="let p of posts; trackBy: trackById" class="af-post">
+    <div class="af-avatar">{{ initial(p.userId) }}</div>
+    <div class="af-body">
+      <div class="af-meta">
+        <span class="af-author">{{ author(p.userId) }}<span *ngIf="isMine(p.userId)" class="af-you">(you)</span></span>
+        <time class="af-time" [attr.datetime]="p.createdAt.toISOString()" [title]="p.createdAt | crmDate:'full'">{{ p.createdAt | crmTimeAgo }}</time>
+      </div>
+      <crm-description rich class="af-text" [lines]="4"><ng-container *ngFor="let s of segments(p.text)"><span *ngIf="s.kind === 'text'">{{ s.text }}</span><span *ngIf="s.kind === 'mention'" class="af-mention" [title]="author(s.userId)">&#64;{{ s.name }}</span></ng-container></crm-description>
+
+      <div class="af-actions">
+        <button type="button" class="af-link" [disabled]="!canPost" (click)="toggleReply(p)">
+          <i class="pi pi-reply"></i> Comment<ng-container *ngIf="p.comments.length"> ({{ p.comments.length }})</ng-container>
+        </button>
+      </div>
+
+      <div class="af-comments" *ngIf="p.comments.length || replying.has(p.id)">
+        <div *ngFor="let c of p.comments; trackBy: trackById" class="af-comment">
+          <div class="af-avatar af-avatar-sm">{{ initial(c.userId) }}</div>
+          <div class="af-body">
+            <div class="af-meta">
+              <span class="af-author">{{ author(c.userId) }}<span *ngIf="isMine(c.userId)" class="af-you">(you)</span></span>
+              <time class="af-time" [attr.datetime]="c.createdAt.toISOString()" [title]="c.createdAt | crmDate:'full'">{{ c.createdAt | crmTimeAgo }}</time>
+            </div>
+            <crm-description rich class="af-text" [lines]="4"><ng-container *ngFor="let s of segments(c.text)"><span *ngIf="s.kind === 'text'">{{ s.text }}</span><span *ngIf="s.kind === 'mention'" class="af-mention" [title]="author(s.userId)">&#64;{{ s.name }}</span></ng-container></crm-description>
+          </div>
+        </div>
+        <crm-feed-composer *ngIf="replying.has(p.id)" [users]="users" [rows]="2" [disabled]="!canPost"
+          [saving]="saving === p.id" placeholder="Write a comment..." label="Comment"
+          (posted)="comment(p, $event)"></crm-feed-composer>
+      </div>
+    </div>
+  </article>
+</div>

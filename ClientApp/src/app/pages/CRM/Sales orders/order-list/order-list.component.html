@@ -1,0 +1,122 @@
+<div class="pb-page">
+
+  <div class="pb-card mb-3">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 p-3 pb-2">
+      <div>
+        <div class="text-muted extra-small">Orders</div>
+        <h4 class="fw-bold mb-0">All Orders</h4>
+        <span class="text-muted extra-small">
+          {{ paging.total }} item{{ paging.total === 1 ? '' : 's' }}
+        </span>
+      </div>
+      <span class="text-muted extra-small">
+        Orders are created from a Closed Won opportunity or an accepted quote.
+      </span>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 px-3 pb-3">
+      <span class="p-input-icon-left search-box">
+        <i class="pi pi-search"></i>
+        <input pInputText placeholder="Search order, opportunity, account or quote..."
+          [(ngModel)]="searchTerm" (ngModelChange)="applyFilters()" aria-label="Search orders">
+      </span>
+      <div class="btn-group" role="group" aria-label="Whose orders" data-test="list-scope">
+        <button type="button" class="pb-filter" [class.active]="scope === 'all'" [attr.aria-pressed]="scope === 'all'"
+          (click)="setScope('all')">All orders</button>
+        <button type="button" class="pb-filter" [class.active]="scope === 'mine'" [attr.aria-pressed]="scope === 'mine'"
+          (click)="setScope('mine')">My orders</button>
+      </div>
+      <select class="pb-select pb-select-inline" [(ngModel)]="accountFilter" (ngModelChange)="applyFilters()"
+        aria-label="Filter by account">
+        <option value="">All accounts</option>
+        <option *ngFor="let a of accounts" [value]="a">{{ a }}</option>
+      </select>
+      <select class="pb-select pb-select-inline" [(ngModel)]="statusFilter" (ngModelChange)="applyFilters()"
+        aria-label="Filter by status">
+        <option value="all">All statuses</option>
+        <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+      </select>
+      <input pInputText type="number" min="0" placeholder="Min amount" style="max-width:130px;"
+        [(ngModel)]="minAmount" (ngModelChange)="applyFilters()" aria-label="Minimum total amount"
+        [class.field-error]="amountRangeInvalid">
+      <input pInputText type="number" min="0" placeholder="Max amount" style="max-width:130px;"
+        [(ngModel)]="maxAmount" (ngModelChange)="applyFilters()" aria-label="Maximum total amount"
+        [class.field-error]="amountRangeInvalid">
+      <button *ngIf="hasFilters" pButton type="button" label="Clear filters" icon="pi pi-filter-slash"
+        class="p-button-text p-button-sm" (click)="clearFilters()"></button>
+    </div>
+    <div class="px-3 pb-2" *ngIf="amountRangeInvalid">
+      <small class="field-error-msg">The minimum amount is larger than the maximum, so nothing can match.</small>
+    </div>
+
+    <div class="pb-table-wrap">
+      <table class="table mb-0 pb-table">
+        <thead>
+          <tr>
+            <th crmSort="OrderNumber" [sortPaging]="paging">Order Number</th>
+            <th>Account</th>
+            <th>Opportunity</th>
+            <th>Quote</th>
+            <th crmSort="Status" [sortPaging]="paging">Status</th>
+            <th>Invoiced</th>
+            <th class="text-end">Total Amount</th>
+            <th crmSort="CreatedAt" [sortPaging]="paging">Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let o of paging.items; trackBy: trackById">
+            <td class="text-nowrap">
+              <a class="pb-link" [routerLink]="['/crm/orders', o.id]">{{ o.orderNumber }}</a>
+            </td>
+            <td>
+              <a *ngIf="o.accountId; else noAccountLink" class="pb-link"
+                [routerLink]="['/crm/leads/account-detail', o.accountId]">{{ o.accountName || 'Account' }}</a>
+              <ng-template #noAccountLink><span class="text-muted">{{ o.accountName || '—' }}</span></ng-template>
+            </td>
+            <td>
+              <a *ngIf="o.opportunityId; else noOpportunity" class="pb-link"
+                [routerLink]="['/crm/leads/opportunity-detail', o.opportunityId]">{{ o.opportunityName || 'Opportunity' }}</a>
+              <ng-template #noOpportunity><span class="text-muted">—</span></ng-template>
+            </td>
+            <td class="text-nowrap">
+              <a *ngIf="o.quoteId; else noQuote" class="pb-link" [routerLink]="['/crm/quotes', o.quoteId]">{{ o.quoteNumber }}</a>
+              <ng-template #noQuote><span class="qt-muted-dash">—</span></ng-template>
+            </td>
+            <td><span class="pb-badge" [ngStyle]="statusStyle(o.status)">{{ o.status }}</span></td>
+            <td>
+              <span *ngIf="isInvoiced(o)" class="qt-sync"><i class="pi pi-check-circle"></i> Invoiced</span>
+              <span *ngIf="!isInvoiced(o)" class="qt-muted-dash">—</span>
+            </td>
+            <td class="text-end fw-semibold text-nowrap">{{ o.totalAmount | currency:o.currency:'code':'1.2-2' }}</td>
+            <td class="text-nowrap">{{ o.createdDate | crmDate:'mediumDate' }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <crm-list-paginator [paging]="paging"></crm-list-paginator>
+
+      <div *ngIf="paging.loading && !paging.items.length" class="text-center text-muted py-5" data-test="list-loading">
+        <i class="pi pi-spin pi-spinner me-1"></i>Loading orders...
+      </div>
+      <div *ngIf="paging.error && !paging.loading" class="text-center py-4" role="alert" data-test="list-error">
+        <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The orders could not be read from the server.</p>
+        <p class="text-muted small mb-2">{{ paging.error }}</p>
+        <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="paging.load()"></button>
+      </div>
+      <div *ngIf="paging.total === 0 && !paging.loading && !paging.error" class="text-center py-5">
+        <i class="pi pi-shopping-cart d-block mb-2" style="font-size:2.5rem;opacity:.3;"></i>
+        <ng-container *ngIf="!isFiltered; else noMatch">
+          <p class="fw-bold mb-1">No orders yet</p>
+          <p class="text-muted small mb-0">
+            Create one from a Closed Won opportunity or an accepted quote.
+          </p>
+        </ng-container>
+        <ng-template #noMatch>
+          <p class="text-muted mb-2">No orders match your search and filters.</p>
+          <button pButton type="button" label="Clear filters" class="p-button-outlined p-button-sm"
+            (click)="clearFilters()"></button>
+        </ng-template>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package api.crm.taskcomment.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.TaskComment.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+// A comment on a task (CRMTaskComments). The author and time come from the server.
+message CreateTaskCommentRequest {
+  string task_id = 1;
+  string comment = 2;
+}
+
+message GetTaskCommentsRequest {
+  string task_id = 1;
+}
+
+message TaskCommentResponse {
+  string id = 1;
+  string task_id = 2;
+  string comment = 3;
+  // The user id of the author.
+  string created_by = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message TaskCommentResDtoMessage {
+  int32 status = 1;
+  TaskCommentResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message TaskCommentListResDto {
+  repeated TaskCommentResponse items = 1;
+}
+
+message TaskCommentListResDtoMessage {
+  int32 status = 1;
+  TaskCommentListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message TaskCommentPageResDto {
+  repeated TaskCommentResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message TaskCommentPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  TaskCommentPageResDto data = 4;
+}

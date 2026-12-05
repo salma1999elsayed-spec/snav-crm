@@ -1,0 +1,114 @@
+// The app's sidebar: midnight slate-indigo, light text, muted icons; the active page in emerald with a gold indicator.
+// Colours come from the brand tokens (assets/scss/_brand.scss).
+:host {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  z-index: 999;
+}
+
+.sf-sidebar {
+  width: 56px;
+  height: 100%;
+  background: var(--brand-sidebar-bg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  transition: width 0.25s ease;
+  box-shadow: 1px 0 0 var(--brand-sidebar-divider);
+
+  &:hover {
+    width: 200px;
+
+    .sf-nav-label {
+      opacity: 1;
+      width: auto;
+    }
+  }
+}
+
+.sf-nav {
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: 1;
+
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-thumb { background: var(--brand-sidebar-divider); border-radius: 4px; }
+}
+
+.sf-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  color: var(--brand-sidebar-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+  min-height: 44px;
+  border-left: 3px solid transparent;
+
+  i {
+    font-size: 18px;
+    min-width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+    color: var(--brand-sidebar-muted);
+    transition: color 0.15s;
+  }
+
+  &:hover {
+    background: var(--brand-sidebar-hover);
+    color: var(--brand-sidebar-text);
+    i { color: var(--brand-sidebar-text); }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand-gold);
+    outline-offset: -2px;
+  }
+
+  &.active {
+    background: var(--brand-sidebar-active-bg);
+    color: var(--brand-sidebar-active-text);
+    border-left-color: var(--brand-sidebar-active-indicator);
+    i { color: var(--brand-gold); }
+  }
+}
+
+.sf-nav-label {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  transition: opacity 0.2s ease, width 0.2s ease;
+}
+
+.sf-nav-bottom {
+  padding-bottom: 12px;
+  border-top: 1px solid var(--brand-sidebar-divider);
+  padding-top: 8px;
+}
+
+.sf-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand-primary);
+  color: var(--brand-primary-contrast);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 2px solid var(--brand-gold);
+}

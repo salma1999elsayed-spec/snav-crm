@@ -1,0 +1,557 @@
+<p-toast></p-toast>
+<div class="lead-workspace p-4" style="background:var(--brand-surface-subtle);min-height:100vh;" *ngIf="loadState !== 'ready'">
+  <div *ngIf="loadState === 'loading'" class="bg-white p-5 shadow-sm border-round text-center text-muted" data-test="campaign-loading">
+    <i class="pi pi-spin pi-spinner me-2"></i>Loading campaign…
+  </div>
+  <div *ngIf="loadState === 'error' || loadState === 'notFound'" class="bg-white p-5 shadow-sm border-round text-center" role="alert" data-test="campaign-error">
+    <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>
+      {{ loadState === 'notFound' ? 'This campaign was not found.' : 'The campaign could not be read from the server.' }}</p>
+    <p class="text-muted small mb-3">{{ loadError }}</p>
+    <button *ngIf="loadState === 'error'" pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="load()"></button>
+    <a [routerLink]="['/crm/leads/campaigns']" class="ms-3 small">Back to Campaigns</a>
+  </div>
+</div>
+<div class="lead-workspace p-4" style="background:var(--brand-surface-subtle);min-height:100vh;" *ngIf="loadState === 'ready'">
+  <!-- ══ HEADER ══ -->
+  <div
+    class="sf-unified-header d-flex align-items-center justify-content-between p-3 mb-4 shadow-sm bg-white border-round">
+    <div class="d-flex align-items-center gap-3">
+      <div class="entity-icon" style="background:var(--brand-primary-tint);color:var(--brand-primary);
+           width:40px;height:40px;border-radius:50%;display:flex;
+           align-items:center;justify-content:center;">
+        <i class="pi pi-megaphone" style="font-size:18px;"></i>
+      </div>
+      <div>
+        <span style="font-size:11px;color:var(--brand-text-secondary);">Campaign</span>
+        <h4 class="mb-0 fw-bold">{{ campaign?.name }}</h4>
+        <i class="pi pi-sitemap text-primary" style="cursor:pointer;font-size:16px;" pTooltip="View Campaign Hierarchy"
+          (click)="goToHierarchy()"></i>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <button pButton label="New Note" icon="pi pi-plus" class="p-button-outlined p-button-secondary btn-sf"
+        (click)="openNewNote()"></button>
+      <button pButton label="Edit" icon="pi pi-pencil" class="p-button-outlined p-button-secondary btn-sf"
+        (click)="openEdit()"></button>
+      <button pButton label="Delete" icon="pi pi-trash" class="p-button-outlined p-button-danger btn-sf"
+        (click)="displayDeleteDialog = true"></button>
+      <button pButton icon="pi pi-chevron-down" class="p-button-outlined p-button-secondary"
+        (click)="actionMenu.toggle($event)"></button>
+      <p-menu #actionMenu [model]="actionMenuItems" [popup]="true" appendTo="body"></p-menu>
+    </div>
+  </div>
+  <!-- ══ INFO STRIP ══ -->
+  <div class="bg-white p-3 mb-4 shadow-sm border-round d-flex gap-5">
+    <div>
+      <div style="font-size:11px;color:var(--brand-text-secondary);">Type</div>
+      <div class="fw-bold small">{{ campaign?.type || '—' }}</div>
+    </div>
+    <div>
+      <div style="font-size:11px;color:var(--brand-text-secondary);">Status</div>
+      <span class="sf-status-badge" [ngClass]="getStatusClass(campaign?.status)">
+        {{ campaign?.status }}
+      </span>
+    </div>
+    <div>
+      <div style="font-size:11px;color:var(--brand-text-secondary);">Start Date</div>
+      <div class="fw-bold small">
+        {{ campaign?.startDate ? (campaign.startDate | crmDate:'mediumDate') : '—' }}
+      </div>
+    </div>
+    <div>
+      <div style="font-size:11px;color:var(--brand-text-secondary);">End Date</div>
+      <div class="fw-bold small">
+        {{ campaign?.endDate ? (campaign.endDate | crmDate:'mediumDate') : '—' }}
+      </div>
+    </div>
+  </div>
+  <!-- ══ PERFORMANCE & ROI ══ -->
+  <div class="cmp-kpis mb-4">
+    <div class="cmp-kpi">
+      <div class="cmp-kpi-label">Total Members</div>
+      <div class="cmp-kpi-value">{{ performance.totalMembers }}</div>
+      <div class="cmp-kpi-sub">{{ performance.leads }} leads · {{ performance.contacts }} contacts</div>
+    </div>
+    <div class="cmp-kpi">
+      <div class="cmp-kpi-label">Responses in Campaign</div>
+      <div class="cmp-kpi-value">{{ performance.responses }}</div>
+      <div class="cmp-kpi-sub">{{ performance.responseRate }}% of members</div>
+    </div>
+    <div class="cmp-kpi">
+      <div class="cmp-kpi-label">Opportunities in Campaign</div>
+      <div class="cmp-kpi-value">{{ performance.opportunities }}</div>
+      <div class="cmp-kpi-sub">{{ performance.opportunityValue | currency:'USD':'symbol':'1.0-0' }}</div>
+    </div>
+    <div class="cmp-kpi">
+      <div class="cmp-kpi-label">Value Won Opportunities</div>
+      <div class="cmp-kpi-value cmp-kpi-won">{{ performance.wonValue | currency:'USD':'symbol':'1.0-0' }}</div>
+      <div class="cmp-kpi-sub">{{ performance.wonCount }} won</div>
+    </div>
+    <div class="cmp-kpi" title="(Value Won − Actual Cost) ÷ Actual Cost">
+      <div class="cmp-kpi-label">ROI</div>
+      <div class="cmp-kpi-value" [class.cmp-kpi-won]="(performance.roi ?? 0) > 0" [class.cmp-kpi-lost]="(performance.roi ?? 0) < 0">
+        {{ performance.roi === null ? '—' : (performance.roi + '%') }}
+      </div>
+      <div class="cmp-kpi-sub">
+        Actual cost {{ performance.actualCost | currency:'USD':'symbol':'1.0-0' }} of {{ performance.budgetedCost | currency:'USD':'symbol':'1.0-0' }} budgeted
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ HIERARCHY TOTALS: this campaign and every sub-campaign ══ -->
+  <div class="bg-white p-3 mb-4 shadow-sm border-round" *ngIf="subCampaigns.length">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="fw-bold mb-0"><i class="pi pi-sitemap me-2 text-primary"></i>Campaign Hierarchy totals</h6>
+      <a class="text-primary small" style="cursor:pointer;" (click)="goToHierarchy()">{{ subCampaigns.length }} sub-campaign{{ subCampaigns.length > 1 ? 's' : '' }}</a>
+    </div>
+    <div class="cmp-hier-grid small">
+      <div><span class="text-muted">Members</span> <b>{{ hierarchyPerformance.totalMembers }}</b></div>
+      <div><span class="text-muted">Responses</span> <b>{{ hierarchyPerformance.responses }}</b></div>
+      <div><span class="text-muted">Opportunities</span> <b>{{ hierarchyPerformance.opportunities }}</b> ({{ hierarchyPerformance.opportunityValue | currency:'USD':'symbol':'1.0-0' }})</div>
+      <div><span class="text-muted">Won</span> <b>{{ hierarchyPerformance.wonValue | currency:'USD':'symbol':'1.0-0' }}</b></div>
+      <div><span class="text-muted">Budgeted Cost</span> <b>{{ hierarchyPerformance.budgetedCost | currency:'USD':'symbol':'1.0-0' }}</b></div>
+      <div><span class="text-muted">Actual Cost</span> <b>{{ hierarchyPerformance.actualCost | currency:'USD':'symbol':'1.0-0' }}</b></div>
+      <div><span class="text-muted">ROI</span> <b>{{ hierarchyPerformance.roi === null ? '—' : (hierarchyPerformance.roi + '%') }}</b></div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- ══ LEFT — Related & Details ══ -->
+    <div class="col-md-8">
+      <div class="bg-white border-round shadow-sm">
+        <!-- Tabs -->
+        <div class="d-flex border-bottom px-3">
+          <button class="btn btn-link text-decoration-none px-3 py-2"
+            [style.color]="activeTab==='related' ? 'var(--brand-primary)' : 'var(--brand-text-secondary)'"
+            [style.border-bottom]="activeTab==='related' ? '2px solid var(--brand-primary)' : 'none'"
+            (click)="activeTab='related'">Related</button>
+          <button class="btn btn-link text-decoration-none px-3 py-2"
+            [style.color]="activeTab==='details' ? 'var(--brand-primary)' : 'var(--brand-text-secondary)'"
+            [style.border-bottom]="activeTab==='details' ? '2px solid var(--brand-primary)' : 'none'"
+            (click)="activeTab='details'">Details</button>
+        </div>
+        <!-- Related Tab -->
+        <div *ngIf="activeTab === 'related'" class="p-4">
+          <!-- Attachments -->
+<div class="mb-4">            <crm-record-files recordType="campaign" [recordId]="campaignId"></crm-record-files>          </div>
+          <!-- Campaign Members -->
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="fw-bold mb-0">
+                <i class="pi pi-users me-2 text-primary"></i>
+                Campaign Members<ng-container *ngIf="!membersLoading && !membersError"> ({{ members.length }})</ng-container>
+              </h6>
+              <!-- An aborted or completed campaign takes no new members: the buttons say so. -->
+              <div class="d-flex gap-2" [title]="acceptsMembers ? '' : closedReason">
+                <button pButton label="Add Leads" icon="pi pi-user" class="p-button-outlined p-button-secondary"
+                  style="font-size:12px;padding:4px 10px;" [disabled]="!acceptsMembers" (click)="openAddLeads()"></button>
+                <button pButton label="Add Contacts" icon="pi pi-users" class="p-button-outlined p-button-secondary"
+                  style="font-size:12px;padding:4px 10px;" [disabled]="!acceptsMembers" (click)="openAddContacts()"></button>
+              </div>
+            </div>
+            <div *ngIf="membersLoading" class="text-center py-3 text-muted small" data-test="members-loading">
+              <i class="pi pi-spin pi-spinner me-1"></i>Loading members…
+            </div>
+            <div *ngIf="membersError && !membersLoading" class="text-center py-3 small" role="alert" data-test="members-error">
+              <span style="color:var(--brand-danger);">The members could not be read from the server: {{ membersError }}</span>
+              <a href="javascript:void(0)" class="ms-1" (click)="loadMembers()">Try again</a>
+            </div>
+            <div *ngIf="!membersLoading && !membersError && members.length === 0" class="text-center py-3 text-muted small">
+              No campaign members yet.
+            </div>
+            <table *ngIf="!membersLoading && !membersError && members.length > 0" class="w-100 sf-table">
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Name</th>
+                  <th>Added Date</th>
+                  <th style="width:3rem"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let m of members">
+                  <td>{{ m.memberType }}</td>
+                  <td>
+                    <p-dropdown [options]="memberStatusOptions(m)" [ngModel]="m.status" (ngModelChange)="changeMemberStatus(m, $event)"
+                      [disabled]="memberBusy" appendTo="body" styleClass="w-100"></p-dropdown>
+                    <small *ngIf="isResponse(m)" class="cmp-responded"><i class="pi pi-check-circle"></i> Responded</small>
+                  </td>
+                  <td>
+                    <a class="text-primary fw-bold" style="cursor:pointer;text-decoration:none;"
+                      [routerLink]="m.memberType === 'Contact'
+                        ? ['/crm/leads/contact-detail', m.contactId]
+                        : ['/crm/leads/detail', m.contactId]">
+                      {{ m.contactName }}
+                    </a>
+                  </td>
+                  <td>{{ m.addedDate | crmDate:'mediumDate' }}</td>
+                  <td>
+                    <button type="button" class="btn btn-link p-0 text-danger" [disabled]="memberBusy" title="Remove from campaign"
+                      (click)="removeMember(m)"><i class="pi pi-times"></i></button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div *ngIf="!membersLoading && !membersError && members.length > 0" class="text-center mt-2">
+              <span class="text-primary small">{{ members.length }} member(s) total</span>
+            </div>
+          </div>
+
+          <!-- Notes -->
+          <div class="mt-4">
+            <crm-record-notes recordType="campaign" [recordId]="campaignId" [limit]="0"></crm-record-notes>
+          </div>
+        </div>
+        <!-- Details Tab -->
+        <div *ngIf="activeTab === 'details'" class="p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div style="font-size:11px;color:var(--brand-text-secondary);">Campaign Name</div>
+              <div class="fw-bold small">{{ campaign?.name }}</div>
+            </div>
+            <div class="col-md-6">
+              <div style="font-size:11px;color:var(--brand-text-secondary);">Status</div>
+              <div class="small">{{ campaign?.status }}</div>
+            </div>
+            <div class="col-md-6">
+              <div style="font-size:11px;color:var(--brand-text-secondary);">Type</div>
+              <div class="small">{{ campaign?.type || '—' }}</div>
+            </div>
+            <div class="col-md-6">
+              <div style="font-size:11px;color:var(--brand-text-secondary);">Description</div>
+              <crm-description class="small" [text]="campaign?.description"></crm-description>
+            </div>
+            <div class="col-md-6">
+              <div style="font-size:11px;color:var(--brand-text-secondary);">Start Date</div>
+              <div class="small">
+                {{ campaign?.startDate ? (campaign.startDate | crmDate:'mediumDate') : '—' }}
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div style="font-size:11px;color:var(--brand-text-secondary);">End Date</div>
+              <div class="small">
+                {{ campaign?.endDate ? (campaign.endDate | crmDate:'mediumDate') : '—' }}
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div style="font-size:11px;color:var(--brand-text-secondary);">Budgeted Cost</div>
+              <div class="small">
+                {{ campaign?.budgetedCost ? ('$' + (campaign.budgetedCost | number:'1.2-2')) : '—' }}
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div style="font-size:11px;color:var(--brand-text-secondary);">Actual Cost</div>
+              <div class="small">
+                {{ campaign?.actualCost ? ('$' + (campaign.actualCost | number:'1.2-2')) : '—' }}
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div style="font-size:11px;color:var(--brand-text-secondary);">Expected Revenue</div>
+              <div class="small">
+                {{ campaign?.expectedRevenue ? ('$' + (campaign.expectedRevenue | number:'1.2-2')) : '—' }}
+              </div>
+            </div>
+            <div class="col-md-6" title="Sum of Amount over this campaign's Closed Won opportunities">
+              <div style="font-size:11px;color:var(--brand-text-secondary);">Total Revenue Generated</div>
+              <div class="small fw-bold" style="color:var(--brand-success);">
+                ${{ campaignRevenueRollup.totalRevenueGenerated | number:'1.2-2' }}
+                <span class="text-muted fw-normal" style="font-size:11px;">
+                  ({{ campaignRevenueRollup.closedWonCount }} of {{ campaignRevenueRollup.totalOpportunities }} won)
+                </span>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div style="font-size:11px;color:var(--brand-text-secondary);">Num Sent</div>
+              <div class="small">{{ campaign?.numSent || '0' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- ══ RIGHT — Activity ══ -->
+    <div class="col-md-4">
+      <div class="bg-white border-round shadow-sm p-4">
+        <h6 class="fw-bold border-bottom pb-2">Activity</h6>
+        <div class="text-muted small mb-1">
+          Filters: All time • All activities • All types
+        </div>
+        <div class="d-flex gap-2 mb-3">
+          <span class="text-primary small" style="cursor:pointer;">Refresh</span>
+          <span class="text-muted small">|</span>
+          <span class="text-primary small" style="cursor:pointer;">Expand All</span>
+        </div>
+        <div class="border-round p-2 mb-3" style="background:var(--brand-surface-hover);font-size:13px;font-weight:600;">
+          Upcoming & Overdue
+        </div>
+        <div class="text-center py-3 text-muted small">
+          <p class="mb-1">No activities to show.</p>
+          <p class="mb-0">Get started by sending an email, scheduling a task, and more.</p>
+        </div>
+        <hr style="opacity:0.1;">
+        <div class="text-center text-muted small">
+          No past activity. Past meetings and tasks marked as done show up here.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- ══ EDIT DIALOG ══ -->
+<p-dialog header="Edit {{ campaign?.name }}" [(visible)]="displayEditDialog" [modal]="true" [style]="{width:'700px'}"
+  appendTo="body">
+  <div class="p-3">
+    <div class="text-end small text-muted mb-3">
+      <span class="text-danger">*</span> = Required Information
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="small fw-bold">Status</label>
+        <p-dropdown [options]="campaignStatuses" [(ngModel)]="editForm.status" class="w-100"
+          styleClass="w-100"></p-dropdown>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="small fw-bold"><span class="text-danger">*</span> Campaign Name</label>
+      <input pInputText class="w-100" [(ngModel)]="editForm.name">
+    </div>
+    <!-- Active -->
+    <div class="mb-3 d-flex align-items-center gap-2">
+      <p-checkbox [(ngModel)]="editForm.isActive" [binary]="true" inputId="active"></p-checkbox>
+      <label for="active" class="small fw-bold mb-0">Active</label>
+    </div>
+    <!-- Type -->
+    <div class="mb-3">
+      <label class="small fw-bold">Type</label>
+      <p-dropdown [options]="campaignTypes" [(ngModel)]="editForm.type" class="w-100" styleClass="w-100"></p-dropdown>
+    </div>
+    <!-- Parent Campaign -->
+    <div class="mb-3">
+      <label class="small fw-bold">Parent Campaign</label>
+      <p-dropdown [options]="availableCampaigns" [(ngModel)]="editForm.parentCampaignId"
+        placeholder="Search Campaigns..." [showClear]="true" [filter]="true" filterBy="label" class="w-100"
+        styleClass="w-100"></p-dropdown>
+    </div>
+    <!-- Description -->
+    <div class="mb-3">
+      <label class="small fw-bold">Description</label>
+      <textarea pInputText class="w-100" rows="3" [(ngModel)]="editForm.description"></textarea>
+    </div>
+    <!-- lanning -->
+    <div class="p-3 border-round mb-3" style="background:var(--brand-surface-hover);">
+      <h6 class="fw-bold text-primary mb-3">Planning</h6>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="small fw-bold mb-1 d-block">Start Date</label>
+          <p-calendar [(ngModel)]="editForm.startDate" [showIcon]="true" appendTo="body"
+            styleClass="w-100"></p-calendar>
+        </div>
+        <div class="col-md-6">
+          <label class="small fw-bold mb-1 d-block">Expected Revenue in Campaign</label>
+          <p-inputNumber [(ngModel)]="editForm.expectedRevenue" mode="currency" currency="USD" locale="en-US"
+            class="w-100" styleClass="w-100"></p-inputNumber>
+        </div>
+        <div class="col-md-6">
+          <label class="small fw-bold mb-1 d-block">End Date</label>
+          <p-calendar [(ngModel)]="editForm.endDate" [showIcon]="true" appendTo="body" styleClass="w-100"></p-calendar>
+        </div>
+        <div class="col-md-6">
+          <label class="small fw-bold mb-1 d-block">Budgeted Cost in Campaign</label>
+          <p-inputNumber [(ngModel)]="editForm.budgetedCost" mode="currency" currency="USD" locale="en-US" class="w-100"
+            styleClass="w-100"></p-inputNumber>
+        </div>
+        <div class="col-md-6">
+          <label class="small fw-bold mb-1 d-block">Num Sent in Campaign</label>
+          <p-inputNumber [(ngModel)]="editForm.numSent" class="w-100" styleClass="w-100"></p-inputNumber>
+        </div>
+        <div class="col-md-6">
+          <label class="small fw-bold mb-1 d-block">Actual Cost in Campaign</label>
+          <p-inputNumber [(ngModel)]="editForm.actualCost" mode="currency" currency="USD" locale="en-US" class="w-100"
+            styleClass="w-100"></p-inputNumber>
+        </div>
+      </div>
+    </div>
+    <div class="p-3 border-round" style="background:var(--brand-surface-hover);">
+      <h6 class="fw-bold text-primary mb-3">Results</h6>
+      <div class="row g-2" style="font-size:13px;">
+        <div class="col-md-6">
+          <span class="text-muted">Responses in Campaign</span>
+          <span class="ms-2 fw-bold">{{ performance.responses }}</span>
+        </div>
+        <div class="col-md-6">
+          <span class="text-muted">Leads in Campaign</span>
+          <span class="ms-2 fw-bold">
+            {{ leadsCount }}
+          </span>
+        </div>
+        <div class="col-md-6">
+          <span class="text-muted">Contacts in Campaign</span>
+          <span class="ms-2 fw-bold">
+            {{ contactsCount }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="displayEditDialog=false"></button>
+    <button pButton label="Save" class="p-button-primary px-4" [loading]="savingEdit" [disabled]="savingEdit" (click)="saveEdit()"></button>
+  </ng-template>
+</p-dialog>
+<!-- ══ DELETE DIALOG ══ -->
+<p-dialog header="Delete Campaign" [(visible)]="displayDeleteDialog" [modal]="true" [style]="{width:'400px'}"
+  appendTo="body">
+  <div class="p-3 text-center">
+    <p>Are you sure you want to delete <strong>"{{ campaign?.name }}"</strong>?</p>
+  </div>
+  <ng-template pTemplate="footer">
+    <div class="d-flex justify-content-center gap-2">
+      <button pButton label="Cancel" class="p-button-outlined p-button-secondary"
+        (click)="displayDeleteDialog=false"></button>
+      <button pButton label="Delete" class="p-button-danger" [loading]="deleting" [disabled]="deleting" (click)="confirmDelete()"></button>
+    </div>
+  </ng-template>
+</p-dialog>
+<!-- New Note Dialog -->
+<p-dialog header="New Note" [(visible)]="displayNewNoteDialog" [modal]="true" [style]="{width:'600px'}" appendTo="body"
+  [draggable]="true">
+  <div class="p-3">
+    <div class="mb-3">
+      <input pInputText class="w-100" [(ngModel)]="newNote.title" placeholder="Untitled Note" style="font-size:16px;border:none;
+        border-bottom:1px solid #e0e0e0;border-radius:0;box-shadow:none;">
+    </div>
+    <div class="mb-2 d-flex align-items-center gap-2">
+      <i class="pi pi-lock text-muted" style="font-size:12px;"></i>
+      <span class="small text-muted">Visibility Set by Record</span>
+    </div>
+    <div class="mb-3">
+      <label class="small fw-bold">Compose text</label>
+      <textarea pInputText class="w-100 mt-1" rows="8" [(ngModel)]="newNote.body" placeholder="Enter a note..."
+        style="resize:vertical;"></textarea>
+    </div>
+    <div class="small text-muted">
+      Related to <span class="text-primary">{{ campaign?.name }}</span>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <div class="d-flex justify-content-end gap-2 w-100">
+      <button pButton label="Cancel" class="p-button-text p-button-secondary"
+        (click)="displayNewNoteDialog=false"></button>
+      <button pButton label="Done" class="p-button-primary" [loading]="savingNote" [disabled]="savingNote" (click)="saveNote()"></button>
+    </div>
+  </ng-template>
+</p-dialog>
+<!-- ══ ADD LEADS DIALOG ══ -->
+<p-dialog header="Add Leads to Campaign" [(visible)]="displayAddLeadsDialog" [modal]="true" [style]="{width:'600px'}"
+  appendTo="body">
+  <div class="p-3">
+    <div class="mb-3">
+      <label class="small fw-bold">Member Status</label>
+      <p-dropdown [options]="memberStatuses" [(ngModel)]="memberStatus" class="w-100" styleClass="w-100"></p-dropdown>
+    </div>
+    <div class="mb-2">
+      <input pInputText type="text" class="w-100" [(ngModel)]="leadSearch" (ngModelChange)="onLeadSearch()" placeholder="Search leads..." />
+    </div>
+    <div style="max-height:300px;overflow-y:auto;">
+      <table class="w-100 sf-table">
+        <thead>
+          <tr>
+            <th style="width:3rem"></th>
+            <th>Name</th>
+            <th>Company</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="loadingLeads"><td colspan="4" class="text-center small text-muted py-3">Loading leads...</td></tr>
+          <tr *ngIf="!loadingLeads && leadsError"><td colspan="4" class="text-center small text-danger py-3">{{ leadsError }}</td></tr>
+          <tr *ngIf="!loadingLeads && !leadsError && !leadChoices.length">
+            <td colspan="4" class="text-center small text-muted py-3">
+              {{ leads.length ? (leadSearch ? 'Nothing matches the search.' : 'All of them are already members of this campaign.') : 'No leads yet.' }}
+            </td>
+          </tr>
+          <tr *ngFor="let lead of (loadingLeads ? [] : leadChoices)" style="cursor:pointer;"
+            [style.background]="isSelected(lead, selectedLeads) ? 'var(--brand-primary-tint)' : ''"
+            (click)="toggleMember(lead, selectedLeads)">
+            <td>
+              <i class="pi" [class.pi-check-circle]="isSelected(lead, selectedLeads)"
+                [class.pi-circle]="!isSelected(lead, selectedLeads)"
+                [style.color]="isSelected(lead, selectedLeads) ? 'var(--brand-primary)' : 'var(--brand-border-strong)'"></i>
+            </td>
+            <td class="fw-bold small">{{ lead.firstName }} {{ lead.lastName }}</td>
+            <td class="small">{{ lead.company || '—' }}</td>
+            <td class="small">{{ lead.status }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <div class="d-flex justify-content-between align-items-center">
+      <span class="small text-muted">{{ selectedLeads.length }} selected</span>
+      <div class="d-flex gap-2">
+        <button pButton label="Cancel" class="p-button-text p-button-secondary"
+          (click)="displayAddLeadsDialog=false"></button>
+        <button pButton label="Add" class="p-button-primary px-4" [loading]="addingMembers" [disabled]="selectedLeads.length === 0 || addingMembers"
+          (click)="submitAddLeads()"></button>
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>
+<!-- ══ ADD CONTACTS DIALOG ══ -->
+<p-dialog header="Add Contacts to Campaign" [(visible)]="displayAddContactsDialog" [modal]="true"
+  [style]="{width:'600px'}" appendTo="body">
+  <div class="p-3">
+    <div class="mb-3">
+      <label class="small fw-bold">Member Status</label>
+      <p-dropdown [options]="memberStatuses" [(ngModel)]="memberStatus" class="w-100" styleClass="w-100"></p-dropdown>
+    </div>
+    <div class="mb-2">
+      <input pInputText type="text" class="w-100" [(ngModel)]="contactSearch" (ngModelChange)="onContactSearch()" placeholder="Search contacts..." />
+    </div>
+    <div style="max-height:300px;overflow-y:auto;">
+      <table class="w-100 sf-table">
+        <thead>
+          <tr>
+            <th style="width:3rem"></th>
+            <th>Name</th>
+            <th>Account</th>
+            <th>Email</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="loadingContacts"><td colspan="4" class="text-center small text-muted py-3">Loading contacts...</td></tr>
+          <tr *ngIf="!loadingContacts && contactsError"><td colspan="4" class="text-center small text-danger py-3">{{ contactsError }}</td></tr>
+          <tr *ngIf="!loadingContacts && !contactsError && !contactChoices.length">
+            <td colspan="4" class="text-center small text-muted py-3">
+              {{ contacts.length ? (contactSearch ? 'Nothing matches the search.' : 'All of them are already members of this campaign.') : 'No contacts yet.' }}
+            </td>
+          </tr>
+          <tr *ngFor="let contact of (loadingContacts ? [] : contactChoices)" style="cursor:pointer;"
+            [style.background]="isSelected(contact, selectedContacts) ? 'var(--brand-primary-tint)' : ''"
+            (click)="toggleMember(contact, selectedContacts)">
+            <td>
+              <i class="pi" [class.pi-check-circle]="isSelected(contact, selectedContacts)"
+                [class.pi-circle]="!isSelected(contact, selectedContacts)"
+                [style.color]="isSelected(contact, selectedContacts) ? 'var(--brand-primary)' : 'var(--brand-border-strong)'"></i>
+            </td>
+            <td class="fw-bold small">{{ contact.firstName }} {{ contact.lastName }}</td>
+            <td class="small">{{ contact.accountName || '—' }}</td>
+            <td class="small">{{ contact.email }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <div class="d-flex justify-content-between align-items-center">
+      <span class="small text-muted">{{ selectedContacts.length }} selected</span>
+      <div class="d-flex gap-2">
+        <button pButton label="Cancel" class="p-button-text p-button-secondary"
+          (click)="displayAddContactsDialog=false"></button>
+        <button pButton label="Add" class="p-button-primary px-4" [loading]="addingMembers" [disabled]="selectedContacts.length === 0 || addingMembers"
+          (click)="submitAddContacts()"></button>
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>

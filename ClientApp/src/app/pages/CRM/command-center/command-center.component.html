@@ -1,0 +1,211 @@
+<div class="cc">
+  <header class="cc-head">
+    <div>
+      <h1 class="cc-title">Command Center</h1>
+      <p class="cc-sub" *ngIf="summary" data-test="scope">
+        {{ isAdmin ? 'Whole workspace' : 'Your team (' + summary.scope.teamSize + (summary.scope.teamSize === 1 ? ' person' : ' people') + ')' }}
+      </p>
+    </div>
+    <div class="cc-status" *ngIf="!blocked">
+      <span class="cc-live" data-test="live" [ngClass]="'cc-live-' + realtimeStatus"
+        [title]="realtimeStatus === 'connected' ? 'Figures refresh as conversations change.' : 'Live updates are paused; figures refresh every 30 seconds or with Refresh.'">
+        <i class="pi pi-circle-fill"></i>{{ realtimeStatus === 'connected' ? 'Live' : realtimeStatus === 'polling' ? 'Offline' : 'Connecting…' }}
+      </span>
+      <span class="cc-updated" *ngIf="summary" data-test="last-updated">Last updated {{ summary.generatedAt | date: 'mediumTime' }}</span>
+      <span class="cc-refreshing" *ngIf="refreshing" data-test="refreshing"><i class="pi pi-spin pi-spinner"></i> Updating…</span>
+      <button pButton type="button" class="p-button-text p-button-sm" icon="pi pi-refresh" label="Refresh" data-test="refresh"
+        [loading]="loading" (click)="refreshNow()"></button>
+    </div>
+  </header>
+
+  <!-- No access, signed out, or no such endpoint: nothing else to show. -->
+  <section class="cc-blocked" *ngIf="blocked" data-test="blocked" role="alert">
+    <i class="pi" [ngClass]="error?.kind === 'not-a-manager' ? 'pi-lock' : 'pi-exclamation-circle'"></i>
+    <h2>{{ error?.kind === 'not-a-manager' ? 'Managers and administrators only' : 'Not available' }}</h2>
+    <p>{{ error?.message }}</p>
+    <a routerLink="/crm/dashboard" *ngIf="error?.kind === 'not-a-manager'">Go to your dashboard</a>
+  </section>
+
+  <ng-container *ngIf="!blocked">
+    <!-- Global filter bar -->
+    <form class="cc-filters" (ngSubmit)="apply()" data-test="filters">
+      <label>From <input type="date" name="from" data-test="filter-from" [(ngModel)]="form.from" /></label>
+      <label>To <input type="date" name="to" data-test="filter-to" [(ngModel)]="form.to" /></label>
+      <label>Owner
+        <select name="ownerId" data-test="filter-owner" [(ngModel)]="form.ownerId">
+          <option value="">Everyone</option>
+          <option *ngFor="let person of team" [value]="person.id">{{ person.name }}</option>
+        </select>
+      </label>
+      <label>Channel
+        <select name="channel" data-test="filter-channel" [(ngModel)]="form.channel">
+          <option value="">All channels</option>
+          <option *ngFor="let c of channels" [value]="c">{{ channelLabels[c] }}</option>
+        </select>
+      </label>
+      <label>High value ≥
+        <input pInputText type="text" inputmode="decimal" name="threshold" data-test="filter-threshold" [(ngModel)]="form.threshold"
+          [placeholder]="summary ? amount(summary.filters.highValueThreshold) : '10,000'" />
+      </label>
+      <div class="cc-filter-actions">
+        <button pButton type="submit" class="p-button-sm" label="Apply" data-test="apply" [disabled]="loading"></button>
+        <button pButton type="button" class="p-button-sm p-button-text" label="Reset" data-test="reset" [disabled]="loading" (click)="reset()"></button>
+      </div>
+      <p class="cc-threshold" *ngIf="summary" data-test="threshold">
+        High value means {{ amount(summary.filters.highValueThreshold) }} or more ({{ thresholdSourceLabel() }}).
+      </p>
+    </form>
+    <div class="cc-error" *ngIf="formMessage" data-test="form-error" role="alert">{{ formMessage }}</div>
+    <div class="cc-error" *ngIf="error" data-test="error" role="alert">{{ error.message }}</div>
+    <p class="cc-muted" *ngIf="loading && !summary">Loading…</p>
+
+    <div class="cc-grid" *ngIf="summary as s">
+      <!-- 0. The AI executive brief (on demand, for the applied filters) -->
+      <section class="cc-card cc-wide cc-brief" data-test="brief" aria-label="AI executive brief">
+        <div class="cc-brief-head">
+          <h2><i class="pi pi-bolt"></i> AI executive brief</h2>
+          <button pButton type="button" class="p-button-sm p-button-outlined" data-test="brief-generate" *ngIf="briefAvailable"
+            [icon]="brief ? 'pi pi-refresh' : 'pi pi-bolt'" [label]="brief ? 'Regenerate' : 'Generate brief'"
+            [loading]="briefLoading" [disabled]="briefLoading" (click)="generateBrief()"></button>
+        </div>
+        <div class="cc-brief-note" *ngIf="briefProblem as problem" data-test="brief-note" [attr.data-kind]="problem.kind" role="status">
+          {{ problem.text }}
+        </div>
+        <p class="cc-muted" *ngIf="!brief && !briefProblem && !briefLoading" data-test="brief-empty">
+          A short AI summary of these figures: what stands out, what to do first, and the risk to watch.
+        </p>
+        <ng-container *ngIf="brief">
+          <p class="cc-brief-headline" data-test="brief-headline">{{ brief.headline }}</p>
+          <ol class="cc-brief-priorities">
+            <li *ngFor="let p of brief.priorities" data-test="brief-priority">{{ p }}</li>
+          </ol>
+          <p class="cc-brief-risk" data-test="brief-risk"><span class="cc-tag cc-tag-warn">Risk watch</span> {{ brief.riskWatch }}</p>
+          <small class="cc-muted">AI-written from the aggregated figures above (no customer names); check before acting on it.</small>
+        </ng-container>
+      </section>
+
+      <!-- 1. Pipeline & revenue by channel -->
+      <section class="cc-card cc-wide" data-test="pipeline">
+        <h2>Pipeline &amp; revenue by channel</h2>
+        <div class="cc-kpis">
+          <div class="cc-kpi"><span>Open pipeline</span><strong data-test="kpi-open">{{ amount(s.pipeline.totals.openAmount) }}</strong>
+            <small>{{ s.pipeline.totals.openCount }} open deals</small></div>
+          <div class="cc-kpi"><span>Weighted pipeline</span><strong data-test="kpi-weighted">{{ amount(s.pipeline.totals.weightedAmount) }}</strong></div>
+          <div class="cc-kpi"><span>Won</span><strong data-test="kpi-won">{{ amount(s.pipeline.totals.wonAmount) }}</strong>
+            <small>{{ s.pipeline.totals.wonCount }} deals</small></div>
+          <div class="cc-kpi"><span>Lost</span><strong data-test="kpi-lost">{{ s.pipeline.totals.lostCount }}</strong>
+            <small>{{ amount(s.pipeline.totals.lostAmount) }}</small></div>
+          <div class="cc-kpi"><span>Win rate</span><strong data-test="kpi-winrate">{{ percent(s.pipeline.totals.winRate) }}</strong></div>
+        </div>
+        <div class="cc-split" *ngIf="s.pipeline.byChannel.length; else noDeals">
+          <div class="cc-chart" data-test="pipeline-chart">
+            <apx-chart [series]="chartSeries" [chart]="chart" [xaxis]="chartXaxis" [plotOptions]="chartOptions.plotOptions"
+              [dataLabels]="chartOptions.dataLabels" [colors]="chartOptions.colors" [yaxis]="chartOptions.yaxis"
+              [tooltip]="chartOptions.tooltip" [legend]="chartOptions.legend"></apx-chart>
+          </div>
+          <table class="cc-table">
+            <thead><tr><th>Channel</th><th>Open</th><th>Weighted</th><th>Won</th><th>Lost</th><th>Win rate</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let row of s.pipeline.byChannel; trackBy: trackByChannel" data-test="pipeline-row" [attr.data-channel]="row.channel">
+                <td>{{ channelLabel(row.channel) }}</td>
+                <td>{{ amount(row.openAmount) }} <small>({{ row.openCount }})</small></td>
+                <td>{{ amount(row.weightedAmount) }}</td>
+                <td>{{ amount(row.wonAmount) }} <small>({{ row.wonCount }})</small></td>
+                <td>{{ row.lostCount }}</td>
+                <td data-test="row-winrate">{{ percent(row.winRate) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #noDeals><p class="cc-muted" data-test="pipeline-empty">No deals match these filters.</p></ng-template>
+      </section>
+
+      <!-- 2. SLA & speed to lead -->
+      <section class="cc-card" data-test="sla">
+        <h2>SLA &amp; speed to lead</h2>
+        <div class="cc-kpis cc-kpis-2">
+          <div class="cc-kpi"><span>Median first response</span><strong data-test="kpi-first-response">{{ duration(s.sla.medianFirstResponseMinutes) }}</strong>
+            <small>{{ s.sla.answeredConversations }} answered of {{ s.sla.conversations }}</small></div>
+          <div class="cc-kpi"><span>Answered within SLA</span><strong data-test="kpi-within-sla">{{ percent(s.sla.withinSlaPercent) }}</strong>
+            <small>{{ s.sla.answeredWithinSla }} of {{ s.sla.eligibleConversations }} due</small></div>
+          <div class="cc-kpi"><span>Median speed to lead</span><strong data-test="kpi-speed">{{ duration(s.sla.medianSpeedToLeadMinutes) }}</strong>
+            <small>{{ s.sla.leadsTouched }} of {{ s.sla.leads }} leads contacted</small></div>
+          <div class="cc-kpi" [class.cc-kpi-warn]="s.sla.leadsAwaitingFirstTouch > 0"><span>Untouched leads</span>
+            <strong data-test="kpi-untouched">{{ s.sla.leadsAwaitingFirstTouch }}</strong></div>
+        </div>
+      </section>
+
+      <!-- 3. Exception & risk radar -->
+      <section class="cc-card" data-test="risk">
+        <h2>Risk radar</h2>
+        <h3>Breached conversations <span class="cc-count" data-test="breached-count">{{ s.risk.breachedConversationCount }}</span></h3>
+        <ul class="cc-list" *ngIf="s.risk.breachedConversations.length; else noBreaches">
+          <li *ngFor="let b of s.risk.breachedConversations; trackBy: trackById" data-test="breached-row">
+            <a [routerLink]="'/crm/conversations'" [queryParams]="{ id: b.conversationId }" data-test="breached-link">{{ b.customer }}</a>
+            <span class="cc-tag">{{ channelLabel(b.channelType) }}</span>
+            <span class="cc-muted">{{ ownerName(b.ownerId) }} · {{ b.answered ? 'answered ' + duration(b.minutesOverdue) + ' late' : duration(b.minutesOverdue) + ' overdue' }}</span>
+          </li>
+        </ul>
+        <ng-template #noBreaches><p class="cc-muted">No breached conversations.</p></ng-template>
+
+        <h3>High-value deals at risk <small>(≥ {{ amount(s.filters.highValueThreshold) }})</small></h3>
+        <ul class="cc-list" *ngIf="s.risk.highValue.length; else noHighValue">
+          <li *ngFor="let h of s.risk.highValue; trackBy: trackById" data-test="highvalue-row" [attr.data-kind]="h.kind">
+            <a [routerLink]="opportunityRoute(h.opportunityId)" data-test="highvalue-opportunity">{{ h.opportunityName || 'Opportunity' }}</a>
+            <strong>{{ amount(h.amount) }}</strong>
+            <span class="crm-badge-vip" data-test="highvalue-badge"><i class="pi pi-star-fill" aria-hidden="true"></i> High value</span>
+            <ng-container *ngIf="h.kind === 'AwaitingReply'">
+              <span class="cc-tag cc-tag-danger">Customer waiting</span>
+              <a *ngIf="h.conversationId" [routerLink]="'/crm/conversations'" [queryParams]="{ id: h.conversationId }" data-test="highvalue-conversation">
+                {{ h.customer || 'Open conversation' }}</a>
+            </ng-container>
+            <span class="cc-tag cc-tag-warn" *ngIf="h.kind === 'StalledOpportunity'">No activity for {{ h.daysSinceActivity }} days</span>
+          </li>
+        </ul>
+        <ng-template #noHighValue><p class="cc-muted">No high-value deal at risk.</p></ng-template>
+
+        <h3>Channel accounts needing attention</h3>
+        <ul class="cc-list" *ngIf="s.risk.channelAccounts.length; else channelsOk">
+          <li *ngFor="let a of s.risk.channelAccounts; trackBy: trackById" data-test="channel-alert" [attr.data-status]="a.status">
+            <span class="cc-tag" [ngClass]="a.status === 'Error' ? 'cc-tag-danger' : 'cc-tag-warn'">{{ a.status }}</span>
+            <a *ngIf="isAdmin; else plainName" routerLink="/crm/settings/channels" data-test="channel-alert-link">{{ a.name }}</a>
+            <ng-template #plainName><span data-test="channel-alert-name">{{ a.name }}</span></ng-template>
+            <span class="cc-muted">{{ channelLabel(a.channelType) }}<ng-container *ngIf="a.lastError"> · {{ a.lastError }}</ng-container></span>
+          </li>
+          <li class="cc-muted" *ngIf="!isAdmin" data-test="channel-alert-hint">Ask a workspace administrator to reconnect these.</li>
+        </ul>
+        <ng-template #channelsOk><p class="cc-muted">All channel accounts are connected.</p></ng-template>
+      </section>
+
+      <!-- 4. Channel & team snapshot -->
+      <section class="cc-card cc-wide" data-test="snapshot">
+        <h2>Channel &amp; team snapshot</h2>
+        <div class="cc-split">
+          <table class="cc-table">
+            <thead><tr><th>Channel</th><th>Conversations</th><th>Leads</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let v of s.snapshot.byChannel; trackBy: trackByChannel" data-test="volume-row" [attr.data-channel]="v.channel">
+                <td>{{ channelLabel(v.channel) }}</td><td>{{ v.conversations }}</td><td>{{ v.leads }}</td>
+              </tr>
+              <tr *ngIf="!s.snapshot.byChannel.length"><td colspan="3" class="cc-muted">Nothing came in for these filters.</td></tr>
+            </tbody>
+          </table>
+          <table class="cc-table">
+            <thead><tr><th>Rep</th><th>Open conversations</th><th>Breached</th><th>Avg first response</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let r of s.snapshot.reps; trackBy: trackById" data-test="rep-row" [attr.data-user]="r.userId">
+                <td>{{ r.name || ownerName(r.userId) }}</td>
+                <td>{{ r.openConversations }}</td>
+                <td [class.cc-text-danger]="r.breachedOpenConversations > 0">{{ r.breachedOpenConversations }}</td>
+                <td>{{ duration(r.averageFirstResponseMinutes) }}</td>
+              </tr>
+              <tr *ngIf="s.snapshot.unassignedOpenConversations > 0" data-test="unassigned-row">
+                <td><a routerLink="/crm/conversations">Unassigned</a></td><td>{{ s.snapshot.unassignedOpenConversations }}</td><td></td><td></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </ng-container>
+</div>

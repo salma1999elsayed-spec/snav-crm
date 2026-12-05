@@ -1,0 +1,71 @@
+
+syntax = "proto3";
+package api.crm.department.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\crm\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\department\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.crm.department.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/timestamp.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateDepartmentRequest{
+	google.protobuf.StringValue Name = 1;
+	google.protobuf.StringValue ManagerUserId = 2;
+
+}
+
+message UpdateDepartmentRequest{
+	google.protobuf.StringValue Id = 1;
+	google.protobuf.StringValue Name = 2;
+	google.protobuf.StringValue ManagerUserId = 3;
+	
+
+
+}
+
+message DepartmentResponse {
+	google.protobuf.StringValue Id = 1;
+	google.protobuf.StringValue Name = 2;
+	google.protobuf.StringValue ManagerUserId = 3;
+	
+	
+}
+
+message DeleteDepartmentRequest{
+	string Id = 1 ;
+}
+message DepartmentResDtoMessage{
+		int32 status = 1;
+	DepartmentResponse data = 2;
+	map<string, string> errors = 3;
+	google.protobuf.StringValue title = 4;
+}
+
+
+message DepartmentPageResDto {
+	repeated DepartmentResponse items = 1;
+	api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message DepartmentPageResDtoMessage {
+	int32 status = 1;
+	google.protobuf.StringValue title = 2;
+	map<string, string> errors = 3;
+	DepartmentPageResDto data = 4;
+}
+
+message DepartmentListResDto{
+	repeated DepartmentResponse items = 1;
+}
+
+message DepartmentListResDtoMessage {
+	int32 status = 1;
+	google.protobuf.StringValue title = 2;
+	map<string, string> errors = 3;
+	DepartmentListResDto data = 4;
+}
+
+
+	

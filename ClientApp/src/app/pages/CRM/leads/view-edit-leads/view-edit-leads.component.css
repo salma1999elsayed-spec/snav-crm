@@ -1,0 +1,41 @@
+.card {
+    border-radius: 10px;
+    border: none;
+}
+
+h6 {
+    font-weight: bold;
+    color: #555;
+    margin-top: 10px;
+}
+
+.col-form-label {
+    font-size: 14px;
+    color: var(--brand-text-secondary);
+}
+
+input, .p-dropdown {
+    border: 1px solid var(--brand-border-strong) !important;
+}
+
+.active-step {
+    font-weight: bold;
+    color: var(--brand-primary);
+    border-bottom: 2px solid var(--brand-primary);
+}
+/* 1. Pipeline Stages (Arrow effect) */
+.step-arrow {
+  padding: 10px 30px;
+  background: var(--brand-surface-subtle);
+  color: var(--brand-text-secondary);
+  clip-path: polygon(90% 0%, 100% 50%, 90% 100%, 0% 100%, 10% 50%, 0% 0%);
+  font-weight: 600;
+  font-size: 1.1rem;
+  transition: all 0.3s ease; 
+}
+
+/* حالة الـ Active */
+.step-arrow.active {
+  background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%);
+  color: white;
+}

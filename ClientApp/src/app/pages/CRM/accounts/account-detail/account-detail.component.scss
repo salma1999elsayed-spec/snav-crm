@@ -1,0 +1,819 @@
+@use '../../shared/crm-sf-dialog';
+$sf-blue:        var(--brand-primary);
+$sf-blue-dark:   var(--brand-primary-hover);
+$sf-navy:        #3b5998;
+$sf-text:        var(--brand-text);
+$sf-text-muted:  var(--brand-text-secondary);
+$sf-border:      var(--brand-border);
+$sf-bg-soft:     var(--brand-surface-hover);
+$sf-green:       var(--brand-success);
+$sf-orange:      var(--brand-warning);
+$sf-purple:      var(--brand-secondary);
+$radius:         8px;
+
+* { box-sizing: border-box; }
+
+// SLDS Highlights Bar (Total Open Value / Total Won Value / Data Completeness) — a subtle
+// grey surface distinct from the white header and cards above/below it, with a clean
+// vertical divider between each metric. This block used to live nested inside
+// .sf-unified-header below (a stray missing "}"), where it never matched anything, since in
+// the template these two elements are siblings, not parent/child — it had no effect at all.
+.sf-highlights-metrics {
+  background: var(--brand-surface-hover);
+  border-radius: $radius;
+  border: 1px solid var(--brand-surface-subtle);
+  box-shadow: 0 1px 3px rgba(0,0,0,.05);
+}
+
+.metric-block {
+  min-width: 120px;
+
+  .metric-label {
+    font-size: 11.5px;
+    color: $sf-text-muted;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .metric-value {
+    font-size: 18px;
+  }
+
+  &:not(:last-child) {
+    padding-right: 24px;
+    border-right: 1px solid var(--brand-border);
+  }
+}
+
+.sf-unified-header {
+  background: #fff;
+  border-radius: $radius;
+
+  .account-avatar-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, $sf-navy, $sf-blue);
+    color: #fff;
+    font-weight: 700;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .sf-entity-label {
+    font-size: 11px;
+    color: $sf-text-muted;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    line-height: 1.4;
+  }
+  .sf-entity-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: $sf-text;
+    line-height: 1.3;
+  }
+  .owner-avatar-sm {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, $sf-navy, $sf-blue);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: box-shadow .15s;
+    &:hover { box-shadow: 0 0 0 2px rgba(var(--brand-primary-rgb),.25); }
+  }
+  .sf-btn-new-opp {
+    background: #fff;
+    border: 1px solid $sf-blue;
+    color: $sf-blue;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background .15s;
+    white-space: nowrap;
+
+    &:hover { background: rgba(var(--brand-primary-rgb),.06); }
+  }
+
+  .sf-btn-edit {
+    background: $sf-blue;
+    border: 1px solid $sf-blue;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background .15s;
+
+    &:hover { background: $sf-blue-dark; }
+  }
+  .sf-btn-dropdown {
+    background: #fff;
+    border: 1px solid $sf-border;
+    color: $sf-text-muted;
+    width: 34px;
+    height: 34px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .15s;
+
+    &:hover { background: $sf-bg-soft; }
+  }
+}
+.sf-detail-card,
+.sf-activity-card,
+.sf-related-card,
+.sf-updates-card {
+  background: #fff;
+  border-radius: $radius;
+  box-shadow: 0 1px 3px rgba(0,0,0,.07);
+  border: 1px solid var(--brand-surface-subtle);
+}
+
+.sf-detail-card { padding: 0; overflow: hidden; }
+.sf-activity-card { padding: 16px; }
+
+.sf-detail-section {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--brand-surface-subtle);
+
+  &:last-child { border-bottom: none; }
+}
+
+.sf-section-header {
+  font-size: 13px;
+  font-weight: 700;
+  color: $sf-text;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--brand-surface-subtle);
+}
+
+.sf-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sf-field-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-right: 22px;
+  border-radius: 4px;
+  transition: background .12s;
+  &:hover {
+    background: $sf-bg-soft;
+    margin: 0 -8px;
+    padding: 4px 30px 4px 8px;
+
+    .sf-inline-edit { opacity: 1; }
+  }
+}
+.sf-field-label {
+  font-size: 11.5px;
+  color: $sf-text-muted;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.sf-field-val {
+  font-size: 13.5px;
+  color: $sf-text;
+  word-break: break-word;
+  line-height: 1.45;
+
+  &.text-primary { color: $sf-blue !important; text-decoration: none; }
+}
+
+.sf-inline-edit {
+  position: absolute;
+  right: 0;
+  top: 0;
+  background: none;
+  border: none;
+  color: $sf-text-muted;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 3px;
+  transition: opacity .12s, color .12s;
+
+  &:hover { color: $sf-blue; }
+}
+
+.sf-settings-btn {
+  background: #fff;
+  border: 1px solid $sf-border;
+  color: $sf-text-muted;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:hover { background: $sf-bg-soft; }
+}
+.feed-ctrl-btn {
+  background: none;
+  border: none;
+  color: $sf-blue;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+
+  &:hover { text-decoration: underline; }
+}
+.sf-feed-section { margin-top: 4px; }
+.sf-feed-header {
+  display: flex;
+  align-items: center;
+  padding: 8px 0;
+  cursor: pointer;
+  color: $sf-text-muted;
+}
+.sf-feed-body {
+  display: flex;
+  flex-direction: column;
+}
+.sf-activity-row {
+  display: flex;
+  gap: 12px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--brand-surface-hover);
+
+  &:last-child { border-bottom: none; }
+}
+.sf-act-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 13px;
+
+  &.act-email { background: $sf-blue; }
+  &.act-call  { background: $sf-green; }
+  &.act-task  { background: $sf-purple; }
+  &.act-event { background: $sf-orange; }
+}
+.sf-act-body { flex: 1; min-width: 0; }
+
+.sf-act-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: $sf-text;
+}
+.sf-act-meta {
+  font-size: 12px;
+  color: $sf-text-muted;
+  margin-top: 2px;
+}
+
+.sf-feed-empty {
+  text-align: center;
+  padding: 24px 12px;
+  color: $sf-text-muted;
+  border-top: 1px solid var(--brand-surface-subtle);
+
+  p { margin: 0; }
+}
+
+.sf-feed-divider {
+  height: 1px;
+  background: var(--brand-surface-subtle);
+  margin: 8px 0;
+}
+
+.sf-related-card {
+  overflow: hidden;
+}
+
+.sf-related-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: $sf-bg-soft;
+  border-bottom: 1px solid var(--brand-surface-subtle);
+}
+
+.sf-related-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 12px;
+  flex-shrink: 0;
+
+  &.opp-icon      { background: $sf-orange; }
+  &.files-icon    { background: var(--brand-text-muted); }
+  &.case-icon     { background: var(--brand-danger); }
+  &.quotes-icon   { background: #7f56d9; }
+  &.orders-icon   { background: #0b827c; }
+  &.invoices-icon { background: var(--brand-success); }
+  &.history-icon  { background: $sf-text-muted; }
+  &.contacts-icon { background: $sf-green; }
+}
+
+.sf-related-action {
+  background: #fff;
+  border: 1px solid $sf-border;
+  color: $sf-text-muted;
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .12s;
+
+  &:hover { background: $sf-bg-soft; color: $sf-blue; }
+}
+
+// Text-style "View All" in a card header — for related lists that aren't directly
+// creatable from this page (Quotes/Orders/Invoices/History), so there's still a clear
+// top-right action even without a "+ New" button.
+.sf-related-view-all-link {
+  background: none;
+  border: none;
+  color: $sf-blue;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 4px;
+  transition: background .12s;
+  white-space: nowrap;
+
+  &:hover { background: $sf-bg-soft; text-decoration: underline; }
+}
+
+.sf-related-body {
+  padding: 4px 0;
+}
+
+.sf-related-item {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--brand-surface-hover);
+  transition: background .12s;
+
+  &:hover { background: $sf-bg-soft; }
+  &:last-child { border-bottom: none; }
+}
+
+.sf-related-item-name {
+  display: block;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; }
+}
+
+.sf-related-item-meta {
+  font-size: 12px;
+  color: $sf-text-muted;
+  margin-top: 2px;
+}
+
+.sf-related-view-all {
+  padding: 9px 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border-top: 1px solid var(--brand-surface-subtle);
+
+  &:hover { text-decoration: underline; background: $sf-bg-soft; }
+}
+
+.sf-related-empty {
+  padding: 18px 16px;
+  font-size: 13px;
+  color: $sf-text-muted;
+}
+
+.sf-related-upload {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  border-top: 1px dashed $sf-border;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background .12s;
+
+  &:hover { background: $sf-bg-soft; }
+}
+
+// The template writes sf-related-item-avatar; the selector said sf-related-avatar, so the
+// initial in each related-contact row rendered as bare text with no circle behind it.
+.sf-related-item-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, $sf-purple, #c026d3);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+
+.sf-edit-form-container { padding: 4px 4px 0; }
+
+.sf-form-section {
+  border: 1px solid var(--brand-surface-subtle);
+  border-radius: 6px;
+  padding: 16px;
+}
+
+.sf-section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: $sf-text;
+  margin-bottom: 14px;
+}
+
+.sf-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: $sf-text-muted;
+  margin-bottom: 4px;
+}
+
+.sf-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 4px 4px;
+}
+
+.sf-btn-outline {
+  background: #fff;
+  border: 1px solid $sf-border;
+  color: $sf-text;
+
+  &:hover { background: $sf-bg-soft; }
+}
+
+.sf-btn-primary {
+  background: $sf-blue;
+  border: 1px solid $sf-blue;
+  color: #fff;
+
+  &:hover { background: $sf-blue-dark; }
+}
+
+.sf-delete-btn { font-weight: 600; }
+
+.sf-lookup-group { position: relative; }
+
+.sf-search-area { position: relative; }
+
+.sf-lookup-text-input { padding-right: 32px; }
+
+.sf-search-icon-right {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: $sf-text-muted;
+  font-size: 13px;
+}
+
+.email-composer-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.composer-row {
+  display: flex;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--brand-surface-subtle);
+  gap: 10px;
+}
+
+.row-label {
+  width: 56px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: $sf-text-muted;
+}
+
+.row-content { flex: 1; min-width: 0; }
+
+.action-btn {
+  font-size: 12px;
+  color: $sf-blue;
+  cursor: pointer;
+  font-weight: 600;
+
+  &:hover { text-decoration: underline; }
+}
+
+.animate-fade {
+  animation: fadeIn .15s ease-in;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.sf-updates-card {
+  overflow: hidden;
+}
+
+.sf-updates-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: $sf-bg-soft;
+  border-bottom: 1px solid var(--brand-surface-subtle);
+}
+
+.sf-updates-feed {
+  padding: 8px 0;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.sf-update-item {
+  display: flex;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--brand-surface-hover);
+
+  &:last-child { border-bottom: none; }
+}
+
+.sf-update-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, $sf-navy, $sf-blue);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sf-update-body { flex: 1; min-width: 0; }
+
+.sf-update-author {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-text);
+  margin-bottom: 3px;
+}
+
+.sf-update-time {
+  font-size: 11px;
+  color: var(--brand-text-disabled);
+  font-weight: 400;
+  margin-left: 6px;
+}
+
+.sf-update-text {
+  font-size: 13px;
+  color: var(--brand-text);
+  line-height: 1.5;
+}
+
+.sf-updates-composer {
+  border-top: 1px solid var(--brand-surface-subtle);
+  padding: 10px 14px;
+}
+
+.sf-composer-toolbar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.sf-composer-tool {
+  background: none;
+  border: none;
+  padding: 3px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--brand-text-secondary);
+  transition: background .1s;
+
+  &:hover { background: var(--brand-surface-subtle); color: var(--brand-text); }
+}
+
+.sf-updates-textarea {
+  width: 100%;
+  border: 1px solid var(--brand-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--brand-text);
+  resize: none;
+  outline: none;
+  transition: border-color .15s;
+  font-family: inherit;
+
+  &:focus { border-color: $sf-blue; }
+  &::placeholder { color: var(--brand-text-disabled); }
+}
+
+.sf-composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.sf-composer-attach {
+  background: none;
+  border: none;
+  color: var(--brand-text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 4px;
+
+  &:hover { background: var(--brand-surface-subtle); color: var(--brand-text); }
+}
+
+.sf-composer-share {
+  background: $sf-blue;
+  border: 1px solid $sf-blue;
+  color: #fff;
+  border-radius: 4px;
+  padding: 5px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s;
+
+  &:hover { background: $sf-blue-dark; }
+  &:disabled { opacity: .4; cursor: not-allowed; }
+}
+
+
+@media (max-width: 991px) {
+  .sf-unified-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+
+    .header-right { flex-wrap: wrap; }
+  }
+}
+// ── load states ──────────────────────────────────────────────────────────────
+.ad-load-state {
+  text-align: center;
+  padding: 80px 16px;
+  color: var(--brand-text);
+
+  i { font-size: 2.2rem; opacity: .35; display: block; margin-bottom: 12px; }
+  h5 { font-weight: 700; color: var(--brand-text); }
+}
+
+.ad-inactive-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--brand-danger-tint);
+  border: 1px solid #f5c2bd;
+  color: var(--brand-danger);
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+}
+
+// Active / Inactive beside the account name.
+.ad-status-chip {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--brand-success-tint);
+  color: var(--brand-success);
+  &.ad-status-inactive { background: #fde2df; color: var(--brand-danger); }
+  font-size: 0.7rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+// Key contact on the Contacts list.
+.sf-key-contact-btn {
+  background: none; border: none; padding: 2px 4px; cursor: pointer; color: var(--brand-text-disabled);
+  &.on, &:hover { color: var(--brand-warning); }
+  &:disabled { opacity: .5; cursor: default; }
+}
+.sf-key-contact-badge {
+  font-size: 10px; font-weight: 700; color: var(--brand-warning); background: var(--brand-warning-tint); border-radius: 8px; padding: 1px 6px;
+}
+// Account Hierarchy.
+.sf-hierarchy-row { font-size: 13px; padding: 4px 0; display: flex; align-items: center; flex-wrap: wrap; }
+.sf-hierarchy-self { background: var(--brand-surface-subtle); border-radius: 4px; }
+
+// Edit Account: sections in a two-column grid, with no extra space between rows.
+.sf-account-form {
+  .sf-form-section { padding: 12px 14px; }
+  .sf-form-section + .sf-form-section { margin-top: 10px; }
+  .sf-section-title { margin: 0 0 8px; line-height: 1.3; }
+  .sf-subsection-title { font-size: 12px; font-weight: 700; color: $sf-text; margin-bottom: 6px; min-height: 22px; }
+  .sf-label { margin-bottom: 2px; line-height: 1.3; }
+  textarea { resize: vertical; min-height: 0; }
+}
+
+// The Edit Account dialog's own frame. It used the lead pages' class, whose global rules (once a
+// lead had been opened) padded each section by 1.5rem, added 1.5rem under it and floated its title
+// over the border, so the form was spaced out and misaligned. Scoped to this page.
+:host ::ng-deep .acct-edit-modal {
+  .p-dialog-header { padding: 0.85rem 1.25rem; border-bottom: 1px solid var(--brand-border); }
+  .p-dialog-content { padding: 0.75rem 1.25rem 1rem; }
+  .p-dialog-footer { padding: 0.65rem 1.25rem; border-top: 1px solid var(--brand-border); }
+  .p-inputtext, .p-dropdown { font-size: 13px; }
+  input.p-inputtext { height: 34px; padding-top: 6px; padding-bottom: 6px; }
+  .p-dropdown { height: 34px; align-items: center; }
+  .p-dropdown .p-dropdown-label { padding-top: 6px; padding-bottom: 6px; }
+}
+
+.acct-contact-option {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  small { color: $sf-text-muted; font-size: 11px; }
+}
+
+input.field-error,
+textarea.field-error {
+  border-color: var(--brand-danger) !important;
+  box-shadow: 0 0 0 1px var(--brand-danger) !important;
+}
+.field-error-msg {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--brand-danger);
+
+  i { font-size: 12px; }
+}
+
+// Details: the parent account link, addresses on their lines, long text wrapped.
+.sf-parent-link { text-decoration: none; &:hover { text-decoration: underline; } }
+.sf-address { display: flex; flex-direction: column; }
+.sf-field-wrap { white-space: pre-wrap; word-break: break-word; }
+
+// Account History: one row per changed field.
+.sf-history { padding: 0; }
+.sf-history-row {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--brand-surface-subtle);
+  font-size: 12px;
+  &:last-of-type { border-bottom: 0; }
+}
+.sf-history-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sf-history-field { font-weight: 700; color: $sf-text; }
+.sf-history-meta { color: $sf-text-muted; font-size: 11px; }
+.sf-history-values {
+  display: flex; align-items: center; gap: 6px; margin-top: 3px; min-width: 0;
+  i { font-size: 10px; color: $sf-text-muted; flex-shrink: 0; }
+}
+.sf-history-old, .sf-history-new { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.sf-history-old { color: $sf-text-muted; text-decoration: line-through; }
+.sf-history-new { color: $sf-text; }
+.sf-history-detail { color: $sf-text-muted; margin-top: 3px; word-break: break-word; }
+.sf-history-more {
+  display: block; width: 100%; border: 0; background: none; padding: 8px; font-size: 12px;
+  color: var(--brand-primary); cursor: pointer; &:hover { text-decoration: underline; }
+}

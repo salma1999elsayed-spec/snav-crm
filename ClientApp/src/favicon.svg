@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="171.5 -68 350 350" width="64" height="64">
+  <!-- The SN mark of the SNav logo (assets/images/logo/full-logo.svg), without the bars and the tagline. -->
+  <defs>
+    <linearGradient id="sGoldGrad" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#C7A45B" />
+      <stop offset="30%" stop-color="#9A7534" />
+      <stop offset="52%" stop-color="#D4B36A" />
+      <stop offset="78%" stop-color="#765728" />
+      <stop offset="100%" stop-color="#9B7736" />
+    </linearGradient>
+    <linearGradient id="arrowGoldGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#B0893E" />
+      <stop offset="55%" stop-color="#DFC178" />
+      <stop offset="100%" stop-color="#C49F52" />
+    </linearGradient>
+    <linearGradient id="arrowTealGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0B2A4A" />
+      <stop offset="45%" stop-color="#116779" />
+      <stop offset="100%" stop-color="#229EB0" />
+    </linearGradient>
+    <linearGradient id="navyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0E2C4A" />
+      <stop offset="100%" stop-color="#15375A" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#sGoldGrad)" d="M 314.5 34.5 L 303.5 64.0 C 287.5 53.5 270.0 48.0 253.0 48.0 C 234.5 48.0 223.5 55.5 223.5 67.5 C 223.5 79.0 234.5 84.5 260.0 91.5 C 296.5 101.5 320.5 114.5 320.5 144.5 C 320.5 176.5 293.0 196.0 251.5 196.0 C 225.0 196.0 198.5 188.0 179.5 174.5 L 194.5 144.5 C 211.5 157.0 231.5 164.0 251.0 164.0 C 271.5 164.0 283.5 156.5 283.5 144.5 C 283.5 132.0 272.0 126.0 245.5 119.0 C 210.0 109.5 186.5 96.5 186.5 68.5 C 186.5 37.5 213.5 18.0 253.5 18.0 C 276.5 18.0 298.5 24.0 314.5 34.5 Z" />
+  <polygon fill="url(#navyGrad)" points="349,19 382,19 401,41 349,72" />
+  <path fill="url(#navyGrad)" d="M 366 191 L 391 191 L 391 124 C 378 142 369 165 366 191 Z" />
+  <polygon fill="url(#navyGrad)" points="478,19 514,19 514,191 482,191 425,122 440,83 478,128" />
+  <polygon fill="url(#arrowGoldGrad)" points="323,94 453,18 386,98" />
+  <path fill="url(#arrowTealGrad)" d="M 453 18 L 415 154 L 398 116 C 376 138 365 163 363 191 L 348 191 C 350 150 365 116 386 98 Z" />
+</svg>

@@ -1,0 +1,84 @@
+// Dialog internals shared between screens.
+//
+// A PrimeNG dialog builds its own frame (.p-dialog-header, .p-dialog-content), so those parts do
+// not carry the host component's scope attribute and every screen here reaches them through
+// ::ng-deep <the dialog's styleClass>. The side effect is that such a rule is global once its
+// component's stylesheet is in the document — which is how these particular rules came to be
+// shared: contact-detail's New Event lookup and account-detail's delete confirmation were being
+// painted by rules that live in the Leads screens. Open either page first, without passing through
+// Leads, and the lookup lost its box and the avatar badge its colour.
+//
+// Collected here, verbatim from leads-list/lead-list.component.scss, so a screen that needs them
+// @use's them and no longer depends on which page the user happened to visit first. The rules are
+// unchanged on purpose: the intent is to make the current appearance reliable, not to restyle it.
+//
+// Nothing outside a dialog belongs in this file — a rule under ::ng-deep is global, so keep each
+// one nested under the dialog class that scopes it.
+
+::ng-deep .sf-lightning-dialog {
+  // The border comes from the same rule that styles plain inputs in this dialog; repeated here so
+  // the wrapper is complete on its own rather than inheriting from a sibling screen.
+  .sf-lookup-wrapper {
+    display: flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--brand-text-disabled);
+    min-height: 32px;
+    background: #fff;
+
+    .sf-icon-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 10px;
+
+      &.lead-bg {
+        background: var(--brand-success);
+      }
+
+      &.account-bg {
+        background: var(--brand-secondary);
+      }
+    }
+
+    .sf-lookup-input {
+      border: none !important;
+      flex: 1;
+      font-size: 13px;
+
+      &:focus {
+        box-shadow: none !important;
+      }
+    }
+  }
+
+  .sf-tabs-minimal {
+    border-bottom: 2px solid var(--brand-primary);
+    display: inline-block;
+
+    .active-tab {
+      color: var(--brand-primary);
+      font-weight: bold;
+      padding: 5px 10px;
+      display: inline-block;
+    }
+  }
+
+  .sf-format-hint {
+    font-size: 11px;
+  }
+}
+
+::ng-deep .sf-delete-dialog {
+  .sf-delete-body {
+    border-top: 1px solid var(--brand-border);
+    border-bottom: 1px solid var(--brand-border);
+    font-size: 14px;
+    color: var(--brand-text);
+  }
+}

@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package api.crm.activityemployeeattendee.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.ActivityEmployeeAttendee.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+message CreateActivityEmployeeAttendeeRequest {
+ 
+   
+  string ActivityId=1;
+  string UserId=2;
+}
+
+message UpdateActivityEmployeeAttendeeRequest {
+  string id = 1;
+        string ActivityId=2;
+     string UserId=3;
+ 
+}
+
+message ActivityEmployeeAttendeeResponse {
+  google.protobuf.StringValue id = 1;
+        google.protobuf.StringValue ActivityId=2;
+     google.protobuf.StringValue UserId=3;
+}
+
+message ActivityEmployeeAttendeeResDtoMessage {
+  int32 status = 1;
+  ActivityEmployeeAttendeeResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message ActivityEmployeeAttendeePageResDto { 
+  repeated ActivityEmployeeAttendeeResponse items = 1; 
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2; 
+}
+
+message ActivityEmployeeAttendeePageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ActivityEmployeeAttendeePageResDto data = 4;
+}
+
+message ActivityEmployeeAttendeeListResDto { repeated ActivityEmployeeAttendeeResponse items = 1; }
+
+message ActivityEmployeeAttendeeListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ActivityEmployeeAttendeeListResDto data = 4;
+}

@@ -1,0 +1,26 @@
+.hover-bg:hover { background: #f5f5f5; }
+
+.ald-chosen { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.ald-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 10px; border-radius: 999px;
+  &.ald-chip-some { border: 1px dashed currentColor; }
+}
+.ald-chip-remove {
+  display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+  border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; padding: 0;
+  .pi { font-size: 9px; }
+  &:hover { background: rgba(0, 0, 0, .08); }
+}
+.ald-list { max-height: 220px; overflow-y: auto; border: 1px solid var(--brand-surface-subtle); border-radius: 6px; }
+.ald-option input[type='checkbox'] { width: 15px; height: 15px; cursor: pointer; }
+.ald-create {
+  border: 0; border-bottom: 1px solid var(--brand-surface-subtle); background: transparent; text-align: left;
+  &:disabled { cursor: default; opacity: .7; }
+}
+.ald-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; }
+.ald-error { color: var(--brand-danger); }
+.ald-retry {
+  display: inline-flex; align-items: center; padding: 2px 10px; border: 1px solid var(--brand-border-strong); border-radius: 4px;
+  background: #fff; color: var(--brand-primary); font-size: 12px; cursor: pointer;
+  &:hover { background: var(--brand-surface-subtle); }
+}

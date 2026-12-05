@@ -1,0 +1,551 @@
+<p-toast></p-toast>
+
+<div class="pb-page">
+
+  <div class="text-muted extra-small mb-2">
+    <a class="pb-link" [routerLink]="['/crm/quotes']">Quotes</a>
+    <span class="mx-1">›</span>
+    <span>{{ quote?.quoteNumber || '...' }}</span>
+  </div>
+
+  <div class="pb-card p-4 text-center text-muted" *ngIf="loading && !quote" data-test="quote-loading">
+    <i class="pi pi-spin pi-spinner me-1"></i>Loading the quote...
+  </div>
+
+  <div class="pb-card p-4 text-center" *ngIf="loadError && !loading" role="alert" data-test="quote-error">
+    <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>{{ 'The quote could not be read from the server.' }}</p>
+    <p class="text-muted small mb-2">{{ loadError }}</p>
+    <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="load()"></button>
+  </div>
+
+  <div class="pb-card p-4 text-center" *ngIf="loaded && !quote && !loading && !loadError">
+    <i class="pi pi-exclamation-triangle d-block mb-2 text-warning" style="font-size:2rem;"></i>
+    <p class="fw-bold mb-1">That quote could not be found</p>
+    <p class="text-muted small mb-2">It may have been deleted, along with its opportunity.</p>
+    <a class="pb-link" [routerLink]="['/crm/quotes']">Back to all quotes</a>
+  </div>
+
+  <ng-container *ngIf="quote">
+
+    <!-- Header -->
+    <div class="pb-card mb-3">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 p-3">
+        <div class="d-flex align-items-start gap-2">
+          <button pButton type="button" icon="pi pi-arrow-left" [label]="backLabel" data-test="quote-back"
+            class="p-button-text p-button-secondary p-button-sm flex-shrink-0" (click)="goBack()"></button>
+          <div>
+          <div class="text-muted extra-small">Quote · {{ quote.quoteNumber }}</div>
+          <h4 class="fw-bold mb-1">{{ quote.name }}</h4>
+          <div class="d-flex gap-2 flex-wrap align-items-center">
+            <span class="pb-badge" [ngStyle]="statusStyle(quote.status)">{{ quote.status }}</span>
+            <span class="pb-badge pb-badge-ok" *ngIf="quote.isSyncing">
+              <i class="pi pi-sync me-1" style="font-size:.65rem;"></i>Syncing with Opportunity
+            </span>
+            <span class="pb-badge pb-badge-off" *ngIf="!quote.isSyncing">Not Synced</span>
+            <span class="pb-badge qt-badge-expired" *ngIf="isExpired">Expired</span>
+          </div>
+          </div>
+        </div>
+        <div class="pb-metrics">
+          <div>
+            <div class="pb-metric-label" data-test="quote-total-label">Grand Total</div>
+            <div class="pb-metric-value">{{ quote.grandTotal | currency:quote.currency:'code':'1.2-2' }}</div>
+          </div>
+          <div>
+            <div class="pb-metric-label">Discount</div>
+            <div class="pb-metric-value pb-metric-sub">{{ quote.discount }}%</div>
+          </div>
+          <div>
+            <div class="pb-metric-label">Expires</div>
+            <div class="pb-metric-value pb-metric-sub" [class.qt-expired]="isExpired">
+              {{ quote.expirationDate ? (quote.expirationDate | crmDate:'mediumDate') : 'No expiry' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 px-3 pb-3">
+        <button *ngIf="quote.status === 'Accepted' && !quoteOrder" pButton type="button" label="Create Order"
+          icon="pi pi-shopping-cart" class="p-button-primary p-button-sm" [loading]="creatingOrder" data-test="quote-create-order"
+          [disabled]="creatingOrder || ordersLoading" (click)="createOrder()"></button>
+        <a *ngIf="quoteOrder" class="p-button p-button-outlined p-button-sm" [routerLink]="['/crm/orders', quoteOrder.id]">
+          <i class="pi pi-shopping-cart me-2"></i>View Order {{ quoteOrder.orderNumber }}
+        </a>
+        <span *ngIf="ordersError && !ordersLoading" class="small align-self-center" role="alert" style="color:var(--brand-danger);" data-test="quote-orders-error">
+          <i class="pi pi-times-circle me-1"></i>The deal's orders could not be read from the server: {{ ordersError }}
+          <a href="javascript:void(0)" class="ms-1" (click)="loadOrders()">Try again</a>
+        </span>
+        <!-- The server has no call that stops a sync: another quote of the deal starting one does. -->
+        <button *ngIf="!quote.isSyncing" pButton class="p-button-sm p-button-primary" label="Start Sync"
+          icon="pi pi-sync" [loading]="syncLoading" (click)="openSync()"></button>
+        <button pButton label="Generate PDF" icon="pi pi-file-pdf" class="p-button-outlined p-button-sm"
+          (click)="downloadPdf()"></button>
+        <button pButton label="Print View" icon="pi pi-print" class="p-button-outlined p-button-sm"
+          (click)="openPrintView()"></button>
+        <button pButton label="Edit Details" icon="pi pi-pencil" class="p-button-outlined p-button-sm"
+          (click)="openDetails()"></button>
+        <button pButton label="Change Status" icon="pi pi-flag" class="p-button-outlined p-button-sm"
+          (click)="openStatus()"></button>
+      </div>
+
+      <div class="pb-alert pb-alert-info mx-3 mb-3" *ngIf="quote.isSyncing">
+        <i class="pi pi-info-circle me-2"></i>
+        <span>
+          This quote drives the products and amount of
+          <a class="pb-link" [routerLink]="['/crm/leads/opportunity-detail', quote.opportunityId]">{{ quote.opportunityName }}</a>.
+          Line item changes here reach it immediately. It stays the synced quote until another quote of the
+          opportunity starts syncing.
+        </span>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="pb-card">
+      <div class="pb-tabs" role="tablist">
+        <button type="button" role="tab" class="pb-tab" [class.active]="activeTab === 'details'"
+          [attr.aria-selected]="activeTab === 'details'" (click)="activeTab = 'details'">Details</button>
+        <button type="button" role="tab" class="pb-tab" [class.active]="activeTab === 'lines'"
+          [attr.aria-selected]="activeTab === 'lines'" (click)="activeTab = 'lines'">
+          Quote Line Items <span class="pb-tab-count">{{ quote.lineItems.length }}</span>
+        </button>
+        <button type="button" role="tab" class="pb-tab" [class.active]="activeTab === 'preview'"
+          [attr.aria-selected]="activeTab === 'preview'" (click)="activeTab = 'preview'">PDF Preview</button>
+      </div>
+
+      <!-- ── DETAILS ─────────────────────────────────────────────────────── -->
+      <div *ngIf="activeTab === 'details'" class="p-3">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Quote Number</div>
+            <div class="pb-detail-value">{{ quote.quoteNumber }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Quote Name</div>
+            <div class="pb-detail-value">{{ quote.name }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Opportunity</div>
+            <div class="pb-detail-value">
+              <a *ngIf="quote.opportunityId; else noOpportunity" class="pb-link"
+                [routerLink]="['/crm/leads/opportunity-detail', quote.opportunityId]">
+                {{ quote.opportunityName || 'Opportunity' }}
+              </a>
+              <ng-template #noOpportunity>—</ng-template>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Account</div>
+            <div class="pb-detail-value">
+              <a *ngIf="isBackendAccount(quote.accountId); else accountText" class="pb-link"
+                [routerLink]="['/crm/leads/account-detail', quote.accountId]">{{ quote.accountName || 'Account' }}</a>
+              <ng-template #accountText>{{ quote.accountName || '—' }}</ng-template>
+            </div>
+          </div>
+          <div class="col-md-6" data-test="quote-price-book">
+            <div class="pb-metric-label mb-1">Price Book</div>
+            <div class="pb-detail-value">
+              <a class="pb-link" [routerLink]="['/crm/leads/price-books', quote.priceBookId]">
+                {{ quote.priceBookName || 'Price book' }}
+              </a>
+              <span class="text-muted"> · {{ quote.currency }}</span>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Expiration Date</div>
+            <div class="pb-detail-value" [class.qt-expired]="isExpired">
+              {{ quote.expirationDate ? (quote.expirationDate | crmDate:'mediumDate') : 'No expiry' }}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Status</div>
+            <div class="pb-detail-value">{{ quote.status }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Syncing</div>
+            <div class="pb-detail-value">{{ quote.isSyncing ? 'Yes' : 'No' }}</div>
+          </div>
+          <div class="col-12">
+            <div class="pb-metric-label mb-1">Description</div>
+            <crm-description class="pb-detail-value" [text]="quote.description" placeholder="No description."></crm-description>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Created</div>
+            <div class="pb-detail-value">{{ quote.createdDate ? (quote.createdDate | crmDate:'medium') : '—' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── LINE ITEMS ──────────────────────────────────────────────────── -->
+      <div *ngIf="activeTab === 'lines'">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3">
+          <span class="text-muted extra-small">
+            Priced from
+            <a class="pb-link" [routerLink]="['/crm/leads/price-books', quote.priceBookId]">{{ quote.priceBookName || 'the price book' }}</a>.
+            To add a product not listed, add it to this price book first.
+          </span>
+          <div class="d-flex gap-2" *ngIf="!editingLines">
+            <button pButton label="Edit Lines" icon="pi pi-pencil" class="p-button-outlined p-button-sm"
+              *ngIf="quote.lineItems.length" (click)="startEditLines()"></button>
+            <button pButton label="Add Products" icon="pi pi-plus" class="p-button-primary p-button-sm"
+              (click)="openAdd()"></button>
+          </div>
+          <div class="d-flex gap-2" *ngIf="editingLines">
+            <button pButton label="Cancel" class="p-button-text p-button-secondary p-button-sm"
+              (click)="cancelEditLines()"></button>
+            <button pButton label="Save" icon="pi pi-check" class="p-button-primary p-button-sm"
+              [disabled]="!canSaveLines" [loading]="saving" (click)="saveLines()"></button>
+          </div>
+        </div>
+
+        <div class="pb-alert pb-alert-danger mx-3 mb-3" *ngIf="linesError">
+          <i class="pi pi-times-circle me-2"></i><span>{{ linesError }}</span>
+        </div>
+
+        <div class="pb-table-wrap">
+          <table class="table mb-0 pb-table" *ngIf="quote.lineItems.length">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th class="text-end">Quantity</th>
+                <th class="text-end">List Price</th>
+                <th class="text-end">Sales Price</th>
+                <th class="text-end">Discount %</th>
+                <th class="text-end">Line Total</th>
+                <th class="text-end" *ngIf="!editingLines">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let l of quote.lineItems; trackBy: trackById">
+                <td>
+                  <div class="fw-semibold">{{ l.productName }}</div>
+                  <div class="text-muted extra-small">{{ l.productCode }}</div>
+                  <small class="field-error-msg" *ngIf="editingLines && lineError(l.id)">{{ lineError(l.id) }}</small>
+                </td>
+                <td class="text-end">
+                  <ng-container *ngIf="!editingLines || !lineDrafts[l.id]">{{ l.quantity }}</ng-container>
+                  <input *ngIf="editingLines && lineDrafts[l.id]" pInputText type="number" min="1"
+                    class="pb-inline-input ms-auto d-block" [(ngModel)]="lineDrafts[l.id].quantity"
+                    [class.field-error]="!!lineError(l.id)" [attr.aria-label]="'Quantity for ' + l.productName">
+                </td>
+                <td class="text-end text-nowrap text-muted">{{ l.listPrice | currency:quote.currency:'code':'1.2-2' }}</td>
+                <td class="text-end text-nowrap">
+                  <ng-container *ngIf="!editingLines || !lineDrafts[l.id]">
+                    {{ l.unitPrice | currency:quote.currency:'code':'1.2-2' }}
+                  </ng-container>
+                  <input *ngIf="editingLines && lineDrafts[l.id]" pInputText type="number" min="0"
+                    class="pb-inline-input ms-auto d-block" [(ngModel)]="lineDrafts[l.id].unitPrice"
+                    [class.field-error]="!!lineError(l.id)" [attr.aria-label]="'Sales price for ' + l.productName">
+                </td>
+                <td class="text-end">
+                  <ng-container *ngIf="!editingLines || !lineDrafts[l.id]">{{ l.discount }}%</ng-container>
+                  <input *ngIf="editingLines && lineDrafts[l.id]" pInputText type="number" min="0" max="100"
+                    class="pb-inline-input ms-auto d-block" [(ngModel)]="lineDrafts[l.id].discount"
+                    [class.field-error]="!!lineError(l.id)" [attr.aria-label]="'Discount for ' + l.productName">
+                </td>
+                <td class="text-end fw-semibold text-nowrap">
+                  <ng-container *ngIf="!editingLines">{{ l.totalPrice | currency:quote.currency:'code':'1.2-2' }}</ng-container>
+                  <ng-container *ngIf="editingLines">
+                    {{ draftLineTotal(l) === null ? '—' : (draftLineTotal(l) | currency:quote.currency:'code':'1.2-2') }}
+                  </ng-container>
+                </td>
+                <td class="text-end" *ngIf="!editingLines">
+                  <button pButton icon="pi pi-trash" class="p-button-text p-button-sm p-button-danger"
+                    title="Remove" [attr.aria-label]="'Remove ' + l.productName" [loading]="removingLineId === l.id"
+                    [disabled]="!!removingLineId" (click)="removeLine(l)"></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div *ngIf="quote.lineItems.length === 0" class="text-center py-5">
+            <i class="pi pi-box d-block mb-2" style="font-size:2.5rem;opacity:.3;"></i>
+            <p class="fw-bold mb-1">No products on this quote</p>
+            <p class="text-muted small mb-3">Add products from {{ quote.priceBookName || 'the quote\'s price book' }}.</p>
+            <button pButton label="Add Products" icon="pi pi-plus" class="p-button-outlined p-button-sm"
+              (click)="openAdd()"></button>
+          </div>
+        </div>
+
+        <div class="qt-totals" *ngIf="quote.lineItems.length">
+          <table>
+            <tr>
+              <td>Subtotal</td>
+              <td>{{ displayTotals.subtotal | currency:quote.currency:'code':'1.2-2' }}</td>
+            </tr>
+            <tr>
+              <td>Discount ({{ displayTotals.discount }}%)</td>
+              <td>− {{ displayTotals.subtotal - displayTotals.net | currency:quote.currency:'code':'1.2-2' }}</td>
+            </tr>
+            <tr class="qt-grand">
+              <td>Grand Total</td>
+              <td>{{ displayTotals.grandTotal | currency:quote.currency:'code':'1.2-2' }}</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── PDF PREVIEW ─────────────────────────────────────────────────── -->
+      <div *ngIf="activeTab === 'preview'" class="p-3">
+        <div>
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <span class="pb-metric-label">Printable Preview</span>
+            <div class="d-flex gap-2">
+              <button pButton label="Generate PDF" icon="pi pi-file-pdf" class="p-button-outlined p-button-sm"
+                (click)="downloadPdf()"></button>
+              <button pButton label="Print View" icon="pi pi-print" class="p-button-outlined p-button-sm"
+                (click)="openPrintView()"></button>
+            </div>
+          </div>
+
+          <div class="qt-paper">
+            <div class="qt-paper-head">
+              <div>
+                <div class="qt-paper-title">QUOTE</div>
+                <div class="fw-bold">{{ quote.name }}</div>
+              </div>
+              <table class="qt-paper-meta">
+                <tr><td>Quote Number</td><td class="fw-semibold">{{ quote.quoteNumber }}</td></tr>
+                <tr><td>Date</td><td>{{ quote.createdDate ? (quote.createdDate | crmDate:'mediumDate') : '—' }}</td></tr>
+                <tr>
+                  <td>Valid Until</td>
+                  <td>{{ quote.expirationDate ? (quote.expirationDate | crmDate:'mediumDate') : 'No expiry' }}</td>
+                </tr>
+                <tr><td>Status</td><td>{{ quote.status }}</td></tr>
+              </table>
+            </div>
+
+            <div class="qt-paper-parties">
+              <div>
+                <div class="pb-metric-label mb-1">Prepared For</div>
+                <div class="fw-semibold">{{ quote.accountName || '—' }}</div>
+                <div class="text-muted">Opportunity: {{ quote.opportunityName || '—' }}</div>
+              </div>
+            </div>
+
+            <table class="qt-paper-lines">
+              <thead>
+                <tr>
+                  <th>Product</th><th>Code</th><th class="num">Qty</th><th class="num">List Price</th>
+                  <th class="num">Sales Price</th><th class="num">Disc. %</th><th class="num">Line Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let l of quote.lineItems; trackBy: trackById">
+                  <td>{{ l.productName }}</td>
+                  <td>{{ l.productCode }}</td>
+                  <td class="num">{{ l.quantity }}</td>
+                  <td class="num">{{ l.listPrice | currency:quote.currency:'code':'1.2-2' }}</td>
+                  <td class="num">{{ l.unitPrice | currency:quote.currency:'code':'1.2-2' }}</td>
+                  <td class="num">{{ l.discount }}%</td>
+                  <td class="num">{{ l.totalPrice | currency:quote.currency:'code':'1.2-2' }}</td>
+                </tr>
+                <tr *ngIf="quote.lineItems.length === 0">
+                  <td colspan="7" class="text-muted">No products on this quote.</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="qt-totals" style="border-top:none;padding:0;">
+              <table>
+                <tr><td>Subtotal</td><td>{{ quote.subtotal | currency:quote.currency:'code':'1.2-2' }}</td></tr>
+                <tr>
+                  <td>Discount ({{ quote.discount }}%)</td>
+                  <td>− {{ quote.subtotal - quote.grandTotal | currency:quote.currency:'code':'1.2-2' }}</td>
+                </tr>
+                <tr class="qt-grand">
+                  <td>Grand Total</td>
+                  <td>{{ quote.grandTotal | currency:quote.currency:'code':'1.2-2' }}</td>
+                </tr>
+              </table>
+            </div>
+
+            <div class="mt-3" *ngIf="quote.description">
+              <div class="pb-metric-label mb-1">Notes</div>
+              <crm-description class="qt-pre" [text]="quote.description"></crm-description>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>
+
+<!-- Start / Stop Sync -->
+<p-dialog [(visible)]="displaySync" [modal]="true" [style]="{width: '520px'}" [breakpoints]="{'580px': '95vw'}"
+  appendTo="body" header="Start syncing with the opportunity?">
+  <div class="px-2" *ngIf="quote">
+    <ng-container>
+      <div class="pb-alert pb-alert-warn mb-3">
+        <i class="pi pi-exclamation-triangle me-2"></i>
+        <span>
+          The products on <strong>{{ quote.opportunityName }}</strong> will be replaced. Its
+          {{ syncTarget.count }} product{{ syncTarget.count === 1 ? '' : 's' }}
+          ({{ syncTarget.amount | currency:quote.currency:'code':'1.2-2' }}) become this quote's
+          {{ quote.lineItems.length }} line item{{ quote.lineItems.length === 1 ? '' : 's' }}, and its amount becomes
+          {{ quote.grandTotal | currency:quote.currency:'code':'1.2-2' }}.
+        </span>
+      </div>
+      <p class="small text-danger mb-2" *ngIf="quote.lineItems.length === 0">
+        This quote has no line items, so the opportunity will be left with no products.
+      </p>
+      <p class="small mb-2" *ngIf="otherSyncing">
+        {{ otherSyncing.quoteNumber }} "{{ otherSyncing.name }}" is syncing now and will stop.
+      </p>
+      <p class="small text-muted mb-0">
+        While this quote syncs, every change to its line items updates the opportunity immediately, and it
+        stays the synced quote until another quote of the opportunity starts syncing.
+      </p>
+    </ng-container>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="displaySync = false"></button>
+    <button pButton label="Start Sync" class="p-button-primary" [loading]="syncing" (click)="confirmSync()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Edit Details -->
+<p-dialog [(visible)]="displayDetails" [modal]="true" [style]="{width: '640px'}" [breakpoints]="{'700px': '95vw'}"
+  appendTo="body" header="Edit Quote Details">
+  <div class="p-fluid px-2">
+    <div class="row g-3">
+      <div class="col-sm-8">
+        <label class="pb-label required" for="qd-name">Quote Name</label>
+        <input id="qd-name" pInputText maxlength="80" [(ngModel)]="detailsDraft.name"
+          [class.field-error]="detailsSubmitted && !detailsDraft.name.trim()">
+        <small class="field-error-msg" *ngIf="detailsSubmitted && !detailsDraft.name.trim()">Quote name is required.</small>
+      </div>
+      <div class="col-sm-4">
+        <label class="pb-label" for="qd-exp">Expiration Date</label>
+        <input id="qd-exp" pInputText type="date" [(ngModel)]="detailsDraft.expirationDate">
+      </div>
+      <div class="col-12">
+        <label class="pb-label" for="qd-desc">Description</label>
+        <textarea id="qd-desc" pInputText class="pb-textarea" rows="2" [(ngModel)]="detailsDraft.description"></textarea>
+      </div>
+    </div>
+    <div class="pb-alert pb-alert-danger mt-3" *ngIf="detailsError">
+      <i class="pi pi-times-circle me-2"></i><span>{{ detailsError }}</span>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="displayDetails = false"></button>
+    <button pButton label="Save" class="p-button-primary" [loading]="saving" (click)="saveDetails()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Change Status -->
+<p-dialog [(visible)]="displayStatus" [modal]="true" [style]="{width: '440px'}" [breakpoints]="{'500px': '95vw'}"
+  appendTo="body" header="Change Status">
+  <div class="px-2" *ngIf="quote">
+    <p class="small mb-3">
+      Currently <span class="pb-badge" [ngStyle]="statusStyle(quote.status)">{{ quote.status }}</span>
+    </p>
+    <ng-container *ngIf="statusOptions.length; else finalStatus">
+      <label *ngFor="let s of statusOptions" class="qt-radio" [class.active]="statusChoice === s">
+        <input type="radio" name="quote-status" [value]="s" [(ngModel)]="statusChoice">
+        <span class="pb-badge" [ngStyle]="statusStyle(s)">{{ s }}</span>
+      </label>
+      <small class="text-muted d-block">
+        A quote moves one review step at a time, and can be rejected at any point before it is accepted.
+      </small>
+    </ng-container>
+    <ng-template #finalStatus>
+      <p class="small text-muted mb-0">{{ quote.status }} is final. Create a new quote to revise this offer.</p>
+    </ng-template>
+    <div class="pb-alert pb-alert-danger mt-3" *ngIf="statusError">
+      <i class="pi pi-times-circle me-2"></i><span>{{ statusError }}</span>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="displayStatus = false"></button>
+    <button pButton label="Save" class="p-button-primary" [disabled]="!statusChoice" [loading]="saving" (click)="saveStatus()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Add Products -->
+<p-dialog [(visible)]="displayAdd" [modal]="true" [style]="{width: '860px'}" [breakpoints]="{'920px': '95vw'}"
+  appendTo="body" [header]="'Add Products — ' + (quote?.priceBookName || 'Price Book')">
+  <div class="px-2">
+    <span class="p-input-icon-left search-box d-block mb-3">
+      <i class="pi pi-search"></i>
+      <input pInputText class="w-100" placeholder="Search products..." [(ngModel)]="addSearch" (ngModelChange)="onAddSearch()" aria-label="Search products">
+    </span>
+
+    <div class="text-center text-muted py-4" *ngIf="addLoading && !addRows.length" data-test="add-loading">
+      <i class="pi pi-spin pi-spinner me-1"></i>Loading the price book's products...
+    </div>
+    <div class="text-center py-4" *ngIf="addLoadError && !addLoading" role="alert" data-test="add-error">
+      <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The price book's products could not be read from the server.</p>
+      <p class="text-muted small mb-2">{{ addLoadError }}</p>
+      <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="loadAddRows()"></button>
+    </div>
+
+    <div class="pb-scroll pb-table-wrap" *ngIf="addRows.length">
+      <table class="table mb-0 pb-table">
+        <thead>
+          <tr>
+            <th style="width:36px;"></th>
+            <th>Product</th>
+            <th class="text-end">List Price</th>
+            <th class="text-end">Quantity</th>
+            <th class="text-end">Sales Price</th>
+            <th class="text-end">Discount %</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of visibleAddRows; trackBy: trackByEntry">
+            <td>
+              <input type="checkbox" [(ngModel)]="row.selected" [attr.aria-label]="'Select ' + row.entry.productName">
+            </td>
+            <td>
+              <div class="fw-semibold">{{ row.entry.productName }}</div>
+              <div class="text-muted extra-small">{{ row.entry.productCode }}</div>
+              <small class="field-error-msg" *ngIf="addSubmitted && addRowError(row)">{{ addRowError(row) }}</small>
+            </td>
+            <td class="text-end text-nowrap text-muted">{{ row.entry.listPrice | currency:quote?.currency:'code':'1.2-2' }}</td>
+            <td class="text-end">
+              <input pInputText type="number" min="1" class="pb-inline-input ms-auto d-block"
+                [(ngModel)]="row.quantity" [disabled]="!row.selected"
+                [class.field-error]="addSubmitted && !!addRowError(row)" aria-label="Quantity">
+            </td>
+            <td class="text-end">
+              <input pInputText type="number" min="0" class="pb-inline-input ms-auto d-block"
+                [(ngModel)]="row.unitPrice" [disabled]="!row.selected"
+                [class.field-error]="addSubmitted && !!addRowError(row)" aria-label="Sales price">
+            </td>
+            <td class="text-end">
+              <input pInputText type="number" min="0" max="100" class="pb-inline-input ms-auto d-block"
+                [(ngModel)]="row.discount" [disabled]="!row.selected"
+                [class.field-error]="addSubmitted && !!addRowError(row)" aria-label="Discount">
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="text-muted small text-center py-2 mb-0" *ngIf="addTotal > visibleAddRows.length">
+        Showing {{ visibleAddRows.length }} of {{ addTotal }} products. Search by name or code to find the rest.
+      </p>
+    </div>
+
+    <p class="text-muted small text-center py-3 mb-0" *ngIf="!addRows.length && addSearch.trim() && !addLoading && !addLoadError">
+      No products match your search.
+    </p>
+
+    <div class="text-center py-4" *ngIf="!addRows.length && !addSearch.trim() && !addLoading && !addLoadError">
+      <i class="pi pi-box d-block mb-2" style="font-size:2rem;opacity:.3;"></i>
+      <p class="fw-bold mb-1">No products to add</p>
+      <p class="text-muted small mb-0">
+        {{ quote?.priceBookName || 'This price book' }} has no active products.
+        <a class="pb-link" *ngIf="quote" [routerLink]="['/crm/leads/price-books', quote.priceBookId]">Manage the price book</a>
+      </p>
+    </div>
+
+    <div class="pb-alert pb-alert-danger mt-3" *ngIf="addError">
+      <i class="pi pi-times-circle me-2"></i><span>{{ addError }}</span>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <span class="text-muted small me-auto" *ngIf="selectedAddRows.length">{{ selectedAddRows.length }} selected</span>
+    <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="displayAdd = false"></button>
+    <button pButton label="Add" class="p-button-primary" [loading]="saving" (click)="addProducts()"></button>
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,736 @@
+<div class="account-list-container">
+  <div class="accounts-workspace bg-gray-100 min-h-screen">
+    <div class="page-header">
+      <div class="breadcrumb">Accounts</div>
+      <div class="page-title-row">
+        <div class="page-icon accounts-icon">
+          <i class="pi pi-building"></i>
+        </div>
+        <div class="title-area">
+          <div class="list-view-selector" (click)="viewOp.toggle($event)">
+            <h1>{{ selectedViewLabel }}</h1>
+            <span class="dropdown-caret">▾</span>
+            <crm-list-view-pin [views]="views" [builtInName]="activeListView" [label]="selectedViewLabel"></crm-list-view-pin>
+          </div>
+        </div>
+      </div>
+      <div class="record-count record-count-row">
+        <span>{{ totalAccounts }} items • Updated a few seconds ago</span>
+        <span class="list-scope-toggle">
+          <p-checkbox [binary]="true" [(ngModel)]="showInactive" (onChange)="onShowInactiveChange()" inputId="showInactiveAccounts"></p-checkbox>
+          <label for="showInactiveAccounts" class="cursor-pointer">Show inactive accounts</label>
+        </span>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="search-list">
+          <i class="pi pi-search"></i>
+          <input type="text" placeholder="Search this list..." [(ngModel)]="searchTerm" (input)="onSearch()" />
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <button class="icon-toolbar-btn" title="List View Controls" (click)="listSettings.toggle($event)">
+          <i class="pi pi-cog"></i>
+        </button>
+        <button class="icon-toolbar-btn" title="Display as Table" (click)="displayMenu.toggle($event)">
+          <i class="pi pi-table"></i>
+        </button>
+        <button class="icon-toolbar-btn" title="Refresh" (click)="refreshList()">
+          <i class="pi pi-refresh"></i>
+        </button>
+        <button class="icon-toolbar-btn" title="Sharing Settings" (click)="openSharingDialog()">
+          <i class="pi pi-share-alt"></i>
+        </button>
+        <button class="icon-toolbar-btn" title="Filters" (click)="openFilters()">
+          <i class="pi pi-filter"></i>
+          <span *ngIf="activeFilterCount > 0"
+            style="position:absolute;top:-4px;right:-4px;background:var(--brand-primary);color:#fff;border-radius:50%;width:16px;height:16px;font-size:10px;display:flex;align-items:center;justify-content:center;">{{ activeFilterCount }}</span>
+        </button>
+        <crm-bulk-actions records="accounts" [selectedCount]="getSelectedIds().length"
+          [canUpdate]="access.canUpdate" [canDelete]="access.canDelete"
+          (createNew)="openNewAccount()" (changeOwner)="openChangeOwnerDialog()" (changeStatus)="openBulkChangeStatus()"
+          (delete)="openBulkDelete()">
+          <button class="btn-secondary" (click)="displayImportWizard = true">Import</button>
+          <crm-communication-actions label="Send Email" [emails]="selectedEmails"></crm-communication-actions>
+          <button class="btn-secondary" (click)="openAssignLabel()">Assign Label</button>
+        </crm-bulk-actions>
+        <crm-bulk-status-dialog [(visible)]="displayBulkStatus" recordLabel="account" records="accounts"
+          [options]="bulkStatusOptions" [ids]="bulkStatusIds" [names]="bulkStatusNames" [apply]="applyAccountStatus"
+          note="An inactive account and everything on it stay; it is only marked inactive."
+          (done)="onBulkStatusDone($event)"></crm-bulk-status-dialog>
+      </div>
+    </div>
+    <div class="table-container">
+      <ng-container [ngSwitch]="currentDisplayMode">
+        <table *ngSwitchCase="'Table'" class="w-100 sf-table">
+         <thead>
+  <tr>
+    <th style="width: 2.5rem"></th>
+    <th style="width: 3rem">
+      <p-checkbox [binary]="true" [(ngModel)]="allSelected"
+        (onChange)="toggleSelectAllAccounts()"></p-checkbox>
+    </th>
+    <ng-container *ngFor="let col of columns.visible">
+      <th *ngIf="col.sortable; else plainHead" class="sortable-col cursor-pointer" [ngClass]="col.className || ''"
+        [attr.data-column]="col.key" (click)="sortBy(col.key)">
+        {{ col.label }} <i [class]="getSortIcon(col.key)"></i>
+      </th>
+      <ng-template #plainHead><th [ngClass]="col.className || ''" [attr.data-column]="col.key">{{ col.label }}</th></ng-template>
+    </ng-container>
+    <th style="width: 4rem"></th>
+  </tr>
+</thead>
+          <tbody>
+            <tr *ngFor="let account of  paginatedAccounts; let i = index; trackBy: trackByAccountId" class="sf-row"
+              [id]="'account-row-' + account.id" [class.row-duplicate-flag]="account.id === duplicateAccountId">
+              <td class="text-muted text-center small row-num">{{ i + 1 }}</td>
+              <td><p-checkbox [binary]="true" [(ngModel)]="account.selected"
+                  (onChange)="onRowCheckboxChange()"></p-checkbox></td>
+              <ng-container *ngFor="let col of columns.visible" [ngSwitch]="col.key">
+                <td *ngSwitchCase="'name'">
+                  <a [routerLink]="['/crm/leads/account-detail', account.id]" [state]="{ data: account }"
+                    class="account-link fw-semibold">
+                    {{ account.name }}
+                  </a>
+                </td>
+                <td *ngSwitchCase="'isActive'"><crm-contact-status-badge [status]="account.isActive === false ? 'Inactive' : 'Active'" [reason]="account.deactivation?.reason"></crm-contact-status-badge></td>
+                <td *ngSwitchCase="'labels'" class="col-labels"><crm-label-pills [labels]="rowLabels.byRecord[account.id]" [loading]="rowLabels.loading"></crm-label-pills></td>
+                <td *ngSwitchDefault class="text-secondary">{{ cellValue(account, col.key) }}</td>
+              </ng-container>
+              <td class="text-center text-nowrap">
+                <crm-communication-actions *ngIf="account.email" [compact]="true" [emails]="account.email"
+                  [subject]="'Regarding ' + account.name"></crm-communication-actions>
+                <button pButton type="button" icon="pi pi-chevron-down"
+                  class="p-button-rounded p-button-text p-button-sm row-action-btn"
+                  (click)="toggleRowMenu($event, account)">
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-top bg-white"
+          *ngIf="totalAccounts > 0">
+          <div class="d-flex align-items-center gap-2 small text-muted">
+            <span>Rows per page:</span>
+            <p-dropdown [options]="pageSizeOptions" [(ngModel)]="pageSize" optionLabel="label" optionValue="value"
+              (onChange)="onPageSizeChange()" styleClass="p-inputtext-sm" [style]="{width: '80px'}"></p-dropdown>
+          </div>
+          <div class="small text-muted">
+            Showing {{ (currentPage - 1) * pageSize + 1 }}–{{ Math.min(currentPage * pageSize, totalAccounts)
+            }}
+            of {{ totalAccounts }}
+          </div>
+          <div class="d-flex align-items-center gap-1">
+            <button pButton icon="pi pi-angle-double-left" class="p-button-text p-button-sm"
+              [disabled]="currentPage === 1" (click)="goToPage(1)"></button>
+            <button pButton icon="pi pi-angle-left" class="p-button-text p-button-sm" [disabled]="currentPage === 1"
+              (click)="goToPage(currentPage - 1)"></button>
+            <span class="small px-2">Page {{ currentPage }} of {{ totalPages }}</span>
+            <button pButton icon="pi pi-angle-right" class="p-button-text p-button-sm"
+              [disabled]="currentPage === totalPages" (click)="goToPage(currentPage + 1)"></button>
+            <button pButton icon="pi pi-angle-double-right" class="p-button-text p-button-sm"
+              [disabled]="currentPage === totalPages" (click)="goToPage(totalPages)"></button>
+          </div>
+        </div>
+
+        <div *ngIf="totalAccounts === 0" class="empty-state text-center py-5">
+          <i class="pi pi-building text-muted" style="font-size: 3rem; opacity: 0.25;"></i>
+          <p class="text-muted mt-3 mb-0">No accounts found matching your criteria.</p>
+          <button pButton label="New Account" icon="pi pi-plus" class="p-button-outlined p-button-primary mt-3"
+            (click)="openNewAccount()"></button>
+        </div>
+
+        <!-- ══ Kanban View (grouped by Type) ══ -->
+        <div *ngSwitchCase="'Kanban'" class="d-flex gap-3 p-3" style="overflow-x:auto;">
+          <div *ngFor="let group of accountKanbanGroups" style="min-width:260px;max-width:300px;flex:1;">
+            <div class="d-flex justify-content-between align-items-center p-2 bg-white border-round-top border"
+                 style="font-weight:700;font-size:13px;">
+              <span>{{ group.type }}</span>
+              <span class="badge bg-secondary rounded-pill">{{ group.accounts.length }}</span>
+            </div>
+            <div class="d-flex flex-column gap-2 p-2 border border-top-0 bg-light" style="min-height:100px;">
+              <div *ngFor="let acc of group.accounts; trackBy: trackByAccountId"
+                   class="bg-white p-2 border-round shadow-sm cursor-pointer"
+                   [routerLink]="['/crm/leads/account-detail', acc.id]" [state]="{ data: acc }">
+                <div class="fw-semibold small" style="color:var(--brand-primary);">{{ acc.name }}</div>
+                <div class="text-muted" style="font-size:11px;">{{ acc.phone || '—' }}</div>
+                <div class="text-muted" style="font-size:11px;">{{ acc.owner }}</div>
+              </div>
+            </div>
+          </div>
+          <div *ngIf="accountKanbanGroups.length === 0" class="text-center text-muted py-5 w-100">
+            No accounts to display.
+          </div>
+        </div>
+      </ng-container>
+    </div>
+
+    <p-dialog [(visible)]="displayNewAccountDialog"
+      [header]="isEditMode ? 'Edit ' + (newAccount.name || '') : cloneSource ? 'Clone Account' : 'New Account'" [modal]="true"
+      [style]="{width: '850px'}" [breakpoints]="{'900px': '95vw'}" styleClass="sf-dialog-modern acct-form-dialog" appendTo="body">
+
+      <div class="p-fluid px-3">
+        <div class="sf-info-banner mb-3 text-center small text-muted border py-1 bg-light border-round">
+          <span class="text-danger">*</span> = Required Information
+        </div>
+
+        <h5 class="acct-section-title">Account Information</h5>
+        <div class="row g-3 mb-3">
+          <div class="col-12">
+            <label class="sf-label required" for="na-name">Account Name</label>
+            <input id="na-name" pInputText [(ngModel)]="newAccount.name" placeholder="Enter account name"
+              [class.field-error]="accountSubmitted && !newAccount.name?.trim()">
+            <small class="field-error-msg" *ngIf="accountSubmitted && !newAccount.name?.trim()" role="alert">
+              <i class="pi pi-exclamation-circle"></i> Complete this field.</small>
+          </div>
+          <!-- Clone: a possible duplicate warns; changing the fields or confirming lets it save. -->
+          <div class="col-12" *ngIf="cloneSource && cloneMatches.length">
+            <div class="acct-clone-duplicate" role="alert">
+              <i class="pi pi-exclamation-triangle"></i>
+              <div class="flex-grow-1">
+                <strong>Possible duplicate.</strong> This account matches
+                <ng-container *ngFor="let m of cloneMatches; let last = last">
+                  <a [routerLink]="['/crm/leads/account-detail', m.id]" target="_blank" rel="noopener">{{ m.name }}</a>
+                  ({{ m.matchedOn?.join(', ') }})<ng-container *ngIf="!last">, </ng-container>
+                </ng-container>.
+                Change the Account Name, or confirm to save it anyway.
+                <div class="acct-clone-confirm">
+                  <p-checkbox inputId="na-clone-confirm" [(ngModel)]="confirmCloneDuplicate" [binary]="true"></p-checkbox>
+                  <label for="na-clone-confirm">{{ duplicateConfirmation }}</label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Account Owner: the creating user unless someone else is picked. -->
+          <div class="col-md-6">
+            <label class="sf-label" for="na-owner">Account Owner</label>
+            <p-dropdown inputId="na-owner" [options]="users" [(ngModel)]="newAccount.ownerId" optionLabel="name" optionValue="id"
+              [filter]="true" filterBy="name,email" placeholder="Search users..." [loading]="loadingUsers"
+              emptyMessage="No users found" styleClass="w-100" appendTo="body">
+              <ng-template let-user pTemplate="item">
+                <div class="acct-user"><span>{{ user.name }}</span><small *ngIf="user.email">{{ user.email }}</small></div>
+              </ng-template>
+            </p-dropdown>
+          </div>
+          <!-- One Type: the account types the server holds. -->
+          <div class="col-md-6">
+            <label class="sf-label">Type</label>
+            <p-dropdown [options]="typeChoices" [(ngModel)]="newAccount.accountTypeId" optionLabel="label"
+              optionValue="value" placeholder="--None--" [showClear]="true" styleClass="w-100" appendTo="body"></p-dropdown>
+          </div>
+          <!-- Industry, Rating and Lifecycle Status: shown once the gateway serves their lists. -->
+          <div class="col-md-6">
+            <label class="sf-label">Industry</label>
+            <p-dropdown [options]="accountLookupLists.industries" [(ngModel)]="newAccount.industryId" optionLabel="label"
+              optionValue="value" placeholder="--None--" [showClear]="true" [filter]="true" filterBy="label"
+              styleClass="w-100" appendTo="body"></p-dropdown>
+          </div>
+          <div class="col-md-6" *ngIf="accountLookupLists.classifications.length">
+            <label class="sf-label">Rating</label>
+            <p-dropdown [options]="accountLookupLists.classifications" [(ngModel)]="newAccount.accountClassificationId"
+              optionLabel="label" optionValue="value" placeholder="--None--" [showClear]="true" styleClass="w-100"
+              appendTo="body"></p-dropdown>
+          </div>
+          <div class="col-md-6" *ngIf="accountLookupLists.lifecycleStatuses.length">
+            <label class="sf-label">Lifecycle Status</label>
+            <p-dropdown [options]="accountLookupLists.lifecycleStatuses" [(ngModel)]="newAccount.accountLifecycleStatusId"
+              optionLabel="label" optionValue="value" placeholder="--None--" [showClear]="true" styleClass="w-100"
+              appendTo="body"></p-dropdown>
+          </div>
+          <div class="col-md-6">
+            <label class="sf-label">Parent Account</label>
+            <crm-record-picker entity="Accounts" [(ngModel)]="newAccount.parentAccountId"
+              [excludeIds]="isEditMode && selectedAccount ? [selectedAccount.id] : []"></crm-record-picker>
+          </div>
+          <div class="col-md-6">
+            <label class="sf-label" for="acctCurrency">Currency</label>
+            <p-dropdown inputId="acctCurrency" [options]="currencyOptions" [(ngModel)]="newAccount.currencyCode" optionLabel="label"
+              optionValue="value" [filter]="true" filterBy="label" [showClear]="true" placeholder="--None--" styleClass="w-100"
+              appendTo="body" data-test="account-currency"></p-dropdown>
+          </div>
+          <div class="col-12">
+            <label class="sf-label">Description</label>
+            <textarea pInputText [(ngModel)]="newAccount.description" rows="3" class="w-100"></textarea>
+          </div>
+        </div>
+
+        <h5 class="acct-section-title">Contact Information</h5>
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="sf-label" for="na-phone">Phone</label>
+            <input id="na-phone" pInputText [(ngModel)]="newAccount.phone"
+              [class.field-error]="newAccount.phone?.trim() && !isAccountPhoneValid">
+            <small class="field-error-msg" *ngIf="newAccount.phone?.trim() && !isAccountPhoneValid" role="alert">
+              <i class="pi pi-exclamation-circle"></i> Enter a valid phone number</small>
+          </div>
+          <div class="col-md-6">
+            <label class="sf-label" for="na-website">Website</label>
+            <input id="na-website" pInputText [(ngModel)]="newAccount.website" placeholder="https://..."
+              [class.field-error]="newAccount.website?.trim() && !isAccountWebsiteValid">
+            <small class="field-error-msg" *ngIf="newAccount.website?.trim() && !isAccountWebsiteValid" role="alert">
+              <i class="pi pi-exclamation-circle"></i> Enter a valid website address</small>
+          </div>
+        </div>
+
+        <h5 class="acct-section-title">Address Information</h5>
+        <div class="row g-4 mb-2">
+          <div class="col-md-6">
+            <div class="acct-subsection-title">Billing Address</div>
+            <div class="row g-2">
+              <div class="col-12">
+                <label class="sf-label">Billing Street</label>
+                <input pInputText [(ngModel)]="newAccount.billingStreet" (ngModelChange)="onBillingFieldChange()">
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Billing City</label>
+                <input pInputText [(ngModel)]="newAccount.billingCity" (ngModelChange)="onBillingFieldChange()">
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Billing State / Province</label>
+                <input pInputText [(ngModel)]="newAccount.billingState" (ngModelChange)="onBillingFieldChange()">
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Billing Zip / Postal Code</label>
+                <input pInputText [(ngModel)]="newAccount.billingZip" (ngModelChange)="onBillingFieldChange()">
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Billing Country</label>
+                <p-dropdown [options]="countries" [(ngModel)]="newAccount.billingCountry" optionLabel="name"
+                  optionValue="name" [filter]="true" filterBy="name" [showClear]="true" placeholder="Select a Country"
+                  styleClass="w-100" appendTo="body" (onChange)="onBillingFieldChange()"></p-dropdown>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="acct-subsection-title">Shipping Address
+              <span class="acct-same">
+                <p-checkbox [binary]="true" [(ngModel)]="shippingSameAsBilling" (onChange)="onShippingSameAsBillingToggle()"
+                  inputId="acctSameAsBilling"></p-checkbox>
+                <label for="acctSameAsBilling" class="small text-muted cursor-pointer mb-0">Same as billing</label>
+              </span></div>
+            <div class="row g-2">
+              <div class="col-12">
+                <label class="sf-label">Shipping Street</label>
+                <input pInputText [(ngModel)]="newAccount.shippingStreet" [disabled]="shippingSameAsBilling">
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Shipping City</label>
+                <input pInputText [(ngModel)]="newAccount.shippingCity" [disabled]="shippingSameAsBilling">
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Shipping State / Province</label>
+                <input pInputText [(ngModel)]="newAccount.shippingState" [disabled]="shippingSameAsBilling">
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Shipping Zip / Postal Code</label>
+                <input pInputText [(ngModel)]="newAccount.shippingZip" [disabled]="shippingSameAsBilling">
+              </div>
+              <div class="col-6">
+                <label class="sf-label">Shipping Country</label>
+                <p-dropdown [options]="countries" [(ngModel)]="newAccount.shippingCountry" optionLabel="name"
+                  optionValue="name" [filter]="true" filterBy="name" [showClear]="true" placeholder="Select a Country"
+                  styleClass="w-100" appendTo="body" [disabled]="shippingSameAsBilling"></p-dropdown>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ng-template pTemplate="footer">
+        <button pButton label="Cancel" class="p-button-text p-button-secondary" [disabled]="savingAccount"
+          (click)="displayNewAccountDialog = false"></button>
+        <button pButton label="Save & New" class="p-button-outlined p-button-secondary" [loading]="savingAccount"
+          [disabled]="savingAccount" (click)="saveAccount(true)"></button>
+        <button pButton label="Save" class="p-button-primary" [loading]="savingAccount" [disabled]="savingAccount"
+          (click)="saveAccount(false)"></button>
+      </ng-template>
+
+    </p-dialog>
+
+
+    <p-dialog header="Delete" [(visible)]="displayDeleteDialog" [modal]="true" [style]="{width: '450px'}"
+      [draggable]="false" [resizable]="false" styleClass="sf-dialog delete-dialog">
+      <div class="p-3 text-center">
+        <i class="pi pi-exclamation-triangle text-warning mb-3" style="font-size:2.5rem;"></i>
+        <p class="m-0 fw-semibold">Are you sure you want to delete
+          <strong>"{{ selectedAccount?.name }}"</strong>?
+        </p>
+        <p class="text-muted small mt-1">This action cannot be undone.</p>
+      </div>
+      <ng-template pTemplate="footer">
+        <div class="flex justify-content-center gap-2 pb-2">
+          <button pButton label="Cancel" class="p-button-outlined p-button-secondary px-4 border-round-xl"
+            (click)="displayDeleteDialog = false"></button>
+          <button pButton label="Delete" class="p-button-danger px-4 border-round-xl"
+            (click)="deleteAccount()"></button>
+        </div>
+      </ng-template>
+    </p-dialog>
+
+    <crm-change-owner-dialog kind="account" [records]="ownerTargets" [(visible)]="displayChangeOwner"
+      (changed)="onOwnerChanged($event)"></crm-change-owner-dialog>
+
+    <p-dialog header="Import Accounts" [(visible)]="displayImportDialog" [modal]="true" [style]="{width: '900px'}"
+      styleClass="custom-import-dialog">
+      <div class="text-center py-4">
+        <div class="import-hero mb-4">
+          <div class="illustration-circle mx-auto mb-3">
+            <i class="pi pi-file-import text-primary" style="font-size: 3rem;"></i>
+          </div>
+          <h2 class="fw-bold text-dark">Import Accounts</h2>
+          <p class="text-muted">Choose how you want to bring your data into the system</p>
+        </div>
+        <div class="row g-4 px-lg-5 text-start justify-content-center mt-4">
+          <div class="col-12 col-md-5">
+            <div class="card p-4 border-2 shadow-sm hover-card cursor-pointer h-100"
+              (click)="exportMenu.toggle($event); $event.stopPropagation()">
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="icon-wrapper bg-red-light">
+                  <i class="pi pi-file-export text-danger"></i>
+                </div>
+                <span class="badge-custom">Professional Export</span>
+              </div>
+              <h5 class="fw-bold text-dark mb-2">Export Data</h5>
+              <p class="text-muted small lh-base">Generate professional <strong>PDF</strong> or
+                <strong>Excel</strong> exports from your current account list.
+              </p>
+              <p-menu #exportMenu [model]="exportOptions" [popup]="true" appendTo="body"></p-menu>
+            </div>
+          </div>
+          <div class="col-12 col-md-5">
+            <div class="card p-4 border-2 shadow-sm hover-card cursor-pointer h-100" (click)="openImportWizard()">
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="icon-box bg-primary-light p-3 rounded-circle">
+                  <i class="pi pi-database text-primary fs-2"></i>
+                </div>
+              </div>
+              <h5 class="fw-bold mb-2">Data Import Wizard</h5>
+              <p class="small text-muted mb-0">Step-by-step tool for complex mapping and mass updates.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex justify-content-end gap-2 mt-5 pt-3 border-top">
+        <button pButton label="Cancel" class="p-button-text p-button-secondary"
+          (click)="displayImportDialog = false"></button>
+      </div>
+    </p-dialog>
+
+    <p-dialog header="Account Import Wizard" [(visible)]="displayWizard" [modal]="true" [style]="{width: '700px'}">
+      <div class="wizard-container p-3">
+
+        <div class="d-flex justify-content-center mb-4">
+          <div class="sf-stepper d-flex align-items-center gap-3">
+            <div class="line"></div>
+            <div class="step" [class.active]="wizardStep >= 1"><span class="step-label">1</span></div>
+            <div class="step" [class.active]="wizardStep >= 2"><span class="step-label">2</span></div>
+            <div class="step" [class.active]="wizardStep >= 3"><span class="step-label">3</span></div>
+          </div>
+        </div>
+
+        <!-- Step 1 -->
+        <div *ngIf="wizardStep === 1" class="step-content py-4">
+          <h6 class="fw-bold mb-1 text-center">Upload Your File</h6>
+          <p class="text-muted small text-center mb-4">
+            Supported: <strong>CSV</strong> or <strong>Excel (.xlsx, .xls)</strong>
+          </p>
+
+          <div class="drop-zone mx-auto mb-3" [class.drop-zone-active]="isDragging"
+            (dragover)="isDragging = true; $event.preventDefault()" (dragleave)="isDragging = false"
+            (drop)="isDragging = false; onFileDrop($event)" (click)="fileInputRef.click()" style="max-width:480px;border:2px dashed var(--brand-border-strong);border-radius:12px;
+              padding:40px 20px;text-align:center;cursor:pointer;background:#fafafa;">
+
+            <input type="file" #fileInputRef style="display:none" accept=".csv,.xlsx,.xls"
+              (change)="onFileSelect($event)">
+            <div *ngIf="!selectedImportFile">
+              <i class="pi pi-cloud-upload mb-3 d-block" style="font-size:2.5rem;color:var(--brand-text-disabled);"></i>
+              <p class="fw-bold mb-1">Drag & Drop your file here</p>
+              <p class="text-muted small mb-3">or</p>
+              <button pButton label="Browse Files" icon="pi pi-folder-open" class="p-button-outlined p-button-secondary"
+                (click)="$event.stopPropagation(); fileInputRef.click()"></button>
+            </div>
+
+
+            <div *ngIf="selectedImportFile" class="d-flex align-items-center gap-3 justify-content-center">
+              <div style="width:48px;height:48px;border-radius:8px;background:var(--brand-success-tint);
+                  display:flex;align-items:center;justify-content:center;">
+                <i class="pi pi-file" style="font-size:22px;color:var(--brand-success);"></i>
+              </div>
+              <div class="text-start">
+                <div class="fw-bold small">{{ selectedImportFile.name }}</div>
+                <div class="text-muted" style="font-size:11px;">
+                  {{ (selectedImportFile.size / 1024).toFixed(1) }} KB
+                </div>
+                <div *ngIf="importedAccountsPreview.length > 0" class="text-success small mt-1">
+                  <i class="pi pi-check-circle me-1"></i>
+                  {{ importedAccountsPreview.length }} records detected
+                </div>
+                <div *ngIf="importedAccountsPreview.length === 0" class="text-warning small mt-1">
+                  <i class="pi pi-spin pi-spinner me-1"></i>Processing...
+                </div>
+              </div>
+              <button pButton icon="pi pi-times" class="p-button-rounded p-button-text p-button-danger p-button-sm"
+                (click)="$event.stopPropagation();
+                 selectedImportFile = null;
+                 importedAccountsPreview = []"></button>
+            </div>
+          </div>
+
+          <div class="mx-auto p-3 border-round" style="max-width:480px;background:var(--brand-primary-tint);border:1px solid var(--brand-primary-tint-strong);">
+            <p class="small fw-bold mb-2">
+              <i class="pi pi-info-circle me-1 text-primary"></i>Tips:
+            </p>
+            <ul class="mb-0 ps-3 small text-muted">
+              <li>First row should be column headers</li>
+              <li>Required field: <strong>Account Name</strong></li>
+              <li>Include Phone to avoid duplicates</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div *ngIf="wizardStep === 2" class="step-content py-4">
+          <h6 class="fw-bold mb-3">Map File Columns to Account Fields</h6>
+          <p class="text-muted small mb-3">{{ csvHeaders.length }} columns found</p>
+          <table class="w-100" style="font-size:13px;border-collapse:collapse;">
+            <thead>
+              <tr style="background:var(--brand-surface-hover);border-bottom:2px solid var(--brand-border);">
+                <th style="padding:8px 12px;color:var(--brand-text-secondary);">CSV Column</th>
+                <th style="padding:8px 12px;color:var(--brand-text-secondary);">Sample Value</th>
+                <th style="padding:8px 12px;color:var(--brand-text-secondary);">Maps To Field</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of fieldMappings" style="border-bottom:1px solid var(--brand-surface-subtle);">
+                <td style="padding:8px 12px;font-weight:600;">{{ m.csvColumn }}</td>
+                <td style="padding:8px 12px;color:var(--brand-text-disabled);font-size:12px;">
+                  {{ importedAccountsPreview[0]?.[m.csvColumn] || '—' }}
+                </td>
+                <td style="padding:8px 12px;">
+                  <select [(ngModel)]="m.mappedTo" style="width:100%;padding:5px 8px;border:1px solid var(--brand-border);
+                   border-radius:4px;font-size:13px;">
+                    <option value="">-- Skip --</option>
+                    <option *ngFor="let f of accountFields" [value]="f.value">
+                      {{ f.label }}
+                    </option>
+                  </select>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Step 3 -->
+        <div *ngIf="wizardStep === 3" class="step-content py-4 text-center">
+          <i class="pi pi-check-circle text-success mb-3" style="font-size:3rem;"></i>
+          <h6 class="fw-bold mb-2">Ready to Import</h6>
+          <div class="alert alert-info text-start mt-3">
+            <div style="display:flex;justify-content:space-between;
+                padding:6px 0;border-bottom:1px solid #bee3f8;">
+              <span>Records found:</span>
+              <strong>{{ importedAccountsPreview.length }}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;
+                padding:6px 0;border-bottom:1px solid #bee3f8;">
+              <span>Columns mapped:</span>
+              <strong>{{ fieldMappings.length }}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:6px 0;">
+              <span>File:</span>
+              <strong>{{ selectedImportFile?.name || '—' }}</strong>
+            </div>
+          </div>
+
+          <div class="mt-3 text-start" *ngIf="getDuplicateCount() > 0">
+            <div class="alert alert-warning d-flex align-items-start gap-2">
+              <i class="pi pi-exclamation-triangle mt-1" style="color:var(--brand-warning)"></i>
+              <div>
+                <strong>{{ getDuplicateCount() }} duplicate{{ getDuplicateCount() > 1 ? 's' : '' }} detected</strong>
+                <p class="mb-0 small mt-1">Will be skipped automatically.</p>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-muted small mt-2">
+            Click <strong>Finish & Import</strong> to add the accounts.
+          </p>
+        </div>
+
+        <!-- Footer -->
+        <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+          <button pButton label="Back" icon="pi pi-angle-left" class="p-button-text p-button-secondary"
+            (click)="goToPreviousStep()" [disabled]="wizardStep === 1"></button>
+          <button pButton [label]="wizardStep === 3 ? 'Finish & Import' : 'Next'" icon="pi pi-angle-right"
+            iconPos="right" (click)="goToNextStep()"></button>
+        </div>
+
+      </div>
+    </p-dialog>
+
+    <p-dialog [header]="dialogHeader" [(visible)]="displayNewListDialog" [modal]="true" [style]="{width: '550px'}"
+      [draggable]="false" [resizable]="false" styleClass="sf-dialog">
+      <div class="p-fluid mt-3">
+        <div class="field mb-4">
+          <label class="font-bold text-sm"><span class="text-red-500">*</span> List Name</label>
+          <input type="text" pInputText [(ngModel)]="listName" placeholder="Enter list name" />
+        </div>
+        <div class="field mb-2" *ngIf="!isRenameMode">
+          <label class="font-medium text-sm block mb-3">Who sees this list view?</label>
+          <div class="flex flex-column gap-3">
+            <div class="field-radiobutton">
+              <p-radioButton name="acct-visibility" value="only-me" [(ngModel)]="visibility"
+                inputId="av1"></p-radioButton>
+              <label for="av1" class="ml-2 text-sm">Only I can see this list view</label>
+            </div>
+            <div class="field-radiobutton">
+              <p-radioButton name="acct-visibility" value="all-users" [(ngModel)]="visibility"
+                inputId="av2"></p-radioButton>
+              <label for="av2" class="ml-2 text-sm">All users can see this list view</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ng-template pTemplate="footer">
+        <div class="flex justify-content-end gap-2 border-top-1 border-200 pt-3">
+          <button pButton label="Cancel" class="p-button-outlined p-button-secondary px-4"
+            (click)="displayNewListDialog = false"></button>
+          <button pButton [label]="isCloneMode ? 'Clone' : 'Save'" class="p-button-primary px-5"
+            (click)="saveListView()" [disabled]="!listName || views.saving" [loading]="views.saving"></button>
+        </div>
+      </ng-template>
+    </p-dialog>
+
+
+    <p-dialog header="Delete Accounts" [(visible)]="displayBulkDeleteDialog" [modal]="true" [style]="{width: '450px'}"
+      [draggable]="false" [resizable]="false" styleClass="sf-dialog delete-dialog">
+      <div class="p-3 text-center">
+        <p class="m-0 text-900 font-medium">
+          Are you sure you want to delete <strong>{{ selectedAccountsCount }}</strong> account{{ selectedAccountsCount >
+          1 ? 's' : '' }}?
+        </p>
+        <p class="text-muted small mt-2 mb-0">This action cannot be undone.</p>
+      </div>
+      <ng-template pTemplate="footer">
+        <div class="flex justify-content-center gap-2 pb-2">
+          <button pButton label="Cancel" class="p-button-outlined p-button-secondary px-4 border-round-xl"
+            (click)="displayBulkDeleteDialog=false"></button>
+          <button pButton label="Delete" class="p-button-primary px-4 border-round-xl"
+            (click)="confirmBulkDelete()"></button>
+        </div>
+      </ng-template>
+    </p-dialog>
+
+    <p-dialog header="Filter Accounts" [(visible)]="displayFilterDialog" [modal]="true" [style]="{width: '500px'}"
+      [draggable]="false" [resizable]="false" styleClass="sf-dialog">
+      <div class="p-fluid">
+        <div class="field mb-3">
+          <label class="fw-bold small mb-1 d-block">Industry</label>
+          <p-dropdown [options]="industryFilterOptions" [(ngModel)]="filterIndustry" optionLabel="label" optionValue="value"
+            placeholder="All Industries" [showClear]="true" styleClass="w-100"></p-dropdown>
+        </div>
+        <div class="field mb-3">
+          <label class="fw-bold small mb-1 d-block">Type</label>
+          <p-dropdown [options]="typeFilterOptions" [(ngModel)]="filterType" optionLabel="label" optionValue="value"
+            placeholder="All Types" [showClear]="true" styleClass="w-100"></p-dropdown>
+        </div>
+        <div class="field mb-3">
+          <label class="fw-bold small mb-1 d-block">Owner</label>
+          <p-dropdown [options]="ownerFilterOptions" [(ngModel)]="filterOwner" optionLabel="label" optionValue="value"
+            placeholder="All Owners" [showClear]="true" [filter]="true" filterBy="label" styleClass="w-100" appendTo="body"></p-dropdown>
+        </div>
+      </div>
+      <ng-template pTemplate="footer">
+        <button pButton label="Clear Filters" class="p-button-text p-button-secondary"
+          (click)="clearFilters()"></button>
+        <button pButton label="Cancel" class="p-button-outlined p-button-secondary"
+          (click)="displayFilterDialog=false"></button>
+        <button pButton label="Apply" class="p-button-primary px-4" (click)="applyFilters()"></button>
+      </ng-template>
+    </p-dialog>
+    <p-dialog header="Sharing Settings" [(visible)]="displaySharingDialog" [modal]="true" [style]="{width: '500px'}"
+      [draggable]="false" [resizable]="false" styleClass="sf-dialog">
+      <div class="p-fluid mt-2">
+        <p class="text-sm text-600 mb-4">Who should be able to see this list view?</p>
+        <div class="flex flex-column gap-4">
+          <div class="field-radiobutton flex align-items-start">
+            <p-radioButton name="acct-sharing" value="private" [(ngModel)]="visibility" inputId="ash1"></p-radioButton>
+            <div class="ml-3">
+              <label for="ash1" class="font-bold text-900 block cursor-pointer">
+                Only I can see this list view
+              </label>
+            </div>
+          </div>
+          <div class="field-radiobutton flex align-items-start">
+            <p-radioButton name="acct-sharing" value="public" [(ngModel)]="visibility" inputId="ash2"></p-radioButton>
+            <div class="ml-3">
+              <label for="ash2" class="font-bold text-900 block cursor-pointer">
+                All users can see this list view
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ng-template pTemplate="footer">
+        <div class="flex justify-content-end gap-2 border-top-1 border-200 pt-3">
+          <button pButton label="Cancel" class="p-button-outlined p-button-secondary px-4"
+            (click)="displaySharingDialog = false"></button>
+          <button pButton label="Save" class="p-button-primary px-5" (click)="saveSharingSettings()"
+            [disabled]="views.saving" [loading]="views.saving"></button>
+        </div>
+      </ng-template>
+    </p-dialog>
+
+    <crm-column-picker [layout]="columns" [(visible)]="displayFieldsDialog" (applied)="views.columnsChanged()"></crm-column-picker>
+    <app-assign-label-dialog [(visible)]="showAssignLabelModal" recordType="account" [selectedIds]="getSelectedIds()"
+      (labelsSaved)="onLabelsSaved($event)">
+    </app-assign-label-dialog>
+
+    <p-overlayPanel #viewOp>
+      <div class="list-view-options" style="width: 250px;">
+        <div class="p-3 border-bottom bg-light fw-bold text-muted small">LIST VIEWS</div>
+        <div class="options-container py-2">
+          <div *ngFor="let view of listViews"
+            class="view-item p-2 px-3 cursor-pointer d-flex justify-content-between align-items-center"
+            [class.active-view]="!views.selected && view.label === selectedViewLabel" (click)="onViewChange(view); viewOp.hide()">
+            <span>{{ view.label }}</span>
+            <i *ngIf="!views.selected && view.label === selectedViewLabel" class="pi pi-check text-primary small"></i>
+          </div>
+        </div>
+        <div *ngIf="views.loading" class="px-3 py-2 border-top small text-muted" data-test="saved-views-loading">
+          <i class="pi pi-spin pi-spinner me-2"></i>Loading saved views…
+        </div>
+        <div *ngIf="views.error && !views.loading" class="px-3 py-2 border-top small" role="alert" data-test="saved-views-error">
+          <span class="text-danger">Saved views could not be read from the server: {{ views.error }}</span>
+          <a href="javascript:void(0)" class="ms-1" (click)="views.reload()">Try again</a>
+        </div>
+        <ng-container *ngIf="!views.loading && !views.error && views.savedViews.length">
+          <div class="px-3 pt-2 pb-1 border-top fw-bold text-muted small">SAVED VIEWS</div>
+          <div class="options-container pb-2">
+            <div *ngFor="let view of views.savedViews"
+              class="view-item p-2 px-3 cursor-pointer d-flex justify-content-between align-items-center"
+              [class.active-view]="views.selected?.id === view.id" (click)="onSavedViewChange(view); viewOp.hide()">
+              <span>
+                {{ view.name }}
+                <i *ngIf="view.visibility === 'AllUsers'" class="pi pi-users text-muted ms-1" style="font-size:11px;"
+                  [title]="view.isMine ? 'Shared with all users' : 'Shared by another user'"></i>
+              </span>
+              <i *ngIf="views.selected?.id === view.id" class="pi pi-check text-primary small"></i>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+
+    </p-overlayPanel>
+    <p-menu #rowMenu [model]="rowActions" [popup]="true" styleClass="sf-row-menu" appendTo="body"></p-menu>
+    <crm-deactivate-dialog [(visible)]="showDeactivateDialog" title="Deactivate Account"
+      [hint]="'Are you sure you want to deactivate this account? ' + (activationTarget?.name || 'It') + ' and its contacts, opportunities, activities and history stay in the CRM; it is only marked inactive and can be reactivated.'"
+      [reasons]="deactivationReasons" [saving]="activationSaving" [error]="activationError"
+      (confirmed)="saveListActive(false, $event.reason)"></crm-deactivate-dialog>
+    <p-menu #displayMenu [popup]="true" [model]="displayModes"></p-menu>
+    <p-menu #listSettings [popup]="true" [model]="settingActions"></p-menu>
+    <p-toast></p-toast>
+  </div>
+</div>
+<app-data-import-wizard [schema]="importSchema" [commit]="importCommit" [match]="importMatch"
+  [(visible)]="displayImportWizard" (imported)="onImportFinished($event)"></app-data-import-wizard>

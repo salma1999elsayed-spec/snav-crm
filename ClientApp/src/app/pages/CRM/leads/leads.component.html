@@ -1,0 +1,58 @@
+<ng-container *ngIf="!isHomePage">
+  <!-- The host shell's own <app-breadcrumb> (rendered once, default-layout.component.html, at
+       the top of the main content area above every routed page) already shows "Home icon > CRM
+       > {{ selectedStatus }}" with real icons and routerLinks built from each route segment's
+       data.breadcrumb — the plain-text "CRM > {{selectedStatus}}" that used to be duplicated
+       here, verbatim, right underneath it, is gone. Only the pipeline stage tabs
+       (Leads/Contacts/Accounts/... /Campaigns) belong here. -->
+  <div class="sf-path-wrapper" *ngIf="!hidePipeline">
+    <div class="sf-path-nav">
+      <button *ngIf="canScrollLeft" type="button" class="tab-scroll" aria-label="Show earlier tabs" (click)="scrollTabs(-1)">
+        <i class="pi pi-angle-left" aria-hidden="true"></i>
+      </button>
+      <div class="sf-path-tabs" #tabStrip role="navigation" aria-label="CRM sections" (scroll)="updateTabScroll()">
+        <ng-container *ngFor="let stage of pipelineStages">
+          <div class="path-step" [attr.data-tone]="stageMeta[stage].tone"
+               [ngClass]="{'active': stage === currentStage}"
+               (click)="navigateTo(stage)">
+            <span class="step-icon"><i [class]="stageMeta[stage].icon"></i></span>
+            <span class="step-label">{{stage}}</span>
+          </div>
+          <!-- Sales Management: what follows the deal (Contracts, Quotes, Orders, Invoices), one menu
+               instead of four tabs. Lit on any of their lists or records; the open one is named. -->
+          <div *ngIf="stage === 'Opportunities' && salesItems.length" class="path-step sales-menu-tab" [attr.data-tone]="stageMeta[salesStage].tone"
+               [ngClass]="{'active': currentStage === salesStage}"
+               role="button" tabindex="0" aria-haspopup="menu" [attr.aria-expanded]="salesMenuOpen"
+               [attr.aria-label]="salesStage + (activeSales ? ': ' + activeSales.label : '')"
+               (click)="salesMenu.toggle($event)" (keydown.enter)="salesMenu.toggle($event)"
+               (keydown.space)="$event.preventDefault(); salesMenu.toggle($event)">
+            <span class="step-icon"><i [class]="stageMeta[salesStage].icon"></i></span>
+            <span class="step-label">{{ salesStage }}<ng-container *ngIf="activeSales"> · {{ activeSales.label }}</ng-container></span>
+            <i class="pi pi-chevron-down sales-menu-caret" aria-hidden="true"></i>
+          </div>
+        </ng-container>
+        <p-menu #salesMenu [popup]="true" [model]="salesMenuItems" appendTo="body" styleClass="crm-sales-menu"
+          (onShow)="salesMenuOpen = true" (onHide)="salesMenuOpen = false"></p-menu>
+      </div>
+      <button *ngIf="canScrollRight" type="button" class="tab-scroll" aria-label="Show more tabs" (click)="scrollTabs(1)">
+        <i class="pi pi-angle-right" aria-hidden="true"></i>
+      </button>
+      <span class="sf-path-divider" aria-hidden="true"></span>
+      <div class="sf-path-utility">
+        <div class="path-step campaigns-tab" [attr.data-tone]="stageMeta['Campaigns'].tone"
+             [ngClass]="{'active': currentStage === 'Campaigns'}"
+             (click)="navigateTo('Campaigns')">
+          <span class="step-icon"><i [class]="stageMeta['Campaigns'].icon"></i></span>
+          <span class="step-label">Campaigns</span>
+        </div>
+        <crm-notification-bell></crm-notification-bell>
+      </div>
+    </div>
+  </div>
+
+
+</ng-container>
+
+<div class="p-4">
+  <router-outlet></router-outlet>
+</div>

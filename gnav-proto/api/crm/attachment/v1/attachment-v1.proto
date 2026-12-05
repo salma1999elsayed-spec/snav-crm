@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package api.crm.attachment.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Attachment.v1";
+
+import "api/crm/attachment/v1/attachment-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMAttachments {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.attachment.v1.dto.AttachmentResDtoMessage);
+  rpc GetAll (api.crm.attachment.v1.dto.GetAttachmentsRequest) returns (api.crm.attachment.v1.dto.AttachmentListResDtoMessage);
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.attachment.v1.dto.AttachmentPageResDtoMessage);
+  rpc Add (api.crm.attachment.v1.dto.CreateAttachmentRequest) returns (api.crm.attachment.v1.dto.AttachmentResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+  rpc GetContent (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.attachment.v1.dto.AttachmentContentResDtoMessage);
+}

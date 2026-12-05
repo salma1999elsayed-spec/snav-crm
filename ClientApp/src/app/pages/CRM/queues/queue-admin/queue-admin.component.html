@@ -1,0 +1,183 @@
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="pb-page">
+
+  <div class="pb-card mb-3">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 p-3 pb-2">
+      <div>
+        <div class="text-muted extra-small">Setup</div>
+        <h4 class="fw-bold mb-0">Queues</h4>
+        <span class="text-muted extra-small" *ngIf="queues">
+          {{ queues.length }} queue{{ queues.length === 1 ? '' : 's' }} · shared owners that leads, cases and orders can be assigned to
+        </span>
+      </div>
+      <button pButton type="button" label="New Queue" icon="pi pi-plus" class="p-button-sm"
+        [disabled]="!queues || loading" (click)="openNew()"></button>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="pb-card p-4 text-muted" data-test="queues-loading">
+    <i class="pi pi-spin pi-spinner me-1"></i>Loading queues…
+  </div>
+
+  <div *ngIf="!loading && loadError" class="pb-card p-4 text-center" role="alert" data-test="queues-error">
+    <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The queues could not be read from the server.</p>
+    <p class="text-muted small mb-2">{{ loadError }}</p>
+    <button pButton type="button" label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="load()"></button>
+  </div>
+
+  <div *ngIf="!loading && queues && queues.length === 0" class="pb-card p-4 text-muted">
+    No queue yet. Create one, choose what it owns, and add the people who work it.
+  </div>
+
+  <div class="qa-grid" *ngIf="!loading && queues?.length">
+    <div class="pb-card qa-card" *ngFor="let q of queues; trackBy: trackById" [class.qa-inactive]="!q.isActive">
+      <div class="qa-head">
+        <div class="qa-title">
+          <h5 class="fw-bold mb-0">{{ q.name }}</h5>
+          <span class="pb-badge" [ngClass]="q.isActive ? 'pb-badge-ok' : 'pb-badge-off'">{{ q.isActive ? 'Active' : 'Inactive' }}</span>
+          <i class="pi pi-spin pi-spinner text-muted" *ngIf="busyQueueId === q.id" aria-label="Saving"></i>
+        </div>
+        <div class="qa-actions">
+          <button type="button" class="qa-action" [disabled]="!!busyQueueId" (click)="openEdit(q)">Edit</button>
+          <button type="button" class="qa-action" [disabled]="!!busyQueueId" (click)="setActive(q, !q.isActive)">{{ q.isActive ? 'Deactivate' : 'Activate' }}</button>
+          <button type="button" class="qa-action qa-danger" [disabled]="!!busyQueueId" (click)="confirmDelete(q)">Delete</button>
+        </div>
+      </div>
+      <p class="qa-desc crm-text-wrap" *ngIf="q.description">{{ q.description }}</p>
+
+      <div class="pb-metric-label mt-2">Owns</div>
+      <div class="qa-objects">
+        <span class="qa-chip" *ngFor="let o of q.supportedObjects">{{ objectLabel(o) }}</span>
+        <span class="text-muted" *ngIf="!q.supportedObjects.length">Leads (default)</span>
+      </div>
+
+      <div class="pb-metric-label mt-3">Members ({{ q.members.length }})</div>
+      <div class="qa-members">
+        <span class="qa-member" *ngFor="let m of q.members; trackBy: trackById">
+          <i class="pi pi-user"></i> {{ memberName(m.userId) }}
+          <button type="button" class="qa-remove" [attr.aria-label]="'Remove ' + memberName(m.userId)"
+            [disabled]="!!busyQueueId" (click)="removeMember(q, m.id, m.userId)"><i class="pi pi-times"></i></button>
+        </span>
+        <span class="text-muted" *ngIf="!q.members.length">No members. Records in this queue wait until someone takes them.</span>
+      </div>
+
+      <div class="qa-add">
+        <p-dropdown [options]="candidates(q)" [(ngModel)]="pickedUser[q.id]" optionLabel="name" optionValue="id"
+          [filter]="true" filterBy="name" [showClear]="true" placeholder="Add a member…" styleClass="w-100" appendTo="body"
+          [emptyMessage]="users.length ? 'Everyone is a member already' : 'The employee list could not be read'"></p-dropdown>
+        <button pButton type="button" icon="pi pi-plus" class="p-button-sm" aria-label="Add member"
+          [disabled]="!pickedUser[q.id] || !!busyQueueId" [loading]="busyQueueId === q.id" (click)="addMember(q)"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pb-card mt-3">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 p-3 pb-2">
+      <div>
+        <h5 class="fw-bold mb-0">Lead Assignment Rules</h5>
+        <span class="text-muted extra-small">
+          A new lead goes to the queue of the first active rule, by priority, whose field matches it (ignoring case).
+        </span>
+      </div>
+      <button pButton type="button" label="New Rule" icon="pi pi-plus" class="p-button-sm p-button-outlined"
+        [disabled]="rules === null || !leadQueues.length" (click)="openNewRule()"
+        [title]="leadQueues.length ? '' : 'Create an active queue that owns leads first'"></button>
+    </div>
+
+    <div *ngIf="rulesError" class="pb-alert pb-alert-danger mx-3 mb-3">{{ rulesError }}</div>
+    <div *ngIf="rulesLoading && !rulesError && rules === null" class="text-muted extra-small px-3 pb-3" data-test="rules-loading">
+      <i class="pi pi-spin pi-spinner me-1"></i>Loading the assignment rules...
+    </div>
+    <div *ngIf="!rulesLoading && !rulesError && rules === null" class="text-muted extra-small px-3 pb-3" data-test="rules-unreachable">
+      Assignment rules are kept on the CRM server, which this gateway cannot reach yet.
+    </div>
+    <div *ngIf="rules && !rules.length" class="text-muted px-3 pb-3">
+      No rule yet. Without one, new leads stay with the person who created them.
+    </div>
+
+    <div class="qa-rules" *ngIf="rules?.length">
+      <div class="qa-rule" *ngFor="let r of rules; trackBy: trackById" [class.qa-inactive]="!r.isActive">
+        <span class="qa-priority" title="Priority">{{ r.priority }}</span>
+        <div class="qa-rule-text">
+          <div class="fw-bold">{{ r.name }}
+            <span class="pb-badge ms-1" [ngClass]="r.isActive ? 'pb-badge-ok' : 'pb-badge-off'">{{ r.isActive ? 'Active' : 'Inactive' }}</span>
+          </div>
+          <div class="extra-small text-muted">
+            When <b>{{ r.fieldName }}</b> is <b>{{ r.fieldValue }}</b> → <i class="pi pi-inbox"></i> {{ queueName(r) }}
+          </div>
+        </div>
+        <div class="qa-actions">
+          <button type="button" class="qa-action" (click)="openEditRule(r)">Edit</button>
+          <button type="button" class="qa-action" (click)="setRuleActive(r, !r.isActive)">{{ r.isActive ? 'Deactivate' : 'Activate' }}</button>
+          <button type="button" class="qa-action qa-danger" (click)="confirmDeleteRule(r)">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p-dialog [(visible)]="showRuleDialog" [header]="editingRuleId ? 'Edit Rule' : 'New Rule'" [modal]="true"
+  [style]="{ width: '480px' }" [draggable]="false" appendTo="body">
+  <div class="qa-form">
+    <div class="qa-field">
+      <label class="sf-label"><span class="text-danger">*</span> Rule Name</label>
+      <input pInputText class="w-100" [(ngModel)]="ruleForm.name" maxlength="100" placeholder="e.g. Banking leads">
+    </div>
+    <div class="qa-field">
+      <label class="sf-label"><span class="text-danger">*</span> When the lead's</label>
+      <p-dropdown [options]="ruleFields" [(ngModel)]="ruleForm.fieldName" styleClass="w-100" appendTo="body"></p-dropdown>
+    </div>
+    <div class="qa-field">
+      <label class="sf-label"><span class="text-danger">*</span> equals</label>
+      <input pInputText class="w-100" [(ngModel)]="ruleForm.fieldValue" maxlength="200" [placeholder]="ruleForm.fieldName === 'Industry' ? 'e.g. Banking' : 'e.g. Egypt'">
+    </div>
+    <div class="qa-field">
+      <label class="sf-label"><span class="text-danger">*</span> Route to queue</label>
+      <p-dropdown [options]="leadQueues" [(ngModel)]="ruleForm.targetQueueId" optionLabel="name" optionValue="id"
+        placeholder="Choose a queue" styleClass="w-100" appendTo="body"></p-dropdown>
+    </div>
+    <div class="qa-field">
+      <label class="sf-label">Priority (lower runs first)</label>
+      <input pInputText type="number" min="0" class="w-100" [(ngModel)]="ruleForm.priority">
+    </div>
+    <label class="qa-check">
+      <input type="checkbox" [(ngModel)]="ruleForm.isActive"> Active
+    </label>
+    <div *ngIf="ruleFormError" class="qa-error">{{ ruleFormError }}</div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" class="p-button-text" (click)="showRuleDialog = false"></button>
+    <button pButton type="button" label="Save" [loading]="savingRule" (click)="saveRule()"></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog [(visible)]="showDialog" [header]="editingId ? 'Edit Queue' : 'New Queue'" [modal]="true"
+  [style]="{ width: '480px' }" [draggable]="false" appendTo="body">
+  <div class="qa-form">
+    <div class="qa-field">
+      <label class="sf-label"><span class="text-danger">*</span> Queue Name</label>
+      <input pInputText class="w-100" [(ngModel)]="form.name" maxlength="100" placeholder="e.g. Support Tier 1">
+    </div>
+    <div class="qa-field">
+      <label class="sf-label">Description</label>
+      <textarea pInputText rows="2" class="w-100" [(ngModel)]="form.description"></textarea>
+    </div>
+    <div class="qa-field">
+      <label class="sf-label"><span class="text-danger">*</span> Supported Objects</label>
+      <label class="qa-check" *ngFor="let o of objects">
+        <input type="checkbox" [checked]="isObjectChosen(o.value)" (change)="toggleObject(o.value, $any($event.target).checked)">
+        {{ o.label }}
+      </label>
+    </div>
+    <label class="qa-check">
+      <input type="checkbox" [(ngModel)]="form.isActive"> Active
+    </label>
+    <div *ngIf="formError" class="qa-error">{{ formError }}</div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" class="p-button-text" [disabled]="saving" (click)="showDialog = false"></button>
+    <button pButton type="button" label="Save" [loading]="saving" [disabled]="saving" (click)="save()"></button>
+  </ng-template>
+</p-dialog>

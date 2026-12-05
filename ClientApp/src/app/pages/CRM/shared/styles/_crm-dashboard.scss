@@ -1,0 +1,305 @@
+// Shared look of the CRM's Dashboard and Analytics pages, after a standard dashboard
+// and report pages: a light grey canvas, white cards with a titled header and a "View Report"
+// link, object icons in the standard standard object colours, and its classic chart palette.
+// Imported by both pages, so the two read as one product.
+
+// ── tokens ───────────────────────────────────────────────────────
+$crm-canvas: var(--brand-surface-subtle);
+$crm-card: #ffffff;
+$crm-border: var(--brand-border);
+$crm-text: var(--brand-text);
+$crm-text-weak: var(--brand-text-secondary);
+$crm-text-muted: var(--brand-text-muted);
+$crm-brand: var(--brand-primary);
+$crm-brand-dark: var(--brand-primary-hover);
+$crm-success: var(--brand-success);
+$crm-error: var(--brand-danger);
+$crm-warning: var(--brand-warning);
+$crm-radius: 14px;
+$crm-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.08);
+
+// Standard object icon colours.
+$crm-obj-opportunity: #ff5d2d;
+$crm-obj-lead: #f88962;
+$crm-obj-account: var(--brand-secondary);
+$crm-obj-contact: #a094ed;
+$crm-obj-event: #eb7092;
+$crm-obj-task: #3ba755;
+$crm-obj-dashboard: #ef6e64;
+$crm-obj-report: #2ecbbe;
+$crm-obj-forecast: #6b9ee2;
+$crm-obj-product: #b781d3;
+$crm-obj-campaign: #f49756;
+
+// ── page ─────────────────────────────────────────────────────────
+.crm-page {
+  background: $crm-canvas;
+  min-height: 100%;
+  padding: 16px 20px 28px;
+  font-family: 'Inter', 'Segoe UI', Roboto, Arial, sans-serif;
+  color: $crm-text;
+}
+
+// The page header: an object icon, an eyebrow, the title and an "as of" line, actions on the right.
+.crm-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: $crm-card;
+  border: 1px solid $crm-border;
+  border-radius: $crm-radius;
+  box-shadow: $crm-shadow;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+}
+
+.crm-page-id { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.crm-page-eyebrow { font-size: 12px; color: $crm-text-muted; line-height: 1.2; }
+.crm-page-title { font-size: 20px; font-weight: 700; margin: 0; line-height: 1.25; color: $crm-text; }
+.crm-page-meta { font-size: 12px; color: $crm-text-muted; margin-top: 2px; }
+.crm-page-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+// An object icon: white glyph on a rounded square of the object's colour.
+.crm-icon {
+  --c: #{$crm-brand};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--c);
+  color: #fff;
+  .pi { font-size: 15px; }
+  &.crm-icon-lg { width: 44px; height: 44px; border-radius: 10px; .pi { font-size: 20px; } }
+  &.crm-icon-sm { width: 24px; height: 24px; border-radius: 6px; .pi { font-size: 11px; } }
+}
+
+// Lightning-style buttons.
+.crm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--brand-border-strong);
+  background: #fff;
+  color: $crm-brand;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .12s ease, border-color .12s ease;
+  &:hover:not(:disabled) { background: var(--brand-surface-subtle); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+  &.crm-btn-brand { background: $crm-brand; border-color: $crm-brand; color: #fff; &:hover:not(:disabled) { background: $crm-brand-dark; } }
+  &.crm-btn-on { background: var(--brand-primary-tint); border-color: $crm-brand; }
+  .crm-badge { background: $crm-brand; color: #fff; border-radius: 10px; padding: 0 6px; font-size: 11px; line-height: 16px; }
+}
+
+// A button group, used for a period picker.
+.crm-segmented {
+  display: inline-flex;
+  border: 1px solid var(--brand-border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+  button {
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-left: 1px solid var(--brand-border-strong);
+    background: #fff;
+    color: $crm-text-weak;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    &:first-child { border-left: 0; }
+    &:hover { background: var(--brand-surface-subtle); }
+    &.on { background: $crm-brand; color: #fff; }
+  }
+}
+
+// A one-line notice under the header.
+.crm-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: #fef1e6;
+  color: #5c3a00;
+  border: 1px solid #fcc68d;
+  .pi { color: $crm-warning; }
+  &.crm-notice-info { background: var(--brand-primary-tint); color: #0b3a6b; border-color: #b0d2f7; .pi { color: $crm-brand; } }
+}
+
+// ── grid ─────────────────────────────────────────────────────────
+.crm-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+@for $i from 1 through 12 { .span-#{$i} { grid-column: span #{$i}; } }
+@media (max-width: 1200px) {
+  .span-3 { grid-column: span 6; }
+  .span-4, .span-5, .span-7, .span-8 { grid-column: span 12; }
+}
+@media (max-width: 760px) {
+  .crm-grid > * { grid-column: span 12; }
+  .crm-page { padding: 12px; }
+}
+
+// ── card ─────────────────────────────────────────────────────────
+.crm-card {
+  background: $crm-card;
+  border: 1px solid $crm-border;
+  border-radius: $crm-radius;
+  box-shadow: $crm-shadow;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.crm-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--brand-surface-subtle);
+}
+.crm-card-title { font-size: 14px; font-weight: 700; color: $crm-text; line-height: 1.25; }
+.crm-card-subtitle { font-size: 12px; color: $crm-text-muted; line-height: 1.3; }
+.crm-card-heading { flex: 1 1 auto; min-width: 0; }
+.crm-card-link {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: $crm-brand;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  &:hover { text-decoration: underline; color: $crm-brand-dark; }
+}
+.crm-card-body { padding: 14px 16px; flex: 1 1 auto; min-width: 0; }
+.crm-card-body-flush { padding: 0; flex: 1 1 auto; min-width: 0; }
+.crm-card-footer {
+  padding: 8px 16px;
+  border-top: 1px solid var(--brand-surface-subtle);
+  font-size: 11.5px;
+  color: $crm-text-muted;
+}
+
+// ── metric (dashboard "Metric" component) ───────────
+.crm-metric {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  overflow: hidden;
+  &::after {
+    // A thin bar of the object's colour along the bottom edge.
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: var(--c, #{$crm-brand});
+  }
+}
+.crm-metric-head { display: flex; align-items: center; gap: 10px; }
+.crm-metric-label { font-size: 13px; font-weight: 600; color: $crm-text-weak; }
+.crm-metric-value { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; color: $crm-text; }
+.crm-metric-sub { font-size: 12px; color: $crm-text-muted; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.crm-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  .pi { font-size: 9px; }
+  &.up { background: #e6f4ea; color: $crm-success; }
+  &.down { background: var(--brand-danger-tint); color: $crm-error; }
+  &.flat { background: var(--brand-surface-subtle); color: $crm-text-muted; font-weight: 600; }
+}
+
+// ── table (Lightning data table) ─────────────────────────────────
+.crm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  th {
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+    color: $crm-text-muted;
+    background: var(--brand-surface-hover);
+    padding: 9px 16px;
+    border-bottom: 1px solid $crm-border;
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--brand-surface-subtle);
+    color: $crm-text;
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: var(--brand-primary-tint); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  a { color: $crm-brand; font-weight: 600; text-decoration: none; cursor: pointer; &:hover { text-decoration: underline; } }
+}
+
+.crm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--c, #{$crm-brand}) 12%, #fff);
+  color: color-mix(in srgb, var(--c, #{$crm-brand}) 80%, #000);
+  &::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--c, #{$crm-brand}); }
+}
+
+// An inline bar inside a table cell.
+.crm-bar-cell { display: flex; align-items: center; gap: 8px; }
+.crm-bar-track { flex: 1 1 auto; height: 8px; border-radius: 4px; background: var(--brand-surface-subtle); overflow: hidden; }
+.crm-bar { height: 100%; border-radius: 4px; background: var(--c, #{$crm-brand}); }
+
+// ── empty state ──────────────────────────────────────────────────
+.crm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  padding: 28px 16px;
+  min-height: 180px;
+  color: $crm-text-muted;
+  font-size: 13px;
+  .crm-empty-art {
+    width: 56px; height: 56px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--brand-surface-subtle); color: var(--brand-text-disabled);
+    .pi { font-size: 22px; }
+  }
+  strong { color: $crm-text-weak; font-size: 13.5px; }
+}
+
+.crm-loading { padding: 48px; text-align: center; color: $crm-text-muted; }

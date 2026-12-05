@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package api.crm.activitycontactattendee.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.ActivityContactAttendee.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+// A Contact invited to an activity (a meeting, call or event). GetAll takes the filters
+// "ActivityId" and "ContactId", so a page can list one meeting's attendees or one contact's meetings.
+
+message CreateActivityContactAttendeeRequest {
+  string ActivityId = 1;
+  string ContactId = 2;
+}
+
+message ActivityContactAttendeeResponse {
+  google.protobuf.StringValue id = 1;
+  google.protobuf.StringValue ActivityId = 2;
+  google.protobuf.StringValue ContactId = 3;
+  // Who, so a list can show them without a second call (as the lead attendees do).
+  google.protobuf.StringValue ContactFullName = 4;
+  google.protobuf.StringValue ContactEmail = 5;
+  google.protobuf.StringValue ContactTitle = 6;
+}
+
+message ActivityContactAttendeeResDtoMessage {
+  int32 status = 1;
+  ActivityContactAttendeeResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message ActivityContactAttendeeListResDto { repeated ActivityContactAttendeeResponse items = 1; }
+
+message ActivityContactAttendeeListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ActivityContactAttendeeListResDto data = 4;
+}

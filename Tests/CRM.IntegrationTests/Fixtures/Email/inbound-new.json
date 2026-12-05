@@ -1,0 +1,12 @@
+{
+  "recipient": "{{MAILBOX}}",
+  "messageId": "{{MESSAGE_ID}}",
+  "from": { "address": "{{FROM}}", "name": "Jane Customer" },
+  "to": [ "{{MAILBOX}}" ],
+  "cc": [],
+  "subject": "  Order 1042 —\n delivery date ",
+  "date": "{{DATE}}",
+  "text": "Hello,\r\n\r\nCould you confirm the delivery date for order 1042?\r\n\r\n\r\n\r\nThanks,\r\nJane",
+  "html": "<html><body><p>Hello,</p><p>Could you confirm the delivery date for <b>order 1042</b>?</p><p>Thanks,<br>Jane</p></body></html>",
+  "headers": { "X-Mailer": "Apple Mail (2.3774)" }
+}

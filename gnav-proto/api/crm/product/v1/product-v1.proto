@@ -1,0 +1,29 @@
+syntax = "proto3";
+package api.crm.product.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Product.v1";
+
+
+import "api/crm/product/v1/product-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+service CRMProducts {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.product.v1.dto.ProductResDtoMessage);
+  rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+  rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.product.v1.dto.ProductListResDtoMessage);
+  rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.product.v1.dto.ProductListResDtoMessage);
+  rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.product.v1.dto.ProductPageResDtoMessage);
+  rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+  rpc Add (api.crm.product.v1.dto.CreateProductRequest) returns (api.crm.product.v1.dto.ProductResDtoMessage);
+  rpc Update (api.crm.product.v1.dto.UpdateProductRequest) returns (api.crm.product.v1.dto.ProductResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

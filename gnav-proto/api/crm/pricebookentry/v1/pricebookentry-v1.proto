@@ -1,0 +1,21 @@
+syntax = "proto3";
+package api.crm.pricebookentry.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.PricebookEntry.v1";
+
+
+import "api/crm/pricebookentry/v1/pricebookentry-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+// A product's price in a price book. GetAll takes "PriceBookId" and/or "ProductId" filters.
+service CRMPricebookEntries {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.pricebookentry.v1.dto.PricebookEntryResDtoMessage);
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.pricebookentry.v1.dto.PricebookEntryListResDtoMessage);
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.pricebookentry.v1.dto.PricebookEntryPageResDtoMessage);
+  rpc Add (api.crm.pricebookentry.v1.dto.CreatePricebookEntryRequest) returns (api.crm.pricebookentry.v1.dto.PricebookEntryResDtoMessage);
+  rpc Update (api.crm.pricebookentry.v1.dto.UpdatePricebookEntryRequest) returns (api.crm.pricebookentry.v1.dto.PricebookEntryResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

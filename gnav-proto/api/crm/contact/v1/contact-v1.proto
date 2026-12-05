@@ -1,0 +1,34 @@
+﻿syntax = "proto3";
+package api.crm.contact.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Contact.v1";
+
+
+import "api/crm/contact/v1/contact-v1-dto.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+  
+service CRMContacts {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.contact.v1.dto.ContactResDtoMessage);
+  rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+  rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.contact.v1.dto.ContactListResDtoMessage);
+  rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+  
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.contact.v1.dto.ContactListResDtoMessage);
+  rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+  
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.contact.v1.dto.ContactPageResDtoMessage);
+  rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+  
+  rpc Add (api.crm.contact.v1.dto.CreateContactRequest) returns (api.crm.contact.v1.dto.ContactResDtoMessage);
+  rpc Update (api.crm.contact.v1.dto.UpdateContactRequest) returns (api.crm.contact.v1.dto.ContactResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+  rpc SetActive (api.crm.contact.v1.dto.SetContactActiveRequest) returns (api.crm.contact.v1.dto.ContactResDtoMessage);
+}
+
+

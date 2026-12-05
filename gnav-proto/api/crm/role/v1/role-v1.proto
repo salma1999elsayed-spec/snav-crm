@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package api.crm.role.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Role.v1";
+
+import "api/crm/role/v1/role-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMRoles {
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.role.v1.dto.RoleListResDtoMessage);
+  rpc Add (api.crm.role.v1.dto.CreateRoleRequest) returns (api.crm.role.v1.dto.RoleResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+  rpc GetVisibleUserIds (api.crm.role.v1.dto.GetVisibleUserIdsRequest) returns (api.crm.role.v1.dto.GetVisibleUserIdsResDtoMessage);
+}

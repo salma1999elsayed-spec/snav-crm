@@ -1,0 +1,11 @@
+.ct-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--brand-primary);
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; }
+}

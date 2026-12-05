@@ -1,0 +1,8 @@
+{
+  "/api": {
+    "target": "https://staging.stage.snav.ai",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  }
+}

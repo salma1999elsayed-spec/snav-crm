@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package api.crm.opportunitycontactrole.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.OpportunityContactRole.v1";
+
+import "api/crm/opportunitycontactrole/v1/opportunitycontactrole-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMOpportunityContactRoles {
+  rpc Add (api.crm.opportunitycontactrole.v1.dto.CreateOpportunityContactRoleRequest) returns (api.crm.opportunitycontactrole.v1.dto.OpportunityContactRoleResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+  rpc GetAll (api.crm.opportunitycontactrole.v1.dto.GetOpportunityContactRolesRequest) returns (api.crm.opportunitycontactrole.v1.dto.OpportunityContactRoleListResDtoMessage);
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.opportunitycontactrole.v1.dto.OpportunityContactRolePageResDtoMessage);
+}

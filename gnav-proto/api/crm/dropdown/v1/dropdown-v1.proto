@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package api.crm.dropdown.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.DropDown.v1";
+
+import "api/crm/dropdown/v1/dropdown-v1-dto.proto";
+
+service CRMDropDowns {
+  rpc GetAllDropDowns (api.crm.dropdown.v1.dto.GetAllDropDownsRequest) returns (api.crm.dropdown.v1.dto.DropDownListResDtoMessage);
+}

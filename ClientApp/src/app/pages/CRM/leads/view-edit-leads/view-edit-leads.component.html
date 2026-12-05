@@ -1,0 +1,227 @@
+<p-toast></p-toast>
+
+<div class="container-fluid py-3" style="background-color: var(--brand-surface-subtle);">
+<!-- <div *ngIf="currentStep === 1"> -->
+  <div class="pipeline-container mb-4 d-flex justify-content-center">
+    <div class="pipeline-steps shadow-sm bg-white p-2 border-round-xl d-flex gap-2">
+      <div *ngFor="let stage of pipelineStages; let i = index" 
+           class="step-arrow" [ngClass]="{'active': i === 0}">
+        {{ stage.label }}
+      </div>
+    </div>
+  </div>
+
+
+  <form [formGroup]="leadForm" *ngIf="currentStep === 1">
+    <form [formGroup]="leadForm" *ngIf="!showTable">
+    <div class="card shadow-sm p-4">
+      <div class="row">
+        <div class="col-md-6 border-end">
+          <div class="mb-4 row align-items-center">
+            <label class="col-sm-4 fw-bold text-muted small">Lead Owner:</label>
+            <div class="col-sm-8 d-flex align-items-center">
+              <i class="pi pi-user-circle text-primary me-2" style="font-size: 1.2rem;"></i>
+              <span class="fw-bold text-dark" style="font-size: 0.95rem;">Marvin Bacani</span>
+            </div>
+          </div>
+          <h6 class="bg-light p-2 border-start border-4 border-primary">Information</h6>
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Salutation:</label>
+            <div class="col-sm-8">
+              <p-dropdown [options]="salutations" formControlName="salutation" styleClass="w-100"></p-dropdown>
+            </div>
+          </div>
+
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">First Name:</label>
+            <div class="col-sm-8">
+              <input type="text" pInputText formControlName="firstName" class="w-100" />
+            </div>
+          </div>
+
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Last Name:</label>
+            <div class="col-sm-8">
+              <input type="text" pInputText formControlName="lastName" class="w-100" />
+            </div>
+          </div>
+
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Company:</label>
+            <div class="col-sm-8">
+              <p-dropdown [options]="companies" formControlName="company" [editable]="true"
+                placeholder="Select or Type Company" styleClass="w-100">
+              </p-dropdown>
+            </div>
+          </div>
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Title:</label>
+            <div class="col-sm-8">
+              <p-dropdown [options]="titles" formControlName="title" [editable]="true"
+                placeholder="Select or Type Title" styleClass="w-100">
+              </p-dropdown>
+            </div>
+          </div>
+
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Website:</label>
+            <div class="col-sm-8">
+              <input type="text" pInputText formControlName="website" class="w-100" />
+            </div>
+          </div>
+
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Description:</label>
+            <div class="col-sm-8">
+              <textarea pInputTextarea formControlName="description" class="w-100" rows="3"></textarea>
+            </div>
+          </div>
+
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Lead Status:</label>
+            <div class="col-sm-8">
+              <p-dropdown [options]="leadStatuses" optionLabel="label" optionValue="value" placeholder="--None--"
+                formControlName="leadStatus" styleClass="w-100"></p-dropdown>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <h6 class="bg-light p-2 border-start border-4 border-primary">Contact</h6>
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Phone:</label>
+            <div class="col-sm-8">
+              <input type="text" pInputText formControlName="phone" [pKeyFilter]="phoneRegex" class="w-100"
+                placeholder="+966xxxxxxxxx" />
+              <small class="text-danger" *ngIf="leadForm.get('phone')?.errors?.['pattern']">
+                Only numbers and '+' are allowed.
+              </small>
+            </div>
+          </div>
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Email:</label>
+            <div class="col-sm-8">
+              <input type="email" pInputText formControlName="email" class="w-100" />
+            </div>
+          </div>
+
+          <h6 class="bg-light p-2 border-start border-4 border-primary">Address</h6>
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Country:</label>
+            <div class="col-sm-8">
+              <p-dropdown [options]="countries" formControlName="country" optionLabel="name" optionValue="name"
+                [filter]="true" filterBy="name" [resetFilterOnHide]="true" placeholder="Select a Country"
+                styleClass="w-100">
+              </p-dropdown>
+            </div>
+          </div>
+
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Street:</label>
+            <div class="col-sm-8">
+              <textarea pInputTextarea formControlName="street" class="w-100" rows="2"></textarea>
+            </div>
+          </div>
+
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">City:</label>
+            <div class="col-sm-8">
+              <input type="text" pInputText formControlName="city" class="w-100" />
+            </div>
+          </div>
+
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Zip/Postal Code:</label>
+            <div class="col-sm-8">
+              <input type="text" pInputText formControlName="zipCode" class="w-100" />
+            </div>
+          </div>
+
+          <h6 class="bg-light p-2 border-start border-4 border-primary">Segment</h6>
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">No. of Employees:</label>
+            <div class="col-sm-8">
+              <input type="number" pInputText formControlName="noOfEmployees" class="w-100" />
+            </div>
+          </div>
+
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Annual Revenue:</label>
+            <div class="col-sm-8">
+              <input type="number" pInputText formControlName="annualRevenue" class="w-100" />
+            </div>
+          </div>
+
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Amount <span class="text-danger">*</span>:</label>
+            <div class="col-sm-8">
+              <input type="number" pInputText formControlName="amount" class="w-100" />
+            </div>
+          </div>
+
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Lead Source:</label>
+            <div class="col-sm-8">
+              <p-dropdown [options]="leadSources" formControlName="leadSource" styleClass="w-100"></p-dropdown>
+            </div>
+          </div>
+
+        
+
+          <div class="mb-3 row">
+            <label class="col-sm-4 col-form-label">Industry:</label>
+            <div class="col-sm-8">
+              <p-dropdown [options]="industries" formControlName="industry" placeholder="Select Industry"
+                styleClass="w-100"></p-dropdown>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-center gap-3 mt-4 pt-3 border-top">
+        <button pButton type="button" label="Cancel" class="p-button-secondary p-button-rounded px-5"
+          (click)="onCancel()"></button>
+        <button pButton type="button" label="Save & Enter New Leads"
+          class="p-button-info p-button-rounded px-4" (click)="onSaveAndNew()"></button>
+        <button pButton type="button" label="Save" class="p-button-primary p-button-rounded px-5"
+          (click)="onSave()"></button>
+      </div>
+    </div>
+ 
+  </form>
+
+
+  <div *ngIf="currentStep > 1" class="card shadow-sm p-5 text-center mt-3">
+    <h3>صفحة المرحلة رقم {{currentStep}}</h3>
+    <p class="text-muted">هنا سيتم إضافة محتوى المرحلة التالية قريباً</p>
+    <div class="mt-4">
+      <button pButton type="button" label="Back" class="p-button-outlined px-5" (click)="prevStep()"></button>
+    </div>
+  </div>
+</form>
+</div>
+
+<div *ngIf="currentStep === 2" class="container-fluid py-3">
+
+  <div class="d-flex justify-content-end gap-2 mb-3">
+    <button pButton label="New" icon="pi pi-plus" class="p-button-outlined p-button-sm"
+      (click)="currentStep = 1"></button>
+    <button pButton label="Import" icon="pi pi-upload" class="p-button-outlined p-button-sm" (click)="notConfigured('Import')"></button>
+    <button pButton label="Add to Campaign" class="p-button-outlined p-button-sm" (click)="notConfigured('Add to Campaign')"></button>
+    <button pButton label="Send Email" class="p-button-outlined p-button-sm" (click)="notConfigured('Send Email')"></button>
+    <button pButton label="Change Owner" icon="pi pi-chevron-down" iconPos="right"
+      class="p-button-outlined p-button-sm" (click)="notConfigured('Change Owner')"></button>
+  </div>
+
+  <div class="card shadow-sm border-0 p-2 mb-3 bg-white">
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-2">
+        <span class="p-input-icon-left">
+          <i class="pi pi-search"></i>
+          <input type="text" pInputText placeholder="Search this list" class="p-inputtext-sm" style="width: 250px;" />
+        </span>
+        <button pButton icon="pi pi-table" class="p-button-text p-button-secondary" title="Table View" (click)="toggleTableView()"></button>
+      </div>
+    </div>
+  </div>
+

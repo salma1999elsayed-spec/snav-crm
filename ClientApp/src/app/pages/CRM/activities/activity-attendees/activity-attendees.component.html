@@ -1,0 +1,35 @@
+<div class="att">
+  <div *ngIf="isServer && !serverAvailable" class="att-note">
+    Attendees are saved once the CRM gateway has the attendee routes.
+  </div>
+
+  <ng-container *ngIf="!isServer || serverAvailable">
+    <div class="att-search" *ngIf="!readonly">
+      <i class="pi pi-search"></i>
+      <input type="text" [(ngModel)]="search" placeholder="Search leads and contacts..." [disabled]="busy"
+        aria-label="Search people to invite">
+      <div class="att-menu" *ngIf="matches.length">
+        <button type="button" *ngFor="let c of matches" class="att-option" (click)="invite(c)">
+          <span class="att-kind" [class.contact]="c.kind === 'contact'">{{ c.kind === 'lead' ? 'Lead' : 'Contact' }}</span>
+          <span class="att-name">{{ c.name }}</span>
+          <span class="att-detail" *ngIf="c.detail">{{ c.detail }}</span>
+        </button>
+      </div>
+      <div class="att-menu att-empty" *ngIf="search.trim() && !matches.length">No lead or contact matches.</div>
+    </div>
+
+    <div class="att-list">
+      <div *ngFor="let r of rows; trackBy: trackByKey" class="att-chip">
+        <span class="att-kind" [class.contact]="r.kind === 'contact'">{{ r.kind === 'lead' ? 'Lead' : 'Contact' }}</span>
+        <span class="att-name">{{ r.name }}</span>
+        <span class="att-detail" *ngIf="r.detail">· {{ r.detail }}</span>
+        <button *ngIf="!readonly" type="button" class="att-remove" title="Remove" [disabled]="busy" (click)="remove(r.key)">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+      <div *ngIf="!rows.length" class="att-note">No one invited yet.</div>
+    </div>
+  </ng-container>
+
+  <div *ngIf="error" class="att-error">{{ error }}</div>
+</div>

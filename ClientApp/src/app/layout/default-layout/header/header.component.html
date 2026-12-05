@@ -1,0 +1,21 @@
+<div class="layout-topbar bg-header-container">
+  <!--<div class="bg-glossy header-image"></div>-->
+  <div class="header-left d-flex gap-3 align-items-center">
+    <p-button icon="pi pi-th-large"
+    styleClass="p-button-rounded p-button-outlined"></p-button>
+    <!--<a class="p-link layout-topbar-button" href="javascript:;" (click)="toggle()">
+      <i class="pi pi-th-large"></i>
+    </a>-->
+    <a class="d-flex align-items-center" href="javascript:;">
+      <img src="assets/images/logo/full-logo.svg" alt="SNav" class="header-logo">
+    </a>
+  </div>
+
+
+  <div #topbarmenu class="layout-topbar-menu">
+    <app-language></app-language>
+    <app-notification></app-notification>
+    <app-user></app-user>
+  </div>
+  <!--<div class="h-strock"></div>-->
+</div>

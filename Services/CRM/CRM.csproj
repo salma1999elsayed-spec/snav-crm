@@ -1,0 +1,432 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- Local secrets (DevAuth:UserPassword, Authentication:SigningKey): dotnet user-secrets set ... -->
+    <UserSecretsId>mycrm-crm-api</UserSecretsId>
+	  <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+	  <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <DockerfileContext>..\..</DockerfileContext>
+    <DockerComposeProjectPath>..\..\docker-compose.dcproj</DockerComposeProjectPath>
+	  <SqlQueryToolsConnectionString />
+	  <Protobuf_ProtoRoot>..\..\gnav-proto</Protobuf_ProtoRoot>
+    <DefaultItemExcludes>$(DefaultItemExcludes);publish\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+ 
+		
+		
+		
+ 
+		<ItemGroup>
+		<Compile Remove="Order\Features\NewFolder1\**" />
+		<Compile Remove="Quote\Exceptions\**" />
+		<Compile Remove="wwwroot\CommuniteImages\**" />
+		<Compile Remove="wwwroot\Videos\**" />
+		<Content Remove="Order\Features\NewFolder1\**" />
+		<Content Remove="Quote\Exceptions\**" />
+
+		<Content Remove="wwwroot\CommuniteImages\**" />
+		<Content Remove="wwwroot\Videos\**" />
+		<EmbeddedResource Remove="Order\Features\NewFolder1\**" />
+		<EmbeddedResource Remove="Quote\Exceptions\**" />
+		<EmbeddedResource Remove="wwwroot\CommuniteImages\**" />
+		<EmbeddedResource Remove="wwwroot\Videos\**" />
+		<None Remove="Order\Features\NewFolder1\**" />
+		<None Remove="Quote\Exceptions\**" />
+
+		<None Remove="wwwroot\CommuniteImages\**" />
+		<None Remove="wwwroot\Videos\**" />
+	</ItemGroup>
+	<ItemGroup>
+
+		<PackageReference Include="Ardalis.GuardClauses" Version="5.0.0" />
+
+		<PackageReference Include="Bogus" Version="35.6.1" />
+		<PackageReference Include="ClosedXML" Version="0.105.1" />
+		<PackageReference Include="EFCore.BulkExtensions" Version="8.1.1" />
+		<PackageReference Include="FluentValidation" Version="12.0.0" />
+		<PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.0.0" />
+		<PackageReference Include="MailKit" Version="4.18.2" />
+		<PackageReference Include="Mapster" Version="7.4.0" />
+		<PackageReference Include="Mapster.DependencyInjection" Version="1.0.1" />
+		<!-- Pinned exactly: MediatR 13+ is commercially licensed. -->
+		<PackageReference Include="MediatR" Version="[12.5.0]" />
+		<PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="8.0.30" />
+		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.30" />
+		<PackageReference Include="Serilog" Version="4.3.0" />
+
+		<PackageReference Include="Grpc.AspNetCore" Version="2.83.0" />
+		<PackageReference Include="Grpc.AspNetCore.Server" Version="2.83.0" />
+		<PackageReference Include="Grpc.AspNetCore.Server.Reflection" Version="2.83.0" />
+
+		<PackageReference Include="Grpc.Tools" Version="2.83.0">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.30">
+		  <PrivateAssets>all</PrivateAssets>
+		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Hangfire.AspNetCore" Version="1.8.17" />
+
+		<PackageReference Include="Hangfire.MemoryStorage" Version="1.8.1.1" />
+
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.17">
+		  <PrivateAssets>all</PrivateAssets>
+		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+
+		
+		<PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.17.2" />
+
+		<PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" Version="6.5.0" />
+
+		<PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="6.5.0" />
+	</ItemGroup>
+
+  <ItemGroup>
+    <!-- Shared DTOs (App.Grpc.Protobuf.Common.v1.DTO), compiled locally instead of the KitSys.Common.Protos.DTO package. -->
+    <Protobuf Include="$(Protobuf_ProtoRoot)\api\common\v1\common-dtos.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+    <Protobuf Include="$(Protobuf_ProtoRoot)\api\starterkits\v1\message.proto" GrpcServices="None" />
+
+
+
+
+
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activitytype\v1\activitytype-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activitystate\v1\activitystate-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activitypriority\v1\activitypriority-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\accounttype\v1\accounttype-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\account\v1\account-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activityemployeeattendee\v1\activityemployeeattendee-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activity\v1\activity-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\contact\v1\contact-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\sector\v1\sector-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\taskpriority\v1\taskpriority-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\task\v1\task-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\mail\v1\mail-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\opportunitystage\v1\opportunitystage-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\opportunitytype\v1\opportunitytype-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\opportunity\v1\opportunity-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\lead\v1\lead-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\leadsource\v1\leadsource-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\leadstate\v1\leadstate-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\leadtypes\v1\leadtype-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\sendemail\v1\sendemail-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\meeting\v1\meeting-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\opportunitystate\v1\opportunitystate-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\moduleparameters\v1\moduleparameter-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\usermanagement\v1\usermanagement-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\department\v1\department-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\dashboard\v1\dashboard-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\currency\v1\currency-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\campaign\v1\campaign-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\campaignmember\v1\campaignmember-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\catalog\v1\catalog-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\category\v1\category-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\productcategory\v1\productcategory-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\product\v1\product-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\pricebook\v1\pricebook-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\pricebookentry\v1\pricebookentry-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\industry\v1\industry-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\accountclassification\v1\accountclassification-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\accountlifecyclestatus\v1\accountlifecyclestatus-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activityleadattendee\v1\activityleadattendee-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activitycontactattendee\v1\activitycontactattendee-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\opportunitycontactrole\v1\opportunitycontactrole-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\opportunityproduct\v1\opportunityproduct-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\case\v1\case-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\casearticle\v1\casearticle-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\caseescalation\v1\caseescalation-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\emailmessage\v1\emailmessage-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\listview\v1\listview-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\note\v1\note-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\recordhistory\v1\recordhistory-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\knowledgearticle\v1\knowledgearticle-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\queue\v1\queue-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\queuemember\v1\queuemember-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\quote\v1\quote-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\quotelineitem\v1\quotelineitem-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\discountapproval\v1\discountapproval-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\order\v1\order-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\orderlineitem\v1\orderlineitem-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\contract\v1\contract-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\invoice\v1\invoice-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\payment\v1\payment-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\role\v1\role-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\taskcomment\v1\taskcomment-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\assignmentrule\v1\assignmentrule-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\attachment\v1\attachment-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\label\v1\label-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\labelassignment\v1\labelassignment-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\notification\v1\notification-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+	  <Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\dropdown\v1\dropdown-v1-dto.proto" GrpcServices="None" ProtoRoot="..\..\gnav-proto" />
+
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Platform\Platform.csproj" />
+  </ItemGroup>
+ 
+	
+	<ItemGroup>
+		<!-- Include all .proto files in the crm directory and its subdirectories -->
+		
+		<!--<Protobuf Include="$(Protobuf_ProtoRoot)\api\common\v1\common-dtos.proto" GrpcServices="Server"  Linke="Protos2\asd.proto"  ProtoRoot="..\..\gnav-proto" />-->
+
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activitytype\v1\activitytype-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\activitytype-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activitystate\v1\activitystate-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\activitystate-v1.proto</Link>
+		</Protobuf>
+
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activitypriority\v1\activitypriority-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\activitypriority-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\accounttype\v1\accounttype-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\accounttype-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\account\v1\account-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\account-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activityemployeeattendee\v1\activityemployeeattendee-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\activityemployeeattendee-v1.proto</Link>
+		</Protobuf>
+
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activity\v1\activity-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\activity-v1.proto</Link>
+		</Protobuf>
+
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\contact\v1\contact-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\contact-v1.proto</Link>
+		</Protobuf>
+
+
+
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\sector\v1\sector-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\sector-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\taskpriority\v1\taskpriority-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\taskpriority-v1.proto</Link>
+		</Protobuf>
+
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\task\v1\task-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\task-v1.proto</Link>
+		</Protobuf>
+
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\mail\v1\mail-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\mail-v1.proto</Link>
+		</Protobuf>
+
+
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\opportunitystage\v1\opportunitystage-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\opportunitystage-v1.proto</Link>
+		</Protobuf>
+
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\opportunitytype\v1\opportunitytype-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\opportunitytype-v1.proto</Link>
+		</Protobuf>
+
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\opportunity\v1\opportunity-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\opportunity-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\lead\v1\lead-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\lead-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\campaign\v1\campaign-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\campaign-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\campaignmember\v1\campaignmember-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\campaignmember-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\catalog\v1\catalog-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\catalog-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\industry\v1\industry-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\industry-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\accountclassification\v1\accountclassification-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\accountclassification-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\accountlifecyclestatus\v1\accountlifecyclestatus-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\accountlifecyclestatus-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activityleadattendee\v1\activityleadattendee-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\activityleadattendee-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\activitycontactattendee\v1\activitycontactattendee-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\activitycontactattendee-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\category\v1\category-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\category-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\productcategory\v1\productcategory-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\productcategory-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\product\v1\product-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\product-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\pricebook\v1\pricebook-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\pricebook-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\pricebookentry\v1\pricebookentry-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\pricebookentry-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\leadsource\v1\leadsource-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\leadsource-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\leadstate\v1\leadstate-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\leadstate-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\leadtypes\v1\leadtype-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\leadtype-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\sendemail\v1\sendemail-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\sendemail-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\meeting\v1\meeting-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\meeting-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\opportunitystate\v1\opportunitystate-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\opportunitystate-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\moduleparameters\v1\moduleparameter-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\moduleparameter-v1.proto</Link>
+		</Protobuf>
+		
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\usermanagement\v1\usermanagement-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\usermanagement-v1.proto</Link>
+		</Protobuf>
+		
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\department\v1\department-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\department-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\dashboard\v1\dashboard-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\dashboard-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\currency\v1\currency-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\currency-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\opportunitycontactrole\v1\opportunitycontactrole-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\opportunitycontactrole-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\opportunityproduct\v1\opportunityproduct-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\opportunityproduct-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\case\v1\case-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\case-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\casearticle\v1\casearticle-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\casearticle-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\caseescalation\v1\caseescalation-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\caseescalation-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\emailmessage\v1\emailmessage-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\emailmessage-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\listview\v1\listview-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\listview-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\note\v1\note-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\note-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\recordhistory\v1\recordhistory-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\recordhistory-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\knowledgearticle\v1\knowledgearticle-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\knowledgearticle-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\queue\v1\queue-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\queue-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\queuemember\v1\queuemember-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\queuemember-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\quote\v1\quote-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\quote-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\quotelineitem\v1\quotelineitem-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\quotelineitem-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\discountapproval\v1\discountapproval-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\discountapproval-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\order\v1\order-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\order-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\orderlineitem\v1\orderlineitem-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\orderlineitem-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\contract\v1\contract-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\contract-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\invoice\v1\invoice-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\invoice-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\payment\v1\payment-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\payment-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\role\v1\role-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\role-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\taskcomment\v1\taskcomment-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\taskcomment-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\assignmentrule\v1\assignmentrule-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\assignmentrule-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\attachment\v1\attachment-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\attachment-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\label\v1\label-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\label-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\labelassignment\v1\labelassignment-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\labelassignment-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\notification\v1\notification-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\notification-v1.proto</Link>
+		</Protobuf>
+		<Protobuf Include="$(Protobuf_ProtoRoot)\api\crm\dropdown\v1\dropdown-v1.proto" GrpcServices="Both" ProtoRoot="..\..\gnav-proto">
+			<Link>Protos\dropdown-v1.proto</Link>
+		</Protobuf>
+		
+		
+
+	</ItemGroup>
+
+
+
+
+
+
+	<ItemGroup>
+	  <Folder Include="leads\Features\ConvertToopportunity\" />
+
+	  <Folder Include="Data\Migrations\" />
+
+	  <Folder Include="Notification\Exception\" />
+
+	  <Folder Include="QuoteLineItem\Exception\" />
+
+	</ItemGroup>
+ 
+	
+ 
+ 
+	
+ 
+ 
+
+ 
+ 
+ 
+</Project>
+

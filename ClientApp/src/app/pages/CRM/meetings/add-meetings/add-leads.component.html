@@ -1,0 +1,37 @@
+<p-dialog [(visible)]="showDailog" [modal]="true" [header]="operationType==operation.update? 'Edit Leads':( operationType==operation.otherOperation3 ? 'Leads status':'View')"
+  [style]="{ width: '30vw' }" [modal]="true">
+ 
+
+  <form class="row" [formGroup]="form">
+
+
+    <div class="d-flex flex-column gap-2  col-12 mb-4">
+      <label htmlFor="status"> Status <span style="color: red">*</span>
+      </label>
+    
+      <app-lookup-select
+      entity="LeadStates"
+      module="CRM"
+      version="v1"
+      formControlName="status"
+      placeholder="Select status"
+      styleClass="w-full w-100" 
+      ></app-lookup-select>
+       <small class="text-danger" *ngIf="form.get('status')?.touched &&
+    form.get('status')?.errors?.['required']"> Status  is required.</small>
+    </div> 
+
+
+    </form>
+    <div class="col-12 mb-4 d-flex justify-content-center">
+      <hr class="mt-5 line w-75">
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton
+        class="p-button p-button-outlined p-button-plain p-component p-element p-ripple m-1"
+        style="font-weight: 600" (click)="cancel()">{{'Cancel' }} </button>
+      <button pButton
+        class="flex-column-reverse fo m-1  p-component p-element text-center wdr-width20"
+        style="font-weight: 500;" (click)="onSave()" *ngIf="operationType!=operation.otherOperation2" [disabled]="!form.valid"> {{operationType==operation.update? 'Edit':( operationType==operation.otherOperation3 ? 'Add':'')}}</button>
+    </ng-template>
+</p-dialog>

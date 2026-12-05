@@ -1,0 +1,87 @@
+// Shared record table, status pill and record header.
+//
+// Same reason as crm-sf-form: component styles are scoped, so these `sf-*` classes did nothing
+// on the pages that used them without defining them. The three Campaign pages were the worst
+// case — their .scss files were completely empty, so their tables rendered with no borders, no
+// cell padding and no header fill at all.
+//
+// Copied verbatim from lead-list.component.scss, which is where this table look is defined and
+// which the Accounts/Contacts lists already match.
+//
+// Visual only — no page's behaviour depends on any of it.
+//
+// Usage:  @use '../../shared/crm-sf-table';   (above the file's own rules, so a page that also
+//         defines one of these keeps its own version)
+
+.sf-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+
+  th {
+    background: var(--brand-surface-subtle);
+    color: var(--brand-text);
+    font-size: 0.8rem;
+    padding: 12px;
+    border-bottom: 1px solid var(--brand-border);
+    text-transform: uppercase;
+    letter-spacing: 0.0625rem;
+  }
+
+  td {
+    padding: 12px;
+    border-bottom: 1px solid var(--brand-surface-subtle);
+    font-size: 0.85rem;
+    color: var(--brand-text);
+  }
+
+  tr:hover {
+    background-color: var(--brand-surface-hover);
+  }
+
+  .action-btn {
+    color: var(--brand-text-muted) !important;
+    width: 2rem !important;
+    height: 2rem !important;
+    border: 1px solid transparent !important;
+
+    &:hover {
+      background-color: var(--brand-surface-subtle) !important;
+      border-color: var(--brand-border) !important;
+    }
+  }
+
+  tr:hover .action-btn {
+    border-color: var(--brand-border) !important;
+  }
+}
+
+.sf-status-badge {
+  background: var(--brand-surface-subtle);
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--brand-border);
+  color: var(--brand-text);
+}
+
+.sf-unified-header {
+  background: white;
+  border-radius: 12px;
+  border-left: 5px solid var(--brand-primary);
+
+  .sf-entity-label {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--brand-text-secondary);
+    font-weight: 700;
+  }
+
+  .sf-entity-name {
+    color: var(--brand-text);
+    font-weight: 700;
+    font-size: 1.4rem;
+  }
+}

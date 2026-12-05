@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package api.crm.industry.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Industry.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+// An Account lookup (Industry): a code, a name (Description) and its Arabic name.
+
+message CreateIndustryRequest {
+  string Code = 1;
+  string Description = 2;
+  string ArabicDescription = 3;
+}
+
+message UpdateIndustryRequest {
+  string id = 4;
+  string Code = 1;
+  string Description = 2;
+  string ArabicDescription = 3;
+}
+
+message IndustryResponse {
+  google.protobuf.StringValue id = 4;
+  google.protobuf.StringValue Code = 1;
+  google.protobuf.StringValue Description = 2;
+  google.protobuf.StringValue ArabicDescription = 3;
+}
+
+message IndustryResDtoMessage {
+  int32 status = 1;
+  IndustryResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message IndustryListResDto { repeated IndustryResponse items = 1; }
+
+message IndustryListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  IndustryListResDto data = 4;
+}

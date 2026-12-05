@@ -1,0 +1,58 @@
+<!-- <div class="sidebar">
+  <div class="sidebar-content d-flex flex-column flex-shrink-0 h-100">
+    <ul class="sidebar-content nav nav-pills nav-flush flex-column mb-auto text-center">
+      <li class="nav-item">
+        <a href="#" #home [routerLink]="['ui-kit']" [relativeTo]="null" class="nav-link py-3 text-color1 active" aria-current="page" title="Home" data-bs-toggle="tooltip" data-bs-placement="right">
+          <i class="pi pi-home fs-4"></i>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="#" #recent class="nav-link py-3 text-color1" aria-current="page" title="Home" data-bs-toggle="tooltip" data-bs-placement="right">
+          <i class="pi pi-clock fs-4"></i>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="#" class="nav-link py-3 text-color1" aria-current="page" title="Home" data-bs-toggle="tooltip" data-bs-placement="right">
+          <i class="pi pi-users fs-4"></i>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="#" class="nav-link py-3 text-color1" aria-current="page" title="Home" data-bs-toggle="tooltip" data-bs-placement="right">
+          <i class="pi pi-book fs-4"></i>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="#" class="nav-link py-3 text-color1" aria-current="page" title="Home" data-bs-toggle="tooltip" data-bs-placement="right">
+          <i class="pi pi-building fs-4"></i>
+        </a>
+      </li>
+    </ul>
+
+  </div>
+</div>
+
+<p-contextMenu [target]="home" [model]="items"></p-contextMenu>
+<p-contextMenu [target]="recent" [model]="items"></p-contextMenu> -->
+
+<div class="sf-sidebar">
+  <nav class="sf-nav">
+    <a *ngFor="let item of navItems"
+       [routerLink]="item.route"
+       routerLinkActive="active"
+       [routerLinkActiveOptions]="{exact: item.exact ?? false}"
+       class="sf-nav-item"
+       [title]="item.label"
+       pTooltip="{{ item.label }}" tooltipPosition="right">
+      <i class="{{ item.icon }}"></i>
+      <span class="sf-nav-label">{{ item.label }}</span>
+    </a>
+  </nav>
+
+  <div class="sf-nav-bottom">
+    <a class="sf-nav-item" title="Your Account" pTooltip="Your Account" tooltipPosition="right"
+       routerLink="/crm/leads/your-account" routerLinkActive="active">
+      <div class="sf-avatar">S</div>
+      <span class="sf-nav-label">Your Account</span>
+    </a>
+  </div>
+</div>

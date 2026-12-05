@@ -1,0 +1,187 @@
+/* CRM sub-navigation: Leads / Contacts / Accounts / Opportunities / Sales Management ▾ / ...,
+   then Campaigns and the bell on the right. Rendered once by leads.component, above every routed
+   CRM page (lists and detail pages alike, Quotes, Orders and Invoices included).
+
+   Each tab has its module's own curated tint from the brand family (tokens in assets/scss/_brand.scss);
+   the open one deepens it, goes bold and carries a gold line. */
+
+/* position: static: this wrapper must stay in normal document flow, in the same stack as the
+   shell's breadcrumb under it. */
+.sf-path-wrapper {
+    position: static;
+    width: 100%;
+    padding: 10px 20px 11px;
+    background: var(--brand-surface);
+    border-bottom: 1px solid var(--brand-border);
+}
+
+.sf-path-nav {
+    position: static;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* One row that scrolls sideways when the column is narrow, with ‹ › buttons and no scrollbar:
+   the shell paints every scrollbar thumb as a dark navy pill, so none may show here. Hiding
+   overflow-y as well keeps the browser from turning it to `auto` beside overflow-x. */
+.sf-path-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+}
+.sf-path-tabs::-webkit-scrollbar { display: none; }
+
+.sf-path-utility {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* A short rule between the section tabs and Campaigns. */
+.sf-path-divider {
+    width: 1px;
+    height: 24px;
+    background: var(--brand-border);
+    flex-shrink: 0;
+}
+
+/* ‹ › — only while there are tabs out of sight on that side. */
+.tab-scroll {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--brand-border);
+    border-radius: 8px;
+    background: var(--brand-surface);
+    color: var(--brand-text-secondary);
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.tab-scroll:hover { background: var(--brand-surface-hover); }
+.tab-scroll:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 1px; }
+
+/* ── one tab ───────────────────────────────────────────────────────────────────────────────
+   Each module has its own curated tint from the brand family (data-tone → --tab-<tone>-* in _brand.scss): a pastel
+   fill, its border, and the icon/label accent. The open tab deepens its fill and border, its label goes bold, and a
+   gold line runs along its foot, so it is unmistakable. */
+
+.path-step {
+    --tone-bg: var(--brand-surface);
+    --tone-border: var(--brand-border);
+    --tone-text: var(--brand-tab-text);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    height: 36px;
+    padding: 0 14px 0 10px;
+    border: 1px solid var(--tone-border);
+    border-radius: 8px;
+    background: var(--tone-bg);
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+    transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.path-step[data-tone='emerald']  { --tone-bg: var(--tab-emerald-bg);  --tone-border: var(--tab-emerald-border);  --tone-text: var(--tab-emerald-text); }
+.path-step[data-tone='sapphire'] { --tone-bg: var(--tab-sapphire-bg); --tone-border: var(--tab-sapphire-border); --tone-text: var(--tab-sapphire-text); }
+.path-step[data-tone='indigo']   { --tone-bg: var(--tab-indigo-bg);   --tone-border: var(--tab-indigo-border);   --tone-text: var(--tab-indigo-text); }
+.path-step[data-tone='gold']     { --tone-bg: var(--tab-gold-bg);     --tone-border: var(--tab-gold-border);     --tone-text: var(--tab-gold-text); }
+.path-step[data-tone='amber']    { --tone-bg: var(--tab-amber-bg);    --tone-border: var(--tab-amber-border);    --tone-text: var(--tab-amber-text); }
+.path-step[data-tone='teal']     { --tone-bg: var(--tab-teal-bg);     --tone-border: var(--tab-teal-border);     --tone-text: var(--tab-teal-text); }
+.path-step[data-tone='slate']    { --tone-bg: var(--tab-slate-bg);    --tone-border: var(--tab-slate-border);    --tone-text: var(--tab-slate-text); }
+.path-step[data-tone='violet']   { --tone-bg: var(--tab-violet-bg);   --tone-border: var(--tab-violet-border);   --tone-text: var(--tab-violet-text); }
+.path-step[data-tone='cobalt']   { --tone-bg: var(--tab-cobalt-bg);   --tone-border: var(--tab-cobalt-border);   --tone-text: var(--tab-cobalt-text); }
+.path-step[data-tone='sand']     { --tone-bg: var(--tab-sand-bg);     --tone-border: var(--tab-sand-border);     --tone-text: var(--tab-sand-text); }
+
+.step-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    color: var(--tone-text);
+    flex-shrink: 0;
+}
+.step-icon .pi { font-size: 15px; }
+
+/* Inter is already on the page: the PrimeNG theme in angular.json loads it. */
+.step-label {
+    font-family: 'Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 14px;
+    font-weight: var(--brand-weight-strong);
+    line-height: 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: var(--tone-text);
+}
+
+.path-step:hover:not(.active) {
+    background: color-mix(in srgb, var(--tone-border) 35%, var(--tone-bg));
+    border-color: color-mix(in srgb, var(--tone-text) 35%, var(--tone-border));
+}
+
+.path-step:focus-visible { outline: 2px solid var(--tone-text); outline-offset: 2px; }
+
+/* The open tab: a deeper fill of its own tone, a stronger border, a bold label and the gold line. */
+.path-step.active {
+    background: color-mix(in srgb, var(--tone-border) 55%, var(--tone-bg));
+    border-color: var(--tone-text);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--tone-text) 25%, transparent);
+}
+.path-step.active::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: -1px;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--brand-gold);
+}
+.path-step.active .step-label { font-weight: var(--brand-weight-heading); }
+
+/* Sales Management opens a menu: a caret after its label. */
+.sales-menu-caret {
+    font-size: 10px;
+    color: var(--tone-text);
+}
+
+:host {
+  display: block;
+  height: 100vh;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+/* Scoped to this component's own template (the tab bar and the router-outlet wrapper). */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* The Sales Management menu is appended to <body>; its rules stay under its own class. */
+::ng-deep .crm-sales-menu.p-menu {
+    min-width: 210px;
+    padding: 6px;
+    border: 1px solid var(--brand-border);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
+}
+::ng-deep .crm-sales-menu .p-menuitem-content { border-radius: 8px; }
+::ng-deep .crm-sales-menu .p-menuitem-link { padding: 9px 12px; gap: 2px; }
+::ng-deep .crm-sales-menu .p-menuitem-icon { color: var(--brand-text-muted); }
+::ng-deep .crm-sales-menu .p-menuitem-text { font-size: 14px; color: var(--brand-text); }
+::ng-deep .crm-sales-menu .crm-sales-menu-active > .p-menuitem-content { background: var(--brand-primary-tint); }
+::ng-deep .crm-sales-menu .crm-sales-menu-active .p-menuitem-text,
+::ng-deep .crm-sales-menu .crm-sales-menu-active .p-menuitem-icon { color: var(--brand-primary-hover); font-weight: 600; }

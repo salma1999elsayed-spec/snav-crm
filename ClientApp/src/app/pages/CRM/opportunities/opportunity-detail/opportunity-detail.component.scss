@@ -1,0 +1,496 @@
+// opportunity-detail.component.scss — COMPLETE FILE
+
+$blue:    var(--brand-primary);
+$border:  var(--brand-border);
+$text:    var(--brand-text);
+$muted:   var(--brand-text-secondary);
+$bg:      var(--brand-surface-subtle);
+$white:   #fff;
+$green:   var(--brand-success);
+$red:     var(--brand-danger);
+
+// ── Page wrapper ─────────────────────
+// isolation:isolate gives this page its own stacking context, so nothing inside it (the
+// independently-scrolling Details/Related-Lists columns below, their dropdowns, etc.) can
+// ever paint above the host shell's own sticky breadcrumb — the bug was scroll content
+// bleeding through/over the breadcrumb because nothing here contained the stacking order.
+.opp-workspace {
+  font-size: 13px;
+  font-family: Arial, sans-serif;
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+}
+
+// ── Compact Highlights Bar (Account Name / Close Date / Stage / Owner) ────
+.opp-highlights-metrics {
+  background: var(--brand-surface-hover);
+  border-bottom: 1px solid $border;
+  position: relative;
+  z-index: 3;
+}
+.opp-metric-block {
+  flex: 1;
+  min-width: 160px;
+  padding: 10px 20px;
+  border-right: 1px solid $border;
+}
+.opp-metric-label {
+  font-size: 11px; font-weight: 700; color: $muted;
+  text-transform: uppercase; letter-spacing: .3px; margin-bottom: 3px;
+}
+.opp-metric-value {
+  font-size: 13px; color: $text; font-weight: 500;
+}
+
+// The "Delete Opportunity" entry in the header's "..." More Actions menu — styled as a
+// destructive red text action, matching SLDS convention for irreversible actions.
+::ng-deep .opp-menu-danger .p-menuitem-link {
+  .p-menuitem-text, .p-menuitem-icon { color: $red !important; }
+  &:hover { background: var(--brand-danger-tint) !important; }
+}
+
+// ── Header ─────────────────────────────
+// Sits in normal flow above the scrollable columns (they scroll internally via their own
+// overflow-y:auto, not the page), given a z-index so it always layers above them.
+.opp-header {
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  position: relative;
+  z-index: 3;
+  background: $white;
+}
+
+// Header buttons
+.opp-btn-white {
+  padding: 5px 14px; background: $white; border: 1px solid $border;
+  border-radius: 4px; font-size: 13px; font-weight: 500; color: $text;
+  cursor: pointer; transition: background .15s; white-space: nowrap;
+  &:hover { background: #f5f5f5; }
+}
+.opp-btn-blue {
+  padding: 5px 14px; background: $blue; border: 1px solid $blue;
+  border-radius: 4px; font-size: 13px; font-weight: 600; color: $white;
+  cursor: pointer; &:hover { background: var(--brand-primary-hover); }
+}
+.opp-btn-green {
+  padding: 5px 14px; background: $green; border: 1px solid $green;
+  border-radius: 4px; font-size: 13px; font-weight: 600; color: $white;
+  cursor: pointer; &:hover { background: var(--brand-success); }
+  &.w-100 { width: 100%; }
+}
+.opp-btn-red-outline {
+  padding: 5px 14px; background: $white; border: 1px solid $red;
+  border-radius: 4px; font-size: 13px; font-weight: 600; color: $red;
+  cursor: pointer; &:hover { background: var(--brand-danger-tint); }
+  &.w-100 { width: 100%; }
+}
+// A button that cannot be used now looks it: greyed, no hover, the not-allowed cursor (its reason is in the tooltip).
+.opp-btn-white, .opp-btn-blue, .opp-btn-green, .opp-btn-red-outline {
+  &:disabled, &:disabled:hover { opacity: .45; cursor: not-allowed; filter: grayscale(.4); }
+  &.opp-btn-blue:disabled:hover { background: $blue; }
+  &.opp-btn-green:disabled:hover { background: $green; }
+  &.opp-btn-white:disabled:hover { background: $white; }
+  &.opp-btn-red-outline:disabled:hover { background: $white; }
+}
+// Why Create Quote / Create Order cannot be used, under a section that already lists rows.
+.opp-gate-note {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--brand-surface-subtle);
+  color: var(--brand-text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+// ── Stage bar (also reused for the Approval Status bar) ────────────
+.stage-bar-wrapper {
+  overflow-x: auto;
+  position: relative;
+  z-index: 2;
+  background: $white;
+}
+
+.stage-collapse-btn {
+  width: 36px; flex-shrink: 0; background: none; border: none;
+  border-right: 1px solid $border; cursor: pointer; color: $muted;
+  font-size: 11px; display: flex; align-items: center; justify-content: center;
+  &:hover { background: var(--brand-surface-subtle); }
+}
+
+.stage-arrow-item {
+  position: relative; flex: 1; min-width: 80px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px 14px 10px 20px; font-size: 12px; font-weight: 500;
+  color: $muted; background: var(--brand-surface-hover); cursor: pointer;
+  border-right: 1px solid $border; white-space: nowrap;
+  transition: background .15s, color .15s;
+  user-select: none;
+
+  // Arrow chevron using clip-path
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%);
+
+  &:first-child { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); }
+  &:last-child   { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%); border-right: none; }
+
+  &:hover { background: var(--brand-primary-tint); color: $blue; }
+
+  .stage-check-ic { font-size: 10px; color: $blue; margin-right: 4px; }
+
+  &.stage-arrow-done    { background: var(--brand-primary-tint); color: $blue; font-weight: 600; }
+  &.stage-arrow-active  { background: $blue; color: $white; font-weight: 700; }
+  &.stage-arrow-won     { background: var(--brand-success-tint); color: var(--brand-success); font-weight: 700; }
+  &.stage-arrow-lost    { background: var(--brand-danger-tint); color: $red; }
+}
+
+.mark-stage-btn {
+  flex-shrink: 0; margin: 6px 10px 6px 16px; padding: 7px 14px;
+  background: $blue; border: 1px solid $blue; border-radius: 4px;
+  font-size: 12px; font-weight: 700; color: $white; cursor: pointer;
+  white-space: nowrap; transition: background .15s;
+  &:hover:not(:disabled) { background: var(--brand-primary-hover); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+// ── Guidance ─────────────────────────────
+.guidance-banner {
+  background: #FFFEF0; border-bottom: 1px solid #F0E8A0;
+  padding: 14px 20px; font-size: 13px;
+
+  .guidance-title    { font-size: 13px; font-weight: 700; color: $text; margin: 0 0 4px; }
+  .guidance-headline { font-weight: 600; color: $text; margin: 0 0 6px; }
+  .guidance-list     { margin: 0 0 6px; padding-left: 18px;
+    li { margin-bottom: 3px; color: $muted; line-height: 1.5; } }
+  .guidance-footer   { color: $muted; margin: 0; font-style: italic; font-size: 12px; }
+}
+
+// ── Alert banners ──────────────────────────
+.alert-banner {
+  display: flex; align-items: center; padding: 10px 20px; font-size: 13px;
+  &.alert-won  { background: var(--brand-success-tint); border-bottom: 1px solid #86efac; color: var(--brand-success); }
+  &.alert-lost { background: var(--brand-danger-tint); border-bottom: 1px solid var(--brand-danger-tint); color: $red; }
+}
+
+// ── Left column: sections + fields ────────────────
+.opp-section { }
+
+.opp-section-header {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 14px; font-weight: 700; color: $text;
+  padding-bottom: 8px; border-bottom: 1px solid $border; margin-bottom: 8px;
+}
+.opp-count-badge {
+  display: inline-block; min-width: 16px; padding: 0 5px; margin-left: 2px;
+  border-radius: 8px; background: var(--brand-surface-subtle); color: var(--brand-text-secondary);
+  font-size: 10px; font-weight: 700; text-align: center; line-height: 16px;
+}
+// .some-class-name {
+// }
+.some-class-name {
+    margin-bottom: 15px; 
+}
+.opp-field {
+  padding: 7px 0; border-bottom: 1px solid var(--brand-surface-subtle);
+  &:last-child { border-bottom: none; }
+}
+
+.opp-field-label {
+  font-size: 11px; font-weight: 700; color: $muted;
+  text-transform: uppercase; letter-spacing: .3px; margin-bottom: 3px;
+}
+
+.opp-field-value {
+  font-size: 13px; color: $text; display: flex; align-items: center; gap: 6px; min-height: 20px;
+  position: relative;
+
+  .opp-inline-edit {
+    font-size: 11px; color: $blue; cursor: pointer; opacity: 0; transition: opacity .15s;
+    flex-shrink: 0;
+  }
+  &:hover .opp-inline-edit { opacity: 1; }
+}
+
+.opp-link { color: $blue; cursor: pointer; &:hover { text-decoration: underline; } }
+
+.opp-avatar {
+  width: 22px; height: 22px; border-radius: 50%; background: $blue;
+  color: $white; font-size: 10px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+.opp-edit-label {
+  display: block; font-size: 12px; font-weight: 700; color: $text; margin-bottom: 4px;
+}
+
+// Edit Opportunity dialog: two columns, the description across both; one column on a phone.
+.opp-edit-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px;
+  border: 0; padding: 0; margin: 0; min-width: 0;
+  > .opp-edit-wide { grid-column: 1 / -1; }
+  @media (max-width: 600px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.opp-input {
+  width: 100%; padding: 6px 10px; border: 1px solid var(--brand-border-strong); border-radius: 4px;
+  font-size: 13px; outline: none;
+  &:focus { border-color: $blue; box-shadow: 0 0 0 2px rgba(var(--brand-primary-rgb),.12); }
+}
+
+// Probability bar
+.prob-bar  { flex: 1; height: 4px; background: var(--brand-border); border-radius: 2px; }
+.prob-fill { height: 100%; border-radius: 2px; background: $blue; transition: width .3s; }
+
+// Stage badges
+.stage-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+  &.badge-early { background: var(--brand-primary-tint-strong); color: var(--brand-primary-hover); }
+  &.badge-mid   { background: var(--brand-warning-tint); color: var(--brand-warning); }
+  &.badge-late  { background: var(--brand-secondary-tint); color: var(--brand-secondary); }
+  &.badge-won   { background: var(--brand-success-tint); color: var(--brand-success); }
+  &.badge-lost  { background: var(--brand-danger-tint); color: var(--brand-danger-hover); }
+}
+
+// ── Center column: Activity toolbar wrapper (the timeline itself is the shared
+// <crm-activity-timeline> component, styled in its own file) ─────────────
+.activity-actions-bar { background: $white; }
+
+// ── Right column cards ─────────────────────────────────────────────
+.key-card {
+  background: $white; border: 1px solid $border; border-radius: 6px;
+  overflow: hidden;
+  .key-card-hdr {
+    background: var(--brand-surface-hover); padding: 9px 14px;
+    font-size: 13px; font-weight: 700; border-bottom: 1px solid $border;
+  }
+  .key-card-body { padding: 10px 14px; }
+}
+
+.kd-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 5px 0; border-bottom: 1px solid var(--brand-surface-subtle); font-size: 12px;
+  &:last-child { border-bottom: none; }
+}
+.kd-label { color: $muted; font-weight: 500; }
+.kd-val   { font-weight: 700; }
+
+// ── Dialog shared ──────────────────────────────────────────────────
+.dialog-required-note { font-size: 11px; color: var(--brand-text-disabled); text-align: right; margin-bottom: 12px; }
+.req-star { color: $red; font-weight: bold; margin-right: 2px; }
+
+.dialog-field {
+  margin-bottom: 14px;
+  label { display: block; font-size: 12px; font-weight: 700; color: $text; margin-bottom: 5px; }
+  .dialog-static-val { font-size: 13px; color: $text; padding: 5px 0; }
+}
+
+.dialog-2col {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;
+  label { display: block; font-size: 12px; font-weight: 700; color: $text; margin-bottom: 5px; }
+}
+
+// Shown in the Add Product modal when the opportunity's price book has no sellable entries.
+.opp-pb-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: #fff7e6;
+  border: 1px solid #f5c451;
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  color: #7a5b00;
+  line-height: 1.5;
+
+  i { color: var(--brand-warning); font-size: 14px; margin-top: 1px; }
+  a { color: $blue; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+}
+
+// Utilities
+.w-100   { width: 100%; }
+.mt-2    { margin-top: 8px; }
+.mt-3    { margin-top: 12px; }
+.me-1    { margin-right: 4px; }
+.me-2    { margin-right: 8px; }
+.p-3     { padding: 12px; }
+.p-4     { padding: 16px; }
+.fw-bold { font-weight: 700; }
+.text-center  { text-align: center; }
+.text-muted   { color: $muted; }
+.text-danger  { color: $red; }
+.text-warning { color: var(--brand-warning); }
+.small        { font-size: 11px; }
+
+//opportunity-detail.component.scss
+
+// ── Email dialog extras ───────────────────────────
+.email-to-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  .email-to-icon {
+    position: absolute;
+    left: 10px;
+    color: var(--brand-text-disabled);
+    font-size: 12px;
+    pointer-events: none;
+  }
+
+  .email-to-input {
+    padding-left: 30px;
+  }
+}
+
+.email-body {
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  resize: vertical;
+  min-height: 140px;
+}
+
+.email-info-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: var(--brand-primary-tint);
+  border: 1px solid var(--brand-primary-tint-strong);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--brand-primary);
+
+  i { flex-shrink: 0; }
+}
+
+// Input validation error state
+.opp-input.input-error {
+  border-color: var(--brand-danger) !important;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, .12) !important;
+}
+
+.field-error {
+  display: flex;
+  align-items: center;
+  color: var(--brand-danger);
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+// Dialog static value (read-only fields)
+.dialog-static-val {
+  display: flex;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 13px;
+  color: var(--brand-text);
+}
+/* ── Price Book / Edit Products additions ─────────────────────────────────── */
+
+/* Secondary action in the Products header, alongside the blue Add button. */
+.opp-btn-plain {
+  background: #fff;
+  border: 1px solid var(--brand-border);
+  border-radius: 4px;
+  color: var(--brand-text-secondary);
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--brand-surface-subtle); border-color: var(--brand-text-disabled); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+/* Quantity / sales price sit inline in a narrow row, so they must not take the
+   full width a .opp-input otherwise would. */
+.opp-inline-num {
+  width: 78px;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+
+.field-error-msg {
+  color: var(--brand-danger);
+  font-size: 11px;
+  display: block;
+  margin-top: 2px;
+}
+
+/* This component already uses .field-error as a *message* style (flex red text) on
+   divs. Inputs need the border treatment instead, so scope by element rather than
+   renaming and breaking the existing usages. */
+input.field-error {
+  display: inline-block;
+  border: 1px solid var(--brand-danger) !important;
+  background-color: var(--brand-danger-tint);
+  color: inherit;
+  font-size: 11px;
+  margin-top: 0;
+}
+
+// Discount approval status, in the Lightning badge colours.
+.opp-approval-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  vertical-align: middle;
+
+  &.pending { background: var(--brand-warning-tint); color: var(--brand-warning); }
+  &.approved { background: var(--brand-success-tint); color: var(--brand-success); }
+  &.rejected { background: var(--brand-danger-tint); color: var(--brand-danger-hover); }
+  &.cancelled { background: var(--brand-surface-subtle); color: var(--brand-text-secondary); }
+}
+
+// Add Product: the picker's options and the picked product show code, name and list price on one line.
+.opp-product-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  font-size: 13px;
+}
+.opp-product-code {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--brand-surface-subtle);
+  color: var(--brand-text);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.opp-product-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.opp-product-on-deal {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--brand-primary-tint);
+  color: var(--brand-primary);
+  font-size: 10px;
+  font-weight: 600;
+}
+.opp-product-price {
+  flex-shrink: 0;
+  color: var(--brand-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.opp-product-more {
+  padding: 6px 12px;
+  border-top: 1px solid var(--brand-border);
+  color: var(--brand-text-secondary);
+  font-size: 11px;
+}

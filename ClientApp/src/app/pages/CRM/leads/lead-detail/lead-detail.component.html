@@ -1,0 +1,931 @@
+<!-- This page has its own MessageService: with no toast here none of its messages showed. -->
+<p-toast></p-toast>
+
+<div class="lead-workspace p-4" style="background-color: var(--brand-surface-subtle); min-height: 100vh;"
+     *ngIf="loadState === 'ready'; else leadLoadState">
+  <div class="sf-unified-header d-flex align-items-center justify-content-between p-3 mb-4 shadow-sm">
+    <div class="header-left d-flex align-items-center gap-3">
+      <div class="entity-icon lead-icon-glow">
+        <i class="pi pi-users"></i>
+      </div>
+      <div class="d-flex flex-column">
+        <span class="sf-entity-label">Lead</span>
+        <h4 class="mb-0 sf-entity-name">
+          {{ leadData?.salutation }} {{ leadData?.firstName }} {{ leadData?.lastName }}
+        </h4>
+        <crm-record-labels class="mt-1" recordType="lead" [recordId]="leadId" [readOnly]="isConverted()"></crm-record-labels>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="sf-action-group">
+        <button type="button" class="sf-btn-modern" [class.active]="activeButton === 'convert'"
+          [disabled]="leadData?.isConverted" [style.opacity]="leadData?.isConverted ? '0.5' : '1'"
+          (click)="isConverted() ? null : startConversion()">
+          <i class="pi pi-sync me-1"></i>
+          {{ leadData?.isConverted ? 'Converted' : 'Convert' }}
+        </button>
+
+        <!-- A converted lead is read-only: the server refuses its edits, so nothing here offers one. -->
+        <button *ngIf="!isConverted()" type="button" class="sf-btn-modern" data-test="lead-edit" [disabled]="!access.canUpdate" [title]="access.canUpdate ? 'Edit' : 'You do not have permission to edit leads.'" (click)="openEditDialog()">Edit</button>
+        <!-- Change Owner, Change Status, Delete and the quick actions: one ▾, as on every record page. -->
+        <button type="button" class="sf-btn-modern btn-last" aria-label="More actions" data-test="record-more" (click)="menu.toggle($event)">
+          <i class="pi pi-caret-down"></i>
+        </button>
+        <p-menu #menu [model]="moreActions" [popup]="true" appendTo="body"></p-menu>
+        <crm-bulk-status-dialog [(visible)]="displayStatusDialog" recordLabel="lead" records="leads"
+          [options]="statusDialogOptions" [ids]="[leadId]" [names]="statusDialogNames" [apply]="applyStatusFromDialog"
+          note="Converted is reached by Convert." (done)="onStatusDialogDone($event)"></crm-bulk-status-dialog>
+      </div>
+    </div>
+  </div>
+
+  <!-- Converted Banner -->
+  <!-- A converted lead: read-only, and a link to each record it became (an opportunity only when one was made). -->
+  <div *ngIf="isConverted()" class="lead-converted-banner d-flex align-items-center flex-wrap gap-2 px-4 py-2 mb-3" role="status">
+    <i class="pi pi-check-circle text-success fs-5"></i>
+    <span class="small fw-bold text-success">This lead has been converted and is read-only.</span>
+    <span class="small text-muted lead-converted-links">
+      <span>Account:
+        <a *ngIf="bannerAccountId; else plainAccount" [routerLink]="['/crm/leads/account-detail', bannerAccountId]"><strong>{{ convertedAccountName || 'Open account' }}</strong></a>
+        <ng-template #plainAccount><strong>{{ convertedAccountName || '—' }}</strong></ng-template>
+      </span>
+      <!-- The contact and opportunity are known only in the session that converted the lead: the
+           server's lead names the account it became, not the contact or the opportunity. -->
+      <span *ngIf="leadData.convertedContactId || convertedContactName">Contact:
+        <a *ngIf="leadData.convertedContactId; else plainContact" [routerLink]="['/crm/leads/contact-detail', leadData.convertedContactId]"><strong>{{ convertedContactName || 'Open contact' }}</strong></a>
+        <ng-template #plainContact><strong>{{ convertedContactName }}</strong></ng-template>
+      </span>
+      <span *ngIf="leadData.convertedOpportunityId || convertedOpportunityName">Opportunity:
+        <a *ngIf="leadData.convertedOpportunityId; else plainOpp" [routerLink]="['/crm/leads/opportunity-detail', leadData.convertedOpportunityId]"><strong>{{ convertedOpportunityName || 'Open opportunity' }}</strong></a>
+        <ng-template #plainOpp><strong>{{ convertedOpportunityName }}</strong></ng-template>
+      </span>
+    </span>
+  </div>
+<!-- Highlights Panel -->
+  <div class="sf-highlights-panel d-flex align-items-center bg-white p-3 mb-4 shadow-sm border-round-lg flex-wrap gap-4">
+    <div class="highlight-item d-flex align-items-center gap-2">
+      <div class="highlight-icon-wrap"><i class="pi pi-phone"></i></div>
+      <div class="d-flex flex-column">
+        <span class="highlight-label">Phone</span>
+        <span class="highlight-value">{{ leadData.phone || '—' }}</span>
+      </div>
+    </div>
+
+    <div class="highlight-item d-flex align-items-center gap-2">
+      <div class="highlight-icon-wrap"><i class="pi pi-envelope"></i></div>
+      <div class="d-flex flex-column">
+        <span class="highlight-label">Email</span>
+        <span class="highlight-value" style="color:var(--brand-primary);">{{ leadData.email || '—' }}</span>
+      </div>
+    </div>
+
+    <div class="highlight-item d-flex align-items-center gap-2">
+      <div class="highlight-icon-wrap"><i class="pi pi-bullseye"></i></div>
+      <div class="d-flex flex-column">
+        <span class="highlight-label">Lead Source</span>
+        <span class="highlight-value">{{ leadSourceName || '--None--' }}</span>
+      </div>
+    </div>
+
+    <div class="highlight-item d-flex align-items-center gap-2">
+      <div class="highlight-icon-wrap"><i class="pi pi-user"></i></div>
+      <div class="d-flex flex-column">
+        <span class="highlight-label">Lead Owner</span>
+        <span class="highlight-value">{{ leadData.owner || leadOwner || '—' }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="status-ribbon-wrapper w-100 mb-4 shadow-sm">
+    <div class="d-flex align-items-center bg-white p-2 border-round-lg">
+      <!-- The lead's path: its open statuses, then closing it (Converted or Unqualified).
+           Clicking a step selects it and the button applies it. -->
+      <div class="d-flex flex-grow-1 overflow-hidden" style="height: 40px;">
+        <div *ngFor="let s of pathSteps; let i = index"
+          class="status-step flex-grow-1 d-flex align-items-center justify-content-center"
+          [ngClass]="{
+            'completed-all': stepState(s, i) === 'won',
+            'completed': stepState(s, i) === 'done',
+            'active': stepState(s, i) === 'current',
+            'unqualified-step': stepState(s, i) === 'lost',
+            'selected-step': s.value === selectedStep
+          }"
+          [class.step-clickable]="!isConverted() && !isSavingStatus"
+          [pTooltip]="s.value === CLOSED_STEP && !isConverted() && !isUnqualified() ? 'Close the lead: Convert it, or mark it Unqualified' : ''"
+          tooltipPosition="bottom"
+          (click)="selectStep(s.value)">
+          <i *ngIf="stepState(s, i) === 'done' || stepState(s, i) === 'won'" class="pi pi-check me-2" style="font-size: 10px;"></i>
+          <i *ngIf="stepState(s, i) === 'lost'" class="pi pi-times me-2" style="font-size: 10px;"></i>
+          <span class="status-label">{{ s.label }}</span>
+        </div>
+      </div>
+      <button *ngIf="!isConverted()" pButton [label]="getButtonLabel()" [loading]="isSavingStatus"
+        [disabled]="statusButtonDisabled" class="ms-3 px-4 sf-btn-mark-complete" (click)="handleStatusAction()">
+      </button>
+      <span *ngIf="isConverted()" class="ms-3 px-3 lead-converted-chip"><i class="pi pi-lock me-1"></i>Converted · read-only</span>
+    </div>
+
+    <!-- Guidance for Success: what to do at this status. Nothing here blocks a change. -->
+    <div class="workflow-tip-banner mb-4 mt-2 p-3 border-round-lg d-flex align-items-start gap-3"
+      [ngClass]="'tip-' + phase">
+      <i class="pi pi-compass mt-1"></i>
+      <div>
+        <div class="fw-bold small mb-1">{{ statusLabel }}: {{ guidance.title }}</div>
+        <ul class="tip-list mb-0">
+          <li *ngFor="let tip of guidance.tips">{{ tip }}</li>
+        </ul>
+      </div>
+    </div>
+
+<div class="row g-4">
+
+      <!-- ══ LEFT — Record Details & Metadata: About, Get in Touch, Segment, History ══ -->
+      <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm border-round-xl p-3 bg-white">
+          <!-- Outside the accordion: inside it the banner was laid out as if it were one of its sections. -->
+          <div class="sf-info-banner mb-3 text-center small text-muted border py-1 bg-light border-round">
+            <span class="text-danger">*</span> = Required Information
+          </div>
+          <p-accordion [multiple]="true" styleClass="custom-tree-accordion">
+            <p-accordionTab header="About" [selected]="true">
+              <div class="row g-3" [class.edit-mode-bg]="editingSections.about">
+                <div class="col-md-12 border-bottom-custom">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <label class="form-label fw-bold small" [class.text-danger]="editingSections.about">* Lead Status</label>
+                    <i *ngIf="!editingSections.about && !isConverted()" class="pi pi-pencil edit-icon-small" (click)="toggleEdit('about')"></i>
+                  </div>
+                  <div *ngIf="!editingSections.about" class="view-value">
+                    <span class="stage-badge" [ngClass]="statusBadgeClass">{{ statusLabel }}</span>
+                  </div>
+                  <div *ngIf="editingSections.about">
+                    <p-dropdown [options]="statusOptions" [(ngModel)]="leadData.status" placeholder="Select Status"
+                      styleClass="w-100 custom-dropdown" appendTo="body">
+                    </p-dropdown>
+                    <small class="text-muted d-block mt-1" style="font-size: 10px;">To close the lead (Converted or Unqualified), use the path above.</small>
+                  </div>
+                </div>
+
+                <div class="col-md-12 border-bottom-custom mt-2">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <label class="form-label fw-bold small">* Name</label>
+                    <i *ngIf="!editingSections.about && !isConverted()" class="pi pi-pencil edit-icon-small" (click)="toggleEdit('about')"></i>
+                  </div>
+                  <div *ngIf="!editingSections.about" class="view-value">
+                    {{ leadData.salutation }} {{ leadData.firstName }} {{ leadData.lastName }}
+                  </div>
+                  <div *ngIf="editingSections.about" class="row g-2 mt-1">
+                    <div class="col-12">
+                      <label class="small text-muted">Salutation</label>
+                      <p-dropdown [options]="salutationOptions" [(ngModel)]="leadData.salutation" placeholder="None"
+                        styleClass="w-100 custom-dropdown"></p-dropdown>
+                    </div>
+                    <div class="col-12 mt-2">
+                      <label class="small text-muted">First Name</label>
+                      <input type="text" pInputText [(ngModel)]="leadData.firstName" class="w-100 custom-input" />
+                    </div>
+                    <div class="col-12 mt-2">
+                      <label class="small text-muted">* Last Name</label>
+                      <input type="text" pInputText [(ngModel)]="leadData.lastName"
+                        class="w-100 custom-input border-danger" />
+                      <small class="text-danger d-block mt-1" style="font-size: 10px;">Complete this field.</small>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-md-12 border-bottom-custom mt-2">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <label class="form-label fw-bold small">Company</label>
+                    <i *ngIf="!editingSections.about && !isConverted()" class="pi pi-pencil edit-icon-small" (click)="toggleEdit('about')"></i>
+                  </div>
+                  <div *ngIf="!editingSections.about" class="view-value">{{ leadData.company || '&nbsp;' }}</div>
+                  <input *ngIf="editingSections.about" type="text" pInputText [(ngModel)]="leadData.company"
+                    class="w-100 mt-1 custom-input" />
+                </div>
+                <div class="col-md-12 border-bottom-custom mt-2">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <label class="form-label fw-bold small">Description</label>
+                    <i *ngIf="!editingSections.about && !isConverted()" class="pi pi-pencil edit-icon-small" (click)="toggleEdit('about')"></i>
+                  </div>
+                  <crm-description *ngIf="!editingSections.about" class="view-value" [text]="leadData.desc"></crm-description>
+                  <textarea *ngIf="editingSections.about" pInputTextarea [(ngModel)]="leadData.desc" rows="3"
+                    class="w-100 mt-1 custom-input"></textarea>
+                </div>
+
+              </div>
+            </p-accordionTab>
+
+            <p-accordionTab header="Get in Touch" [selected]="true">
+  <div class="row g-3" [class.edit-mode-bg]="editingSections.contact">
+    <div class="col-md-12 border-bottom-custom">
+      <div class="d-flex justify-content-between align-items-center">
+        <label class="form-label fw-bold small">Phone</label>
+        <i *ngIf="!editingSections.contact && !isConverted()" class="pi pi-pencil edit-icon-small" (click)="toggleEdit('contact')"></i>
+        <i *ngIf="editingSections.contact" class="pi pi-undo reset-icon"></i>
+      </div>
+      <div *ngIf="!editingSections.contact" class="view-value">{{ leadData.phone || '&nbsp;' }}</div>
+      <input *ngIf="editingSections.contact" type="text" pInputText [(ngModel)]="leadData.phone"
+        class="w-100 mt-1 custom-input" />
+    </div>
+
+    <div class="col-md-12 border-bottom-custom mt-2">
+      <div class="d-flex justify-content-between align-items-center">
+        <label class="form-label fw-bold small">Email</label>
+        <i *ngIf="!editingSections.contact && !isConverted()" class="pi pi-pencil edit-icon-small" (click)="toggleEdit('contact')"></i>
+      </div>
+      <div *ngIf="!editingSections.contact" class="view-value" style="color: var(--brand-primary);">{{ leadData.email || '&nbsp;' }}
+      </div>
+      <input *ngIf="editingSections.contact" type="email" pInputText [(ngModel)]="leadData.email"
+        class="w-100 mt-1 custom-input" />
+    </div>
+
+    <div class="col-md-12 border-bottom-custom mt-2">
+      <div class="d-flex justify-content-between align-items-center">
+        <label class="form-label fw-bold small">Address</label>
+        <i *ngIf="!editingSections.contact && !isConverted()" class="pi pi-pencil edit-icon-small" (click)="toggleEdit('contact')"></i>
+      </div>
+      <div *ngIf="!editingSections.contact" class="view-value">
+        {{ leadData.street }}<br *ngIf="leadData.street">
+        {{ leadData.city }}<span *ngIf="leadData.city && leadData.state">, </span>{{ leadData.state }} {{
+        leadData.zip }}<br *ngIf="leadData.city">
+        {{ leadData.country }}
+      </div>
+      <div *ngIf="editingSections.contact" class="mt-2">
+        <!-- The address as one compound field: Street, City, State/Province, Zip/Postal Code, Country. -->
+        <label class="small text-muted d-block">Street</label>
+        <textarea pInputTextarea [(ngModel)]="leadData.street" rows="2" maxlength="255"
+          class="w-100 custom-input"></textarea>
+        <div class="row g-2 mt-1">
+          <div class="col-7">
+            <label class="small text-muted">City</label>
+            <input pInputText [(ngModel)]="leadData.city" maxlength="40" class="w-100 custom-input">
+          </div>
+          <div class="col-5">
+            <label class="small text-muted">State/Province</label>
+            <!-- Text: the list held US states only, so no other state could be entered. -->
+            <input pInputText [(ngModel)]="leadData.state" maxlength="80" class="w-100 custom-input" list="lead-state-list">
+            <datalist id="lead-state-list">
+              <option *ngFor="let s of stateSuggestions" [value]="s"></option>
+            </datalist>
+          </div>
+        </div>
+        <div class="row g-2 mt-1">
+          <div class="col-5">
+            <label class="small text-muted">Zip/Postal Code</label>
+            <input pInputText [(ngModel)]="leadData.zip" maxlength="20" class="w-100 custom-input">
+          </div>
+          <div class="col-7">
+            <label class="small text-muted">Country</label>
+            <p-dropdown [options]="countryChoices" [(ngModel)]="leadData.country" optionLabel="name"
+              optionValue="name" [filter]="true" [showClear]="true" placeholder="--None--"
+              appendTo="body" styleClass="w-100 custom-dropdown"></p-dropdown>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</p-accordionTab>
+
+            <p-accordionTab header="Segment" [selected]="true">
+              <div class="row g-3" [class.edit-mode-bg]="editingSections.segment">
+
+                <div class="col-12 border-bottom-custom">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <label class="fw-bold small text-muted">No. of Employees</label>
+                    <i *ngIf="!editingSections.segment && !isConverted()" class="pi pi-pencil edit-icon-small" (click)="toggleEdit('segment')"></i>
+                    <i *ngIf="editingSections.segment" class="pi pi-undo reset-icon"></i>
+                  </div>
+                  <div *ngIf="!editingSections.segment" class="view-value">{{ leadData.employees || '&nbsp;' }}</div>
+                 <input *ngIf="editingSections.segment" type="number" pInputText [(ngModel)]="leadData.employees"
+    class="w-100 mt-1 custom-input" min="0" />
+                </div>
+
+                <div class="col-12 border-bottom-custom mt-2">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <label class="fw-bold small text-muted">Annual Revenue</label>
+                    <i *ngIf="!editingSections.segment && !isConverted()" class="pi pi-pencil edit-icon-small" (click)="toggleEdit('segment')"></i>
+                  </div>
+
+                  <div *ngIf="!editingSections.segment" class="view-value">{{ leadData.annualRevenue != null ? (leadData.annualRevenue | number:'1.0-2') : '&nbsp;' }}
+                  </div>
+                  <input *ngIf="editingSections.segment" type="number" min="0" pInputText [(ngModel)]="leadData.annualRevenue"
+                    class="w-100 mt-1 custom-input" />
+                </div>
+
+                <div class="col-12 border-bottom-custom mt-2">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <label class="fw-bold small text-muted">Lead Source</label>
+                    <i *ngIf="!editingSections.segment && !isConverted()" class="pi pi-pencil edit-icon-small" (click)="toggleEdit('segment')"></i>
+                  </div>
+
+                  <div *ngIf="!editingSections.segment" class="view-value">{{ leadSourceName || '--None--' }}</div>
+                  <p-dropdown *ngIf="editingSections.segment" [options]="leadSourceOptions" [(ngModel)]="leadData.leadSources" appendTo="body"
+                    styleClass="w-100 mt-1 custom-dropdown"></p-dropdown>
+                </div>
+
+                <div class="col-12 border-bottom-custom mt-2">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <label class="fw-bold small text-muted">Primary Campaign Source</label>
+                    <i *ngIf="!editingSections.segment && !isConverted()" class="pi pi-pencil edit-icon-small" (click)="toggleEdit('segment')"></i>
+                  </div>
+
+                  <div *ngIf="!editingSections.segment" class="view-value">{{ primaryCampaignName || '--None--' }}</div>
+                  <!-- The shared campaign picker, with "+ New Campaign" at the foot of its list. -->
+                  <crm-campaign-select *ngIf="editingSections.segment" class="mt-1" inputId="lead-primary-campaign"
+                    [value]="leadData.primaryCampaignId" placeholder="--None--"
+                    (valueChange)="leadData.primaryCampaignId = $event"></crm-campaign-select>
+                </div>
+<div class="col-12 border-bottom-custom mt-2">
+  <div class="d-flex justify-content-between align-items-center">
+    <label class="fw-bold small text-muted">Industry</label>
+    <i *ngIf="!editingSections.segment && !isConverted()" class="pi pi-pencil edit-icon-small" (click)="toggleEdit('segment')"></i>
+  </div>
+  <div *ngIf="!editingSections.segment" class="view-value">{{ leadData.industry || '--None--' }}</div>
+  <p-dropdown *ngIf="editingSections.segment" [options]="industryOptions" [(ngModel)]="leadData.industry" [filter]="true" appendTo="body"
+    styleClass="w-100 mt-1 custom-dropdown"></p-dropdown>
+</div>
+                <div class="col-12 border-bottom-custom mt-2">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <label class="fw-bold small text-muted">Amount</label>
+                    <i *ngIf="!editingSections.segment && !isConverted()" class="pi pi-pencil edit-icon-small" (click)="toggleEdit('segment')"></i>
+                  </div>
+                  <div *ngIf="!editingSections.segment" class="view-value">{{ leadData.amount != null ? (leadData.amount | number:'1.0-2') : '&nbsp;' }}</div>
+                  <input *ngIf="editingSections.segment" type="number" min="0" pInputText [(ngModel)]="leadData.amount"
+                    class="w-100 mt-1 custom-input" />
+                </div>
+
+                <div class="col-12 border-bottom-custom mt-2">
+                  <label class="fw-bold small text-muted">Expected Close Date</label>
+                  <div class="view-value">{{ leadData.expectedCloseDate ? (leadData.expectedCloseDate | crmDate:'mediumDate') : '&nbsp;' }}</div>
+                </div>
+              </div>
+            </p-accordionTab>
+
+            <p-accordionTab header="History" [selected]="true">
+              <div class="history-info small">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                  <div class="sf-avatar-small">{{ (leadData.createdBy || '?')[0].toUpperCase() }}</div>
+                  <div class="d-flex flex-column">
+                    <strong>Created By</strong>
+                    <span class="text-muted">
+                      {{ leadData.createdBy || 'Unknown' }}<span *ngIf="leadData.createdDate">, {{ leadData.createdDate | crmDate:'short' }}</span>
+                    </span>
+                  </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="sf-avatar-small">{{ (leadData.modifiedBy || leadData.createdBy || '?')[0].toUpperCase() }}</div>
+                  <div class="d-flex flex-column">
+                    <strong>Last Modified By</strong>
+                    <span class="text-muted" *ngIf="leadData.modifiedBy || leadData.modifiedDate; else noModifiedHistory">
+                      {{ leadData.modifiedBy || 'Unknown' }}<span *ngIf="leadData.modifiedDate">, {{ leadData.modifiedDate | crmDate:'short' }}</span>
+                    </span>
+                    <ng-template #noModifiedHistory><span class="text-muted">Not modified since creation</span></ng-template>
+                  </div>
+                </div>
+              </div>
+            </p-accordionTab>
+          </p-accordion>
+        </div>
+      </div><!-- /col-md-4 left column -->
+
+      <!-- ══ CENTER — Activity Hub, placed front-and-center for optimal UX focus ══ -->
+      <div class="col-12 col-md-5">
+        <div class="card border-0 shadow-sm border-round-xl p-4 bg-white mb-4">
+          <div class="activity-card shadow-sm border-round-xl bg-white p-4">
+
+            <crm-activity-toolbar *ngIf="!isConverted()" class="mb-4" [wrap]="true" [emails]="leadData?.email" [subject]="'Regarding ' + (leadName || 'lead')"
+              (email)="openQuickEmailDialog()" (call)="openLogCallDialog()"
+              (meeting)="openEventDialog()" (task)="openTaskModal()"></crm-activity-toolbar>
+
+            <!-- A converted lead is read-only : its history stays here and is on the
+                 records it became, where new activities are logged. -->
+            <div *ngIf="isConverted()" class="lead-converted-activity-note mb-4" role="note">
+              <i class="pi pi-info-circle" aria-hidden="true"></i>
+              <div>
+                <strong>This lead is converted, so no activity can be added here.</strong>
+                Log new emails, calls, meetings and tasks on
+                <ng-container *ngIf="convertedAccountId"><a [routerLink]="['/crm/leads/account-detail', convertedAccountId]">the account</a></ng-container><ng-container *ngIf="!convertedAccountId">the account</ng-container>,
+                <ng-container *ngIf="leadData?.convertedContactId"><a [routerLink]="['/crm/leads/contact-detail', leadData.convertedContactId]">the contact</a></ng-container><ng-container *ngIf="!leadData?.convertedContactId">the contact</ng-container>
+                or
+                <ng-container *ngIf="leadData?.convertedOpportunityId"><a [routerLink]="['/crm/leads/opportunity-detail', leadData.convertedOpportunityId]">the opportunity</a></ng-container><ng-container *ngIf="!leadData?.convertedOpportunityId">the opportunity</ng-container>.
+                The activities below are on their timelines too.
+              </div>
+            </div>
+
+            <crm-activity-timeline [upcoming]="timelineUpcoming" [past]="timelinePast" [readOnly]="isConverted()"
+              [loading]="activitiesLoading" [error]="activitiesError" (retry)="loadActivities()"
+              (completeTask)="completeTask($event)" (createFollowUp)="onFollowUp($event)"></crm-activity-timeline>
+
+          </div>
+        </div>
+      </div><!-- /col-md-5 activity center -->
+
+      <!-- ══ RIGHT — Campaign History / Files / Notes ══ -->
+      <div class="col-12 col-md-3">
+        <!-- Campaign History first, as on the contact page: every campaign the lead is in; status and
+             membership change on the server. -->
+        <div class="card border-0 shadow-sm border-round-xl p-3 bg-white mb-4">
+          <crm-campaign-history kind="lead" [recordId]="leadId" [recordName]="leadName"
+            [readOnly]="!!leadData?.isConverted"></crm-campaign-history>
+        </div>
+        <!-- Custom fields: hidden while the workspace has none for leads; read-only once converted -->
+        <div class="card border-0 shadow-sm border-round-xl p-3 bg-white mb-4"
+          [style.display]="leadCustomFields.isHidden ? 'none' : null" data-test="custom-fields-card">
+          <crm-custom-fields #leadCustomFields entityType="Lead" [recordId]="leadId"
+            [readOnly]="!!leadData?.isConverted"></crm-custom-fields>
+        </div>
+        <div class="card border-0 shadow-sm border-round-xl p-3 bg-white mb-4">
+          <crm-record-files recordType="lead" [recordId]="leadId"></crm-record-files>
+        </div>
+        <div class="card border-0 shadow-sm border-round-xl p-3 bg-white mb-4">
+          <crm-record-notes recordType="lead" [recordId]="leadId"></crm-record-notes>
+        </div>
+
+      </div><!-- /col-md-3 right column -->
+    </div>
+
+    <!-- Closing the lead: Converted (through the convert dialog) or Unqualified. -->
+    <p-dialog header="Select Closed Status" [(visible)]="displayCloseDialog" [modal]="true" [style]="{width: '460px'}"
+      styleClass="modern-dialog" appendTo="body" [draggable]="false">
+      <div class="p-2">
+        <p class="small text-muted mb-3">How does this lead close?</p>
+        <div class="close-choice" [class.close-choice-on]="closeChoice === 'converted'" (click)="closeChoice = 'converted'">
+          <p-radioButton name="closeChoice" value="converted" [(ngModel)]="closeChoice" inputId="closeConverted"></p-radioButton>
+          <label for="closeConverted" class="ms-2 mb-0">
+            <strong>Converted</strong>
+            <span class="d-block small text-muted">Create its Account, Contact and Opportunity. The lead becomes read-only.</span>
+          </label>
+        </div>
+        <div class="close-choice mt-2" [class.close-choice-on]="closeChoice === 'unqualified'" (click)="closeChoice = 'unqualified'">
+          <p-radioButton name="closeChoice" value="unqualified" [(ngModel)]="closeChoice" inputId="closeUnqualified"></p-radioButton>
+          <label for="closeUnqualified" class="ms-2 mb-0">
+            <strong>Unqualified</strong>
+            <span class="d-block small text-muted">Not a fit: close it without converting. It can be reopened.</span>
+          </label>
+        </div>
+      </div>
+      <ng-template pTemplate="footer">
+        <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="displayCloseDialog = false"></button>
+        <button pButton label="Next" icon="pi pi-arrow-right" iconPos="right" class="p-button-primary px-4"
+          (click)="confirmCloseChoice()"></button>
+      </ng-template>
+    </p-dialog>
+
+    <!-- Nurturing and converting need the deal's amount and close date. -->
+    <p-dialog header="Required Fields" [(visible)]="displayRequiredFieldsDialog" [modal]="true" [style]="{width: '440px'}"
+      styleClass="modern-dialog" appendTo="body" [draggable]="false">
+      <div class="p-2">
+        <p class="small text-muted mb-3">
+          {{ requiredFieldsTarget === null ? 'Converting the lead' : 'Moving the lead to ' + requiredFieldsTarget }}
+          needs these fields:
+        </p>
+        <div class="mb-3">
+          <label class="sf-label text-danger fw-bold d-block">* Amount</label>
+          <p-inputNumber [(ngModel)]="requiredFieldsForm.amount" mode="decimal" [min]="0" [minFractionDigits]="0"
+            [maxFractionDigits]="2" styleClass="w-100" inputStyleClass="w-100"></p-inputNumber>
+        </div>
+        <div>
+          <label class="sf-label text-danger fw-bold d-block">* Expected Close Date</label>
+          <p-calendar [(ngModel)]="requiredFieldsForm.expectedCloseDate" [showIcon]="true" dateFormat="yy-mm-dd"
+            styleClass="w-100" appendTo="body"></p-calendar>
+        </div>
+      </div>
+      <ng-template pTemplate="footer">
+        <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="displayRequiredFieldsDialog = false"></button>
+        <button pButton [label]="requiredFieldsAction" class="p-button-primary px-4" [loading]="isSavingStatus"
+          (click)="saveRequiredFields()"></button>
+      </ng-template>
+    </p-dialog>
+
+    <p-dialog header="Mark as Unqualified" [(visible)]="displayUnqualifyDialog" [modal]="true"
+      [style]="{width: '480px'}" styleClass="modern-dialog" appendTo="body">
+      <div class="p-3">
+        <div class="text-center">
+          <i class="pi pi-times-circle mb-3" style="font-size: 2.5rem; color: var(--brand-danger);"></i>
+          <h5>Close this lead as not a fit?</h5>
+          <p class="text-muted small mb-0">The lead is closed without converting. It can be reopened by picking an open status on the path.</p>
+        </div>
+      </div>
+
+      <ng-template pTemplate="footer">
+        <button pButton label="Cancel" class="p-button-text p-button-secondary" [disabled]="isSavingStatus"
+          (click)="displayUnqualifyDialog = false"></button>
+        <button pButton label="Mark as Unqualified" icon="pi pi-times" class="p-button-danger px-4"
+          [loading]="isSavingStatus" [disabled]="isSavingStatus" (click)="confirmUnqualify()"></button>
+      </ng-template>
+    </p-dialog>
+
+    <p-dialog header="Convert Lead" [(visible)]="displayConvertDialog" [modal]="true" [style]="{width: '85vw'}"
+      styleClass="sf-convert-modal" [draggable]="false">
+
+      <div class="sf-convert-body">
+
+        <!-- ══ ACCOUNT ══ -->
+        <div class="sf-main-section mb-3">
+          <div class="sf-header-toggle" (click)="isAccountExpanded = !isAccountExpanded">
+            <i class="pi" [ngClass]="isAccountExpanded ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+            <span class="ms-2">Account</span>
+          </div>
+          <div class="sf-content-area p-4" *ngIf="isAccountExpanded">
+            <div class="sf-grid-layout">
+              <div class="sf-selection-column">
+                <div class="d-flex align-items-center mb-3">
+                  <p-radioButton name="acc" value="new" [(ngModel)]="accountMode" (ngModelChange)="onConvertAccountChange()"></p-radioButton>
+                  <span class="ms-2 sf-radio-label">Create New Account</span>
+                </div>
+                <div class="sf-field-container">
+                  <label class="sf-label"><span class="text-danger">*</span> Account Name</label>
+                  <input pInputText [(ngModel)]="leadData.company" [disabled]="accountMode !== 'new'"
+                    class="w-100 sf-custom-input" />
+                  <!-- The company may already be on file: each match with what tells it apart, to link the
+                       lead to it; a new account next to one takes an explicit confirmation. -->
+                  <crm-convert-account-matches [matches]="matchingAccounts" [(confirmed)]="confirmNewAccount"
+                    [showError]="convertTried" (use)="useMatchingAccount($event)"></crm-convert-account-matches>
+                </div>
+              </div>
+              <div class="sf-divider-container">
+                <div class="sf-vertical-line"></div>
+                <span class="sf-or-text">- OR -</span>
+                <div class="sf-vertical-line"></div>
+              </div>
+              <div class="sf-selection-column">
+                <div class="d-flex align-items-center mb-3">
+                  <p-radioButton name="acc" value="existing" [(ngModel)]="accountMode" (ngModelChange)="onConvertAccountChange()"></p-radioButton>
+                  <span class="ms-2 sf-radio-label">{{ duplicateAccounts.length ? 'Attach to Existing Account' : 'Choose Existing Account' }}</span>
+                  <span *ngIf="duplicateAccounts.length" class="sf-convert-dup-tag ms-2">Recommended</span>
+                </div>
+                <div class="sf-field-container">
+                  <!-- Accounts like the lead's company: found when the dialog opens, listed first and marked. -->
+                  <div *ngIf="duplicateAccounts.length && accountMode === 'existing'" class="sf-convert-match-note mb-2" role="status">
+                    <i class="pi pi-info-circle" aria-hidden="true"></i>
+                    {{ duplicateAccounts.length === 1 ? 'An account' : duplicateAccounts.length + ' accounts' }} like
+                    "{{ leadData.company || 'this company' }}" already {{ duplicateAccounts.length === 1 ? 'exists' : 'exist' }}
+                    (same name, website or phone). Attach the lead to {{ duplicateAccounts.length === 1 ? 'it' : 'one of them' }} rather than creating another.
+                  </div>
+                  <label class="sf-label">Account</label>
+                  <p-dropdown [options]="accountOptions" [(ngModel)]="selectedAccountId" (onFilter)="searchConvertAccounts($event.filter)"
+                    placeholder="Search Accounts..." [filter]="true" filterBy="label" [showClear]="true"
+                    [disabled]="accountMode !== 'existing'" styleClass="w-100" appendTo="body"
+                    (onChange)="onExistingAccountSelect($event); onConvertAccountChange()">
+                    <ng-template let-acc pTemplate="item">
+                      <div class="d-flex align-items-center gap-2">
+                        <div
+                          style="width:24px;height:24px;border-radius:50%;background:var(--brand-primary-tint);display:flex;align-items:center;justify-content:center;">
+                          <i class="pi pi-building" style="font-size:11px;color:var(--brand-primary);"></i>
+                        </div>
+                        <div class="d-flex flex-column">
+                          <span class="fw-bold small">{{ acc.label }}
+                            <span *ngIf="acc.match" class="sf-convert-dup-tag">Possible match</span></span>
+                          <span class="text-muted" style="font-size:11px;">
+                            {{ acc.phone || 'No phone' }}<ng-container *ngIf="acc.website"> · {{ acc.website }}</ng-container> · Owner: {{ acc.owner || '—' }}
+                          </span>
+                          <span *ngIf="acc.address" class="text-muted" style="font-size:11px;">{{ acc.address }}</span>
+                        </div>
+                      </div>
+                    </ng-template>
+                  </p-dropdown>
+                  <div *ngIf="selectedAccountId && accountMode === 'existing' && getSelectedAccountDetails()"
+                    class="mt-3 p-3 border-round" style="background:var(--brand-surface-hover);border:1px solid var(--brand-border);">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                      <div
+                        style="width:32px;height:32px;border-radius:50%;background:var(--brand-primary-tint);display:flex;align-items:center;justify-content:center;">
+                        <i class="pi pi-building" style="color:var(--brand-primary);"></i>
+                      </div>
+                      <span class="fw-bold">{{ getSelectedAccountDetails()?.name }}</span>
+                    </div>
+                    <div class="row g-1" style="font-size:12px;">
+                      <div class="col-6 text-muted">Type</div>
+                      <div class="col-6">{{ getSelectedAccountDetails()?.type || '—' }}</div>
+                      <div class="col-6 text-muted">Phone</div>
+                      <div class="col-6">{{ getSelectedAccountDetails()?.phone || '—' }}</div>
+                      <div class="col-6 text-muted">Website</div>
+                      <div class="col-6 text-primary">{{ getSelectedAccountDetails()?.website || '—' }}</div>
+                      <div class="col-6 text-muted">Owner</div>
+                      <div class="col-6">{{ getSelectedAccountDetails()?.owner || '—' }}</div>
+                      <div class="col-6 text-muted">Billing Address</div>
+                      <div class="col-6">{{ getSelectedAccountDetails()?.billingAddress || accountPlace(getSelectedAccountDetails()) || '—' }}</div>
+                    </div>
+                  </div>
+                  <div *ngIf="!selectedAccountId && accountMode === 'existing'"
+                    class="mt-3 p-3 text-center text-muted border-round"
+                    style="background:var(--brand-surface-hover);border:1px dashed var(--brand-border-strong);">
+                    <i class="pi pi-building mb-1 d-block" style="font-size:1.5rem;color:var(--brand-border-strong);"></i>
+                    <span class="small">Select an account to see details</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══ CONTACT ══ -->
+        <div class="sf-main-section mb-3">
+          <div class="sf-header-toggle" (click)="isContactExpanded = !isContactExpanded">
+            <i class="pi" [ngClass]="isContactExpanded ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+            <span class="ms-2">Contact</span>
+          </div>
+          <div class="sf-content-area p-4" *ngIf="isContactExpanded">
+            <div class="sf-grid-layout">
+              <div class="sf-selection-column">
+                <div class="d-flex align-items-center mb-3">
+                  <p-radioButton name="con" value="new" [(ngModel)]="contactMode"></p-radioButton>
+                  <span class="ms-2 sf-radio-label">Create New Contact</span>
+                </div>
+                <div class="sf-field-container">
+                  <div class="mb-3">
+                    <label class="sf-label">Salutation</label>
+                    <p-dropdown [options]="salutationOptions" [(ngModel)]="leadData.salutation" placeholder="--None--"
+                      styleClass="w-100 sf-custom-dropdown" [disabled]="contactMode !== 'new'"></p-dropdown>
+                  </div>
+                  <div class="mb-3">
+                    <label class="sf-label">First Name</label>
+                    <input pInputText [(ngModel)]="leadData.firstName" [disabled]="contactMode !== 'new'"
+                      class="w-100 sf-pill-input" />
+                  </div>
+                  <div>
+                    <label class="sf-label"><span class="text-danger">*</span> Last Name</label>
+                    <input pInputText [(ngModel)]="leadData.lastName" [disabled]="contactMode !== 'new'"
+                      class="w-100 sf-pill-input" />
+                  </div>
+                  <!-- A contact with this email or name already exists: link to it instead of a duplicate. -->
+                  <div *ngIf="matchingContacts.length" class="sf-convert-match mt-2">
+                    <i class="pi pi-exclamation-circle"></i>
+                    <span>A contact with this email or name already exists:</span>
+                    <button *ngFor="let c of matchingContacts" type="button" class="sf-convert-match-pick"
+                      (click)="useMatchingContact(c)">Use {{ c.firstName }} {{ c.lastName }}<span *ngIf="accountNameOf(c.accountId)"> ({{ accountNameOf(c.accountId) }})</span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="sf-divider-container">
+                <div class="sf-vertical-line"></div>
+                <span class="sf-or-text">- OR -</span>
+                <div class="sf-vertical-line"></div>
+              </div>
+              <div class="sf-selection-column">
+                <div class="d-flex align-items-center mb-3">
+                  <p-radioButton name="con" value="existing" [(ngModel)]="contactMode"></p-radioButton>
+                  <span class="ms-2 sf-radio-label">Choose Existing Contact</span>
+                </div>
+                <div class="sf-field-container">
+                  <div *ngIf="accountMode === 'new' || !selectedAccountId"
+                    class="p-3 mb-3 text-center text-muted border-round"
+                    style="background:var(--brand-warning-tint);border:1px solid var(--brand-warning-tint);">
+                    <i class="pi pi-info-circle mb-1 d-block text-warning" style="font-size:1.2rem;"></i>
+                    <span class="small">Choose an existing account first to see its contacts</span>
+                  </div>
+                  <label class="sf-label">Contact</label>
+                  <p-dropdown [options]="contactOptions" [(ngModel)]="selectedContactId"
+                    [emptyMessage]="convertChoicesLoading ? 'Loading contacts...' : 'No contacts on this account'"
+                    placeholder="Search Contacts..." [filter]="true" filterBy="label" [showClear]="true"
+                    [disabled]="contactMode !== 'existing'" styleClass="w-100" appendTo="body"
+                    (onChange)="onExistingContactSelect($event)">
+                    <ng-template let-c pTemplate="item">
+                      <div class="d-flex align-items-center gap-2">
+                        <div
+                          style="width:24px;height:24px;border-radius:50%;background:var(--brand-success-tint);display:flex;align-items:center;justify-content:center;">
+                          <i class="pi pi-user" style="font-size:11px;color:var(--brand-success);"></i>
+                        </div>
+                        <span class="fw-bold small">{{ c.label }}</span>
+                      </div>
+                    </ng-template>
+                  </p-dropdown>
+                  <div *ngIf="selectedContactId && contactMode === 'existing' && getSelectedContactDetails()"
+                    class="mt-3 p-3 border-round" style="background:var(--brand-surface-hover);border:1px solid var(--brand-border);">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                      <div
+                        style="width:32px;height:32px;border-radius:50%;background:var(--brand-success-tint);display:flex;align-items:center;justify-content:center;">
+                        <i class="pi pi-user" style="color:var(--brand-success);"></i>
+                      </div>
+                      <span class="fw-bold">{{ getSelectedContactDetails()?.firstName }} {{
+                        getSelectedContactDetails()?.lastName }}</span>
+                    </div>
+                    <div class="row g-1" style="font-size:12px;">
+                      <div class="col-6 text-muted">Email</div>
+                      <div class="col-6 text-primary">{{ getSelectedContactDetails()?.email || '—' }}</div>
+                      <div class="col-6 text-muted">Phone</div>
+                      <div class="col-6">{{ getSelectedContactDetails()?.phone || '—' }}</div>
+                      <div class="col-6 text-muted">Account</div>
+                      <div class="col-6">{{ getSelectedContactDetails()?.accountName || '—' }}</div>
+                    </div>
+                  </div>
+                  <div *ngIf="!selectedContactId && contactMode === 'existing'"
+                    class="mt-3 p-3 text-center text-muted border-round"
+                    style="background:var(--brand-surface-hover);border:1px dashed var(--brand-border-strong);">
+                    <i class="pi pi-user mb-1 d-block" style="font-size:1.5rem;color:var(--brand-border-strong);"></i>
+                    <span class="small">Select a contact to see details</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══ OPPORTUNITY ══ -->
+        <div class="sf-main-section mb-4">
+          <div class="sf-header-toggle" (click)="isOpportunityExpanded = !isOpportunityExpanded">
+            <i class="pi" [ngClass]="isOpportunityExpanded ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+            <span class="ms-2">Opportunity</span>
+          </div>
+          <div class="sf-content-area p-3" *ngIf="isOpportunityExpanded">
+            <!-- Optional: the lead becomes an account and a contact only. -->
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <p-checkbox inputId="convert-no-opportunity" [binary]="true" [(ngModel)]="dontCreateOpp"
+                (onChange)="onDontCreateOppChange()"></p-checkbox>
+              <label for="convert-no-opportunity" class="mb-0">{{ noOpportunityLabel }}</label>
+            </div>
+            <div class="sf-grid-layout" [class.sf-grid-off]="dontCreateOpp">
+              <div class="sf-selection-column">
+                <div class="d-flex align-items-center mb-3">
+                  <p-radioButton name="opp" value="new" [(ngModel)]="oppMode" [disabled]="dontCreateOpp"></p-radioButton>
+                  <span class="ms-2 sf-radio-label">Create New Opportunity</span>
+                </div>
+                <div class="sf-field-container">
+                  <label class="sf-label"><span class="text-danger">*</span> Opportunity Name</label>
+                  <input pInputText [(ngModel)]="newOpportunityName" [disabled]="oppMode !== 'new' || dontCreateOpp"
+                    (blur)="tidyOpportunityName()" class="w-100 sf-pill-input" placeholder="Enter opportunity name" />
+                  <!-- The lead's amount goes to the opportunity; shown here so it can be checked or changed. -->
+                  <label class="sf-label mt-3"><span class="text-danger">*</span> Amount</label>
+                  <p-inputNumber [(ngModel)]="convertAmount" [disabled]="oppMode !== 'new' || dontCreateOpp" [min]="0"
+                    mode="decimal" [maxFractionDigits]="2" styleClass="w-100" inputStyleClass="w-100 sf-pill-input"
+                    placeholder="No amount on the lead"></p-inputNumber>
+                  <!-- The lead's Expected Close Date goes to the opportunity. -->
+                  <label class="sf-label mt-3"><span class="text-danger">*</span> Close Date</label>
+                  <p-calendar [(ngModel)]="convertCloseDate" [disabled]="oppMode !== 'new' || dontCreateOpp" [showIcon]="true"
+                    dateFormat="yy-mm-dd" appendTo="body" styleClass="w-100" inputStyleClass="w-100 sf-pill-input"></p-calendar>
+                  <!-- Where the deal actually starts: the stage the conversion resolves, with its probability. -->
+                  <div *ngIf="oppMode === 'new' && !dontCreateOpp && !oppStageUnresolved" class="mt-3 small">
+                    <span class="text-muted">Opportunity Stage:</span>
+                    <strong>{{ conversionStageName }}</strong>
+                    <span class="text-muted"> · Probability {{ conversionStageProbability }}%</span>
+                  </div>
+                  <div *ngIf="oppMode === 'new' && !dontCreateOpp && oppStageUnresolved"
+                    class="mt-3 p-2 small d-flex align-items-start gap-2"
+                    style="background:var(--brand-warning-tint);border:1px solid var(--brand-warning-tint);border-radius:6px;color:var(--brand-warning);">
+                    <i class="pi pi-exclamation-triangle mt-1"></i>
+                    <span *ngIf="conversionStageName; else noStage">This tenant has no Qualify stage, so the Opportunity will start
+                      in <strong>{{ conversionStageName }}</strong>, its first stage.</span>
+                    <ng-template #noStage><span>The pipeline stages could not be read. The Opportunity will start in the
+                      tenant's first stage.</span></ng-template>
+                  </div>
+                </div>
+              </div>
+              <div class="sf-divider"><span>- OR -</span></div>
+              <div class="sf-selection-column">
+                <div class="d-flex align-items-center mb-3">
+                  <p-radioButton name="opp" value="existing" [(ngModel)]="oppMode" [disabled]="dontCreateOpp"></p-radioButton>
+                  <span class="ms-2 sf-radio-label">Choose Existing Opportunity</span>
+                </div>
+                <div class="sf-field-container">
+                  <div *ngIf="accountMode === 'new' || !selectedAccountId"
+                    class="p-3 text-center text-muted border-round"
+                    style="background:var(--brand-warning-tint);border:1px solid var(--brand-warning-tint);">
+                    <i class="pi pi-info-circle mb-1 d-block text-warning" style="font-size:1.2rem;"></i>
+                    <span class="small">Choose an existing account first to see opportunities</span>
+                  </div>
+                  <div *ngIf="accountMode === 'existing' && selectedAccountId">
+                    <p-dropdown [options]="opportunityOptions" [(ngModel)]="selectedOpportunityId"
+                      [emptyMessage]="convertChoicesLoading ? 'Loading opportunities...' : 'No open opportunities on this account'"
+                      placeholder="Search Opportunities..." [filter]="true" filterBy="label" [showClear]="true"
+                      [disabled]="oppMode !== 'existing' || dontCreateOpp" styleClass="w-100" appendTo="body"
+                      (onChange)="onExistingOpportunitySelect($event)">
+                      <ng-template let-o pTemplate="item">
+                        <div class="d-flex align-items-center gap-2">
+                          <div
+                            style="width:24px;height:24px;border-radius:50%;background:#fff3e0;display:flex;align-items:center;justify-content:center;">
+                            <i class="pi pi-percentage" style="font-size:11px;color:var(--brand-warning);"></i>
+                          </div>
+                          <span class="fw-bold small">{{ o.label }}</span>
+                        </div>
+                      </ng-template>
+                    </p-dropdown>
+                    <div *ngIf="selectedOpportunityId && getSelectedOpportunityDetails()" class="mt-3 p-3 border-round"
+                      style="background:var(--brand-surface-hover);border:1px solid var(--brand-border);">
+                      <div class="d-flex align-items-center gap-2 mb-2">
+                        <div
+                          style="width:32px;height:32px;border-radius:50%;background:#fff3e0;display:flex;align-items:center;justify-content:center;">
+                          <i class="pi pi-percentage" style="color:var(--brand-warning);"></i>
+                        </div>
+                        <span class="fw-bold">{{ getSelectedOpportunityDetails()?.name }}</span>
+                      </div>
+                      <div class="row g-1" style="font-size:12px;">
+                        <div class="col-6 text-muted">Stage</div>
+                        <div class="col-6">{{ getSelectedOpportunityDetails()?.stage || '—' }}</div>
+                        <div class="col-6 text-muted">Amount</div>
+                        <div class="col-6">{{ getSelectedOpportunityDetails()?.amount ? (getSelectedOpportunityDetails()?.amount |
+                          currency:(getSelectedOpportunityDetails()?.currencyCode || 'USD'):'symbol':'1.0-2') : '—' }}</div>
+                        <div class="col-6 text-muted">Close Date</div>
+                        <div class="col-6">{{ getSelectedOpportunityDetails()?.closeDate | crmDate:'mediumDate' }}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══ RECORD OWNER & STATUS ══ -->
+        <div class="row pt-3 border-top">
+          <div class="col-md-6">
+            <label class="sf-label text-danger fw-bold">* Record Owner</label>
+            <p-dropdown [options]="users" [(ngModel)]="leadOwnerId" optionLabel="name" optionValue="id"
+              [filter]="true" filterBy="name,email" placeholder="Search users..." appendTo="body"
+              scrollHeight="240px" styleClass="w-100" (onChange)="leadOwner = userName(leadOwnerId)"></p-dropdown>
+          </div>
+          <div class="col-md-6">
+            <label class="sf-label text-danger fw-bold">* Converted Status</label>
+            <!-- Set by the conversion: the server stores Converted (Qualified on a tenant without that state). -->
+            <p-dropdown [options]="convertedStatusOptions" [(ngModel)]="convertedStatus" optionLabel="label" optionValue="value"
+              [disabled]="true" styleClass="w-100 sf-flat-select"></p-dropdown>
+            <small class="text-muted d-block mt-1">The lead closes as Converted and becomes read-only.</small>
+          </div>
+        </div>
+
+      </div>
+
+      <ng-template pTemplate="footer">
+        <div class="sf-modal-footer">
+         <span *ngIf="getConvertValidationError() as problem" class="small text-danger me-auto align-self-center">{{ problem }}</span>
+         <button pButton label="Cancel" class="p-button-outlined sf-btn-round" [disabled]="isConverting"
+  (click)="cancelConvert()"></button>
+          <button pButton label="Convert" class="p-button-primary sf-btn-round px-4" [loading]="isConverting"
+            [disabled]="!canConvert() || isConverting" (click)="confirmConvert()"></button>
+        </div>
+      </ng-template>
+    </p-dialog>
+
+
+
+
+
+
+
+    <crm-change-owner-dialog kind="lead" [records]="ownerTargets" [(visible)]="displayOwnerDialog"
+      (visibleChange)="!$event && (activeButton = '')" (changed)="onOwnerChanged($event)"></crm-change-owner-dialog>
+
+
+    <!-- Send Email, Log a Call, New Task, New Event: the same dialogs on every record page. -->
+    <crm-activity-dialogs #activityDialogs [context]="activityContext" [activities]="activities"
+      [saving]="savingActivity" (save)="onActivitySave($event)"></crm-activity-dialogs>
+
+    <p-dialog [(visible)]="displayDeleteDialog" [header]="'Delete Lead'" [modal]="true" [style]="{width: '560px'}"
+      styleClass="sf-delete-dialog" [draggable]="false" [closable]="true">
+
+      <div class="sf-delete-body text-center py-4">
+        <p class="mb-0">Are you sure you want to delete this lead?</p>
+      </div>
+
+      <ng-template pTemplate="footer">
+        <div class="sf-modal-footer d-flex justify-content-end gap-2 p-3">
+          <button pButton label="Cancel" class="p-button-outlined sf-cancel-btn" [disabled]="deleting"
+            (click)="displayDeleteDialog = false"></button>
+          <button pButton label="Delete" class="p-button-danger sf-delete-btn" [loading]="deleting" [disabled]="deleting"
+            (click)="confirmDelete()"></button>
+        </div>
+      </ng-template>
+    </p-dialog>
+
+    <!-- The same form as the Leads page's New / Edit, so both edit the same fields the same way. -->
+    <crm-lead-form-dialog [(visible)]="displayEditDialog" [lead]="editLead" (saved)="onLeadEdited($event)"
+      (visibleChange)="!$event && (activeButton = '')"></crm-lead-form-dialog>
+
+    <!-- Single sticky footer for all inline edits (About / Get in Touch / Segment) — replaces
+         the old per-section Save/Cancel rows and shows only once a field actually changed. -->
+    <!-- the standard docked form footer: Cancel (neutral) and Save (brand), centred; a failed save says why. -->
+    <div *ngIf="hasUnsavedChanges" class="sf-unsaved-footer" role="region" aria-label="Unsaved changes">
+      <div class="sf-unsaved-footer-inner">
+        <span *ngIf="!saveError" class="sf-unsaved-text"><i class="pi pi-info-circle"></i>You've made changes to this lead.</span>
+        <span *ngIf="saveError" class="sf-unsaved-text sf-unsaved-error" role="alert">
+          <i class="pi pi-exclamation-triangle"></i>{{ saveError }}
+        </span>
+        <div class="sf-unsaved-actions">
+          <button type="button" class="sf-footer-btn sf-footer-btn-neutral" [disabled]="isSavingLead"
+            (click)="cancelAllEdits()">Cancel</button>
+          <button type="button" class="sf-footer-btn sf-footer-btn-brand" [disabled]="isSavingLead"
+            [attr.aria-busy]="isSavingLead" (click)="saveLead()">
+            <i *ngIf="isSavingLead" class="pi pi-spin pi-spinner"></i>{{ isSavingLead ? 'Saving...' : 'Save' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /lead-workspace -->
+
+<!-- The lead is read from the server when the page opens: a loader, then the lead, or why it could not
+     be read with Try again. An older copy (the list's row) is never shown. -->
+<ng-template #leadLoadState>
+  <div class="lead-load-state" data-test="lead-load-state">
+    <ng-container *ngIf="loadState === 'loading'">
+      <i class="pi pi-spin pi-spinner"></i>
+      <p class="mb-0">Loading lead…</p>
+    </ng-container>
+    <ng-container *ngIf="loadState === 'error' || loadState === 'notFound'">
+      <i class="pi" [class.pi-exclamation-triangle]="loadState === 'error'" [class.pi-users]="loadState === 'notFound'"></i>
+      <h5>{{ loadState === 'notFound' ? 'Lead not available' : 'The lead could not be loaded' }}</h5>
+      <p class="text-muted" role="alert">{{ loadError }}</p>
+      <button *ngIf="loadState === 'error'" pButton type="button" class="p-button-outlined p-button-sm me-2" icon="pi pi-refresh"
+              label="Try again" (click)="loadLead()" data-test="lead-retry"></button>
+      <button pButton type="button" class="p-button-text p-button-sm" icon="pi pi-arrow-left"
+              label="Back to Leads" routerLink="/crm/leads/list"></button>
+    </ng-container>
+  </div>
+</ng-template>

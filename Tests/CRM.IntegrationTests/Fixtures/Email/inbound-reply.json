@@ -1,0 +1,11 @@
+{
+  "recipient": "{{MAILBOX}}",
+  "messageId": "{{MESSAGE_ID}}",
+  "from": { "address": "{{FROM}}", "name": "Jane Customer" },
+  "to": [ "{{MAILBOX}}" ],
+  "subject": "Re: Order 1042 — delivery date",
+  "date": "{{DATE}}",
+  "inReplyTo": "{{IN_REPLY_TO}}",
+  "references": "{{REFERENCES}}",
+  "text": "{{TEXT}}\n\nOn Mon, Support wrote:\n> earlier text"
+}

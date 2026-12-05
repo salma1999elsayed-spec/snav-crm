@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package api.crm.activityleadattendee.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.ActivityLeadAttendee.v1";
+
+import "api/crm/activityleadattendee/v1/activityleadattendee-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMActivityLeadAttendees {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.activityleadattendee.v1.dto.ActivityLeadAttendeeResDtoMessage);
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.activityleadattendee.v1.dto.ActivityLeadAttendeeListResDtoMessage);
+  rpc Add (api.crm.activityleadattendee.v1.dto.CreateActivityLeadAttendeeRequest) returns (api.crm.activityleadattendee.v1.dto.ActivityLeadAttendeeResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

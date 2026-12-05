@@ -1,0 +1,23 @@
+{
+  "object": "instagram",
+  "entry": [
+    {
+      "time": {{TIME_MS}},
+      "id": "{{IG_ID}}",
+      "messaging": [
+        {
+          "sender": { "id": "{{IG_ID}}" },
+          "recipient": { "id": "{{IGSID}}" },
+          "timestamp": {{TIME_MS}},
+          "message": { "mid": "{{MID}}-echo", "text": "Our reply, echoed back", "is_echo": true }
+        },
+        {
+          "sender": { "id": "{{IGSID}}" },
+          "recipient": { "id": "{{IG_ID}}" },
+          "timestamp": {{TIME_MS}},
+          "read": { "mid": "{{MID}}-echo" }
+        }
+      ]
+    }
+  ]
+}

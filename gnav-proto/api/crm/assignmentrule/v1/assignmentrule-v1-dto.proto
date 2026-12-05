@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package api.crm.assignmentrule.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.AssignmentRule.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateAssignmentRuleRequest {
+  string name = 1;
+  string entity_type = 2;
+  string field_name = 3;
+  string operator = 4;
+  string field_value = 5;
+  google.protobuf.StringValue target_queue_id = 6;
+  int32 priority = 7;
+  bool is_active = 8;
+}
+
+message UpdateAssignmentRuleRequest {
+  string id = 1;
+  string name = 2;
+  string entity_type = 3;
+  string field_name = 4;
+  string operator = 5;
+  string field_value = 6;
+  google.protobuf.StringValue target_queue_id = 7;
+  int32 priority = 8;
+  bool is_active = 9;
+}
+
+message AssignmentRuleResponse {
+  string id = 1;
+  string name = 2;
+  string entity_type = 3;
+  string field_name = 4;
+  string operator = 5;
+  string field_value = 6;
+  google.protobuf.StringValue target_queue_id = 7;
+  int32 priority = 8;
+  bool is_active = 9;
+  google.protobuf.StringValue target_queue_name = 10;
+}
+
+message AssignmentRuleResDtoMessage {
+  int32 status = 1;
+  AssignmentRuleResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message AssignmentRuleListResDto {
+  repeated AssignmentRuleResponse items = 1;
+}
+
+message AssignmentRuleListResDtoMessage {
+  int32 status = 1;
+  AssignmentRuleListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}

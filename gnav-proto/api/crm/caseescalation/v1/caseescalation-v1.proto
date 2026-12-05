@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package api.crm.caseescalation.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.CaseEscalation.v1";
+
+import "api/crm/caseescalation/v1/caseescalation-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMCaseEscalations {
+  rpc Add (api.crm.caseescalation.v1.dto.CreateCaseEscalationRequest) returns (api.crm.caseescalation.v1.dto.CaseEscalationResDtoMessage);
+  rpc GetAll (api.crm.caseescalation.v1.dto.GetCaseEscalationsRequest) returns (api.crm.caseescalation.v1.dto.CaseEscalationListResDtoMessage);
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.caseescalation.v1.dto.CaseEscalationPageResDtoMessage);
+  rpc CheckSla (api.crm.caseescalation.v1.dto.CheckCaseSlaRequest) returns (api.crm.caseescalation.v1.dto.CheckCaseSlaResDtoMessage);
+}

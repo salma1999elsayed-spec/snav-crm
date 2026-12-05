@@ -1,0 +1,156 @@
+syntax = "proto3";
+
+package api.crm.contact.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Contact.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message Accountresponse {
+    string Description = 3;
+}
+
+
+
+
+
+message CreateContactRequest {
+     string Code = 1;
+    string AccountId = 2;
+    string Title = 3;
+    string FullName = 4;
+    string Email = 5;
+    string Phone = 6;
+    string PhoneExtension = 7;
+    string Fax = 8;
+    string Mobile = 9;
+    string Position = 10;
+    string MailingStreet = 12;
+    string MailingCity = 13;
+    string MailingState = 14;
+    string MailingZip = 15;
+    string MailingCountry = 16;
+    // The user who owns the contact (user id), as Lead.AssignTo and Opportunity.AssignTo.
+    string Owner = 17;
+    // The contact this one reports to (Salesforce ReportsToId): another contact of the same account.
+    string ReportsToId = 18;
+    // The contact's department (Salesforce Department), shown on the Contacts list.
+    string Department = 19;
+}
+
+message UpdateContactRequest {
+  string id = 11;
+           string Code = 1;
+    string AccountId = 2;
+    string Title = 3;
+    string FullName = 4;
+    string Email = 5;
+    string Phone = 6;
+    string PhoneExtension = 7;
+    string Fax = 8;
+    string Mobile = 9;
+    string Position = 10;
+    string MailingStreet = 12;
+    string MailingCity = 13;
+    string MailingState = 14;
+    string MailingZip = 15;
+    string MailingCountry = 16;
+    // The new owner (user id); blank keeps the current one.
+    string Owner = 17;
+    // "Active", "Inactive" or "Left Company"; blank keeps the current status. Inactive and Left
+    // Company need StatusReason; the change goes in the contact's Record History.
+    string Status = 18;
+    string StatusReason = 19;
+    // Optional details about the status, up to 500 characters.
+    string StatusDetails = 20;
+    // Reports To: "" keeps the stored one; "00000000-0000-0000-0000-000000000000" removes it.
+    string ReportsToId = 21;
+    // The contact's department: "" keeps the stored one.
+    string Department = 22;
+}
+ 
+
+message ContactResponse {
+     google.protobuf.StringValue Id = 1;
+    google.protobuf.StringValue Code = 2;
+    google.protobuf.StringValue AccountId = 3;
+    google.protobuf.StringValue Title = 4;
+    google.protobuf.StringValue FullName = 5;
+    google.protobuf.StringValue Email = 6;
+    google.protobuf.StringValue Phone = 7;
+    google.protobuf.StringValue PhoneExtension = 8;
+    google.protobuf.StringValue Fax = 9;
+    google.protobuf.StringValue Mobile = 10;
+    google.protobuf.StringValue Position = 11;
+    
+ 
+ 
+ 
+    google.protobuf.StringValue Account = 16;
+    // "Active", "Inactive" or "Left Company"; for the last two, the reason, when and by whom.
+    google.protobuf.StringValue Status = 17;
+    google.protobuf.StringValue DeactivationReason = 18;
+    google.protobuf.Timestamp DeactivatedAt = 19;
+    google.protobuf.StringValue DeactivatedBy = 20;
+    // The mailing address (a converted lead's address lands here) and who created the contact.
+    google.protobuf.StringValue MailingStreet = 21;
+    google.protobuf.StringValue MailingCity = 22;
+    google.protobuf.StringValue MailingState = 23;
+    google.protobuf.StringValue MailingZip = 24;
+    google.protobuf.StringValue MailingCountry = 25;
+    google.protobuf.StringValue CreatedBy = 26;
+    google.protobuf.StringValue Owner = 27;
+    // When the contact last changed, and who changed it (user id).
+    google.protobuf.Timestamp LastModifiedAt = 28;
+    google.protobuf.StringValue LastModifiedBy = 29;
+    // The optional details given with the status (Inactive or Left Company).
+    google.protobuf.StringValue StatusDetails = 30;
+    // When the contact was created, for lists that show the newest first.
+    google.protobuf.Timestamp CreatedAt = 31;
+    // The contact this one reports to, and its name.
+    google.protobuf.StringValue ReportsToId = 32;
+    google.protobuf.StringValue ReportsToName = 33;
+    // The contact's department.
+    google.protobuf.StringValue Department = 34;
+}
+
+message ContactResDtoMessage {
+  int32 status = 1;
+  ContactResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message ContactPageResDto { 
+  repeated ContactResponse items = 1; 
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2; 
+}
+
+message ContactPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ContactPageResDto data = 4;
+}
+
+message ContactListResDto { repeated ContactResponse items = 1; }
+
+message ContactListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ContactListResDto data = 4;
+}
+// Deactivates a contact as Inactive, or as Left Company (reason required), or reactivates it.
+message SetContactActiveRequest {
+  string id = 1;
+  bool active = 2;
+  google.protobuf.StringValue reason = 3;
+  bool left_company = 4;
+  // Optional details, up to 500 characters.
+  google.protobuf.StringValue details = 5;
+}

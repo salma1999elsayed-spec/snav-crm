@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package api.crm.leadstate.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.leadstate.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+message CreateLeadStateRequest {
+ 
+      string Code=1;
+     string Description=2;
+  string ArabicDescription=3;
+
+}
+
+message UpdateLeadStateRequest {
+  string id = 7;
+        string Code=1;
+     string Description=2;
+  string ArabicDescription=3;
+
+}
+
+message LeadStateResponse {
+  google.protobuf.StringValue id =7;
+      google.protobuf.StringValue Code=1;
+     google.protobuf.StringValue Description=2;
+  google.protobuf.StringValue ArabicDescription=3;
+
+}
+
+message LeadStateResDtoMessage {
+  int32 status = 1;
+  LeadStateResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message LeadStatePageResDto { 
+  repeated LeadStateResponse items = 1; 
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2; 
+}
+
+message LeadStatePageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  LeadStatePageResDto data = 4;
+}
+
+message LeadStateListResDto { repeated LeadStateResponse items = 1; }
+
+message LeadStateListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  LeadStateListResDto data = 4;
+}

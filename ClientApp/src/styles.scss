@@ -1,0 +1,617 @@
+/* You can add global styles to this file, and also import other style files */
+@import "assets/scss/style";
+@import "assets/layout/layout.scss";
+@import "bootstrap/scss/bootstrap";
+@import "assets/scss/themeLight.scss";
+@import "assets/scss/themeDark.scss";
+// The brand palette (CSS custom properties) after the PrimeNG theme, so its variables point at the brand.
+@import "assets/scss/brand";
+/* PrimeNG theme is registered directly in angular.json's "styles" array instead of
+   imported here via Sass @import — Sass doesn't rewrite relative url() paths inside
+   an imported plain .css file, which broke the theme's Inter font file references
+   (requests landed at the site root instead of its real fonts/ subfolder, producing
+   a 404 that the browser then tried, and failed, to parse as a font file). */
+$gutter: 1rem; //for primeflex grid system
+
+@import "primeng/resources/primeng.css";
+@import "primeicons/primeicons.css";
+.main-tabs{
+  .p-tabview-nav-container{
+    display: none !important;
+  }
+  .main-tabs-header{
+    position: fixed;
+    bottom: 0;
+    left: 6rem;
+    z-index: 999;
+  }
+  .main-tabs-header.full{
+    left: 1rem;
+  }
+  .main.p-button{background: #FFFFFF;
+    color:var(--brand-text-secondary);
+    padding: 0.5rem 1.5rem;
+    border: 0.768px solid #FFFFFF;
+    box-shadow: 0px -0.96px 0px var(--brand-border);
+    border-radius: 16px 16px 0px 0px;
+    border-bottom: 2px solid var(--brand-primary);
+  }
+  .main.p-button.active, .main.p-button:hover{
+    color:var(--brand-primary-active);
+    background: var(--brand-primary-tint);
+    border: 0.8px solid #FFFFFF;
+    box-shadow: 0px -1px 0px var(--brand-border);
+    border-radius: 16px 16px 0px 0px;
+    border-bottom: 2px solid var(--brand-primary);
+  }
+  .p-tabview-panels{
+    // background: inherit;
+    color: inherit;
+  }
+}
+.bg-main-card{
+  background: #E3F1FF !important;
+  border: 1.62411px solid #FFFFFF !important;
+  border-radius: 16px !important;
+}
+.bg-secoundry-card{
+  background: #FFFFFF;
+  border: 1.5px solid var(--brand-border);
+  border-radius: 16px;
+}
+.bg-sun-main-card{
+  background: #E3F1FF;
+  border: 1.5px solid #FFFFFF;
+  box-shadow: 0px 1px 0px #FFFFFF;
+  border-radius: 20px;
+}
+.icon-absolute{
+  top: 13%;
+  right: 10%;
+}
+.cursor-pointer{
+  cursor: pointer;
+}
+.box-float{
+  background: #E3F1FF;
+  border-radius: 13.4324px;
+  position: absolute;
+  top: -20%;
+  left: 10%;
+}
+.bg-body{
+  //background: url('./assets/images/bg-body2.png');
+  opacity: 0.4;
+  transform: matrix(1, 0, 0, -1, 0, 0);
+}
+.bg-main-container{
+
+  border-radius: 25px;
+background: rgba(255,255,255,.4);
+-webkit-backdrop-filter: blur(25px);
+backdrop-filter: blur(25px);
+border-color: #fff!important;
+border-width: 3px!important;
+box-shadow: unset!important;
+
+  // background: rgba(255, 255, 255, 0.4);
+  // backdrop-filter: blur(25px);
+  // border-radius: 1rem;
+}
+.bg-header-container{
+  background: var(--brand-surface);
+}
+.page {
+  display: -ms-flexbox;
+  display: flex;
+  -ms-flex-direction: column;
+  flex-direction: column;
+  -ms-flex-pack: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+// The page ground behind every screen: the brand's flat ground (was a blue mesh gradient).
+.bg-mesh-gradient{
+  background-color: var(--brand-ground);
+  background-image: none;
+}
+.bg-opacity{
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  // opacity: .4;
+  z-index: -1;
+}
+.header-image{
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  top: 0;
+  right: 0;
+  z-index: -1;
+}
+
+.bg-glossy{
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 0;
+}
+
+.outter-shadow{
+  -webkit-box-shadow: inset 10px 10px 14px -9px rgba(255,255,255,1);
+  -moz-box-shadow: inset 10px 10px 14px -9px rgba(255,255,255,1);
+  box-shadow: inset 10px 10px 14px -9px rgba(255,255,255,1);
+}
+.h-strock{
+  content: '';
+  border:  1px solid #ffffff;
+  position: absolute;
+  left: 5rem;
+  right: 0;
+  bottom: 0;
+}
+.v-strock{
+  content: '';
+  border:  1px solid #ffffff;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+.bg-glass{
+  background: rgba(255, 255, 255, 0.7) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.min-vh{
+  min-height: 80vh !important;
+}
+.bg-custom{/* From https://css.glass */
+  background: rgba(230, 255, 255, 0.16);
+  border-radius: 16px;
+  // backdrop-filter: blur(5.1px);
+  // -webkit-backdrop-filter: blur(5.1px);
+  border: 2px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow: none !important;
+}
+.loading-div{
+  opacity: .5;
+  background-color: rgba(255,255,255,.3);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  right: 0;
+  min-height: 100vh ;
+  min-width: 100vw ;
+  position:fixed ;
+  top: 0;
+  opacity: .6;
+  z-index: -1;
+}
+.loader{
+  opacity: .7;
+  right: 0;
+  min-height: 100vh ;
+  min-width: 100vw ;
+  position:fixed ;
+  top: 0;
+  z-index: -1;
+}
+
+.full-screen{
+  z-index: 9999999;
+  right: 0;
+  min-height: 100vh ;
+  min-width: 100vw ;
+  position:fixed ;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lds-ellipsis {
+  display: inline-block;
+  position: relative;
+  width: 80px;
+  height: 80px;
+}
+.lds-ellipsis div {
+  position: absolute;
+  top: 33px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #cef;
+  animation-timing-function: cubic-bezier(0, 1, 1, 0);
+}
+.lds-ellipsis div:nth-child(1) {
+  left: 8px;
+  background: var(--brand-primary-active);
+  animation: lds-ellipsis1 0.6s infinite;
+}
+.lds-ellipsis div:nth-child(2) {
+  left: 8px;
+  background: #0971CE;
+  animation: lds-ellipsis2 0.6s infinite;
+}
+.lds-ellipsis div:nth-child(3) {
+  left: 32px;
+  background: var(--brand-primary);
+  animation: lds-ellipsis2 0.6s infinite;
+}
+.lds-ellipsis div:nth-child(4) {
+  left: 56px;
+  background: var(--brand-primary-active);
+  animation: lds-ellipsis3 0.6s infinite;
+}
+@keyframes lds-ellipsis1 {
+  0% {
+    transform: scale(0);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes lds-ellipsis3 {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(0);
+  }
+}
+@keyframes lds-ellipsis2 {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(24px, 0);
+  }
+}
+
+.p-datatable .p-datatable-tbody>tr.p-datatable-dragpoint-bottom>td {
+  box-shadow: inset 0 -2px 0 0 #9eade6
+}
+ .p-fieldset{
+  background: none;
+ }
+
+
+
+
+ .radus-right{
+  border-radius: 0px 10px 10px 0px !important;
+}
+
+.radus-left{
+  border-radius: 10px 0px 0px 10px !important;
+}
+
+.p-button{
+  border-radius: 8px !important
+}
+
+.p-datatable-scrollable>.p-datatable-wrapper {
+  position: relative;
+  border-radius: var(--bs-border-radius-xl) !important;
+}
+
+.card-animation{
+  transition: transform .2s ease!important;
+  
+}
+.card-animation:hover{
+  transform: scale(1.05)!important;
+}
+
+.home-fieldset{
+  background: none!important;
+  border: 1px solid #698e81!important;
+  border-radius: 24px!important;
+}
+
+input[read-only]{
+  background:lightgrey ;
+}
+input[disabled]{
+  background:lightgrey ;
+}
+
+
+.p-inputtext {
+  font-family: Lato, Helvetica, sans-serif;
+  font-size: 1rem;
+  color: var(--brand-text);
+  background: #fff;
+  padding: 0.5rem 0.5rem;
+  border: 1px solid var(--brand-border);
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
+  appearance: none;
+  border-radius: 6px;
+}
+
+
+/* Custom Dropdown Item Height */
+:host ::ng-deep .p-dropdown-item {
+  padding: 0.75rem 1rem !important;
+}
+
+/* Hover State */
+:host ::ng-deep .p-dropdown .p-dropdown-item:not(.p-highlight):hover {
+  background: var(--surface-hover);
+}
+
+/* Selected State */
+:host ::ng-deep .p-dropdown .p-highlight {
+  background: var(--primary-color-light);
+}
+
+// The SNav logo in the top bar, the index.html splash and the loader, sized as on staging.
+.header-logo {
+  width: 100px;
+  height: 30px;
+  object-fit: contain;
+}
+
+// ── Global breadcrumb bar (<crm-breadcrumb>, layout/crm-breadcrumb: PrimeNG p-breadcrumb), rendered once inside
+// .layout-main (default-layout.component.html) as plain in-flow content at the top of the already-offset main area,
+// so the fixed topbar (.layout-topbar, z-index 997) never paints over it. A light enterprise polish over the PrimeNG
+// theme: a subtle bar container, a home "chip", chevron separators, and the current page (the last step) picked out
+// as a pill. Global, because p-breadcrumb renders inside the component with PrimeNG's own unscoped classes.
+crm-breadcrumb {
+  display: block;
+  position: static !important;
+  z-index: auto !important;
+  margin: 0 0 24px;
+  .p-breadcrumb {
+    position: static !important;
+    background: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    margin: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    font-size: 13px;
+    overflow-x: auto;
+    // The height the bar always had, so the page below it does not move.
+    box-sizing: border-box;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  .p-breadcrumb-list {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .p-menuitem-link {
+    text-decoration: none;
+    &:focus { box-shadow: none; }
+  }
+  .p-menuitem-icon.pi-th-large {
+    font-size: 14px;
+    color: var(--brand-text-disabled);
+    &:hover { color: var(--brand-primary); }
+  }
+  .p-menuitem-separator .pi-chevron-right {
+    font-size: 10px;
+    margin: 0 8px;
+    color: var(--brand-border-strong);
+  }
+  .p-menuitem-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--brand-text-muted);
+    &:hover { color: var(--brand-primary); text-decoration: underline; }
+  }
+  // The current page: the last step, marked by the component (a page without a trail shows the home icon alone).
+  li.crm-breadcrumb-current {
+    .p-menuitem-link { pointer-events: none; }
+    .p-menuitem-text {
+      background: var(--brand-primary-tint);
+      color: var(--brand-primary);
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 12px;
+      text-decoration: none;
+    }
+  }
+}
+
+// ── Shared enterprise list-page header (module icon badge, "Recently Viewed"-style view
+// dropdown, item-count chip, action toolbar) — used by every entity list page (Leads, Contacts,
+// Accounts, Opportunities, ...) so the look stays identical and only lives in one place. Each
+// page's own icon badge picks its module's accent via a --modifier below; add one here rather
+// than redefining the whole block per page. ──
+.crm-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: #fff;
+  border-bottom: 1px solid #EAECF0;
+  padding: 14px 20px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.crm-page-header__identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.crm-module-badge {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+  i { font-size: 18px; color: #fff; }
+  &--leads         { background: var(--brand-success); }
+  &--contacts      { background: var(--brand-secondary); }
+  &--accounts      { background: #3B5998; }
+  &--opportunities { background: var(--brand-warning); }
+}
+
+.crm-page-header__title-block { min-width: 0; }
+.crm-page-header__eyebrow {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-text-disabled);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.crm-page-header__view-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.crm-page-header__view-title {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--brand-text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  &:hover { color: var(--brand-primary); }
+  .pi-chevron-down { font-size: 0.75rem; color: var(--brand-text-disabled); }
+}
+.crm-page-header__pin {
+  color: var(--brand-primary);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.crm-count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 10px;
+  background: var(--brand-surface-subtle);
+  color: var(--brand-text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.crm-count-chip__dot { color: var(--brand-border-strong); }
+
+.crm-page-header__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* A list column the server sorts by (SortHeaderDirective, th[crmSort]): clickable, with an arrow when it is the sort. */
+th.crm-sort { cursor: pointer; user-select: none; white-space: nowrap; }
+th.crm-sort::after { content: '\2195'; opacity: .25; margin-left: 4px; font-size: .85em; }
+th.crm-sort.crm-sort-asc::after { content: '\2191'; opacity: .8; }
+th.crm-sort.crm-sort-desc::after { content: '\2193'; opacity: .8; }
+
+// ── Brand accents shared by every page (tokens: assets/scss/_brand.scss) ──
+// VIP / high-value marker: gold, with the darker gold for text (contrast on the soft gold tint).
+.crm-badge-vip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--brand-gold-tint);
+  color: var(--brand-gold-dark);
+  border: 1px solid var(--brand-gold);
+  i { font-size: 10px; color: var(--brand-gold); }
+}
+// An AI / executive card: indigo tint, gold top border, gold icons.
+.crm-ai-card {
+  border-top: 3px solid var(--brand-gold) !important;
+  background: linear-gradient(180deg, var(--brand-secondary-tint) 0, var(--brand-surface) 64px);
+  .pi-bolt, .pi-sparkles { color: var(--brand-gold); }
+}
+// Omnichannel / AI indicator chip (indigo).
+.crm-chip-tech {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--brand-secondary-tint);
+  color: var(--brand-secondary-hover);
+}
+// The top bar: a white surface with a hairline, and a thin emerald-to-gold brand line along its foot.
+.layout-topbar.bg-header-container {
+  background: var(--brand-surface);
+  backdrop-filter: none;
+  border-bottom: 1px solid var(--brand-border);
+  box-shadow: var(--brand-shadow);
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--brand-primary) 0%, var(--brand-primary) 70%, var(--brand-gold) 100%);
+  }
+}
+// Links and primary actions everywhere follow the brand primary.
+a { color: var(--brand-link); }
+a:hover { color: var(--brand-primary-hover); }
+
+// ── One calm look for module icon tiles (2026-12-02) ──
+// The list pages' header icon (.page-icon) and the record pages' related-list icons (.sf-related-icon) used a colour per
+// module (orange leads, green contacts, blue accounts, purple quotes…), which read as a rainbow. They now share the
+// brand's emerald on its tint; a module is told by its icon and title. Global and !important on purpose: the per-module
+// variants live in scoped component styles that would otherwise win.
+.page-icon,
+.sf-related-icon {
+  background: var(--brand-primary-tint) !important;
+  color: var(--brand-primary) !important;
+  border: 1px solid var(--brand-primary-tint-strong);
+  i, i.pi, .pi { color: var(--brand-primary) !important; }
+  svg { color: var(--brand-primary); fill: currentColor; }
+}
+
+// ── Typography: crisp and never washed out (weights and colours: --brand-weight-*, --brand-text-* in _brand.scss) ──
+body,
+.p-component {
+  font-weight: var(--brand-weight-body);
+  color: var(--brand-text-body);
+}
+// Page, card and dialog headings.
+h1, h2, h3, h4,
+.p-dialog .p-dialog-header .p-dialog-title,
+.p-card .p-card-title,
+.crm-page-header__view-title {
+  font-weight: var(--brand-weight-heading);
+  color: var(--brand-text);
+}
+// Table cells (headers and data), form labels, buttons.
+table th, table td,
+.p-datatable .p-datatable-thead > tr > th,
+.p-datatable .p-datatable-tbody > tr > td,
+label,
+.p-button, button {
+  font-weight: var(--brand-weight-strong);
+}
+.p-datatable .p-datatable-tbody > tr > td,
+table td {
+  color: var(--brand-text-body);
+}

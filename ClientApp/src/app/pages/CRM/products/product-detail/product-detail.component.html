@@ -1,0 +1,412 @@
+<p-toast></p-toast>
+
+<div class="pb-page">
+
+  <div class="text-muted extra-small mb-2">
+    <a class="pb-link" [routerLink]="[productsUrl]">Products</a>
+    <span class="mx-1">›</span>
+    <span>{{ product?.name || '...' }}</span>
+  </div>
+
+  <!-- Header -->
+  <div class="pb-card mb-3" *ngIf="product">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 p-3">
+      <div>
+        <div class="text-muted extra-small">Product</div>
+        <h4 class="fw-bold mb-1">{{ product.name }}</h4>
+        <div class="d-flex gap-2 flex-wrap align-items-center">
+          <span class="pb-badge pb-badge-off">{{ product.code }}</span>
+          <span class="pb-badge pb-badge-fam" *ngIf="product.family">{{ product.family }}</span>
+          <span class="pb-badge" [class.pb-badge-ok]="product.isActive"
+            [class.pb-badge-off]="!product.isActive">
+            {{ product.isActive ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+      </div>
+      <div class="pb-metrics">
+        <div class="pb-metric">
+          <div class="pb-metric-label">Standard Price</div>
+          <div class="pb-metric-value" *ngIf="pricesLoading"><i class="pi pi-spin pi-spinner" aria-label="Loading"></i></div>
+          <div class="pb-metric-value" *ngIf="!pricesLoading && pricesError" title="The price books could not be read.">—</div>
+          <ng-container *ngIf="!pricesLoading && !pricesError">
+            <div class="pb-metric-value" *ngIf="product.standardPrice != null">
+              {{ product.standardPrice | currency }}
+            </div>
+            <!-- No Standard Price Book entry means no opportunity can sell it. -->
+            <div class="pb-metric-value pb-metric-warn" *ngIf="product.standardPrice == null">
+              Not priced
+            </div>
+          </ng-container>
+        </div>
+        <div class="pb-metric">
+          <div class="pb-metric-label">Price Books</div>
+          <div class="pb-metric-value">{{ rows.length }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pb-alert pb-alert-warn mx-3 mb-3" *ngIf="!product.isActive">
+      <i class="pi pi-exclamation-triangle me-2"></i>
+      <span>
+        This product is inactive. It no longer appears when adding products to price books
+        or opportunities, but everything already using it is unchanged.
+      </span>
+    </div>
+  </div>
+
+  <div class="pb-card p-4 text-center text-muted" *ngIf="loading && !product" data-test="product-loading">
+    <i class="pi pi-spin pi-spinner me-1"></i>Loading the product...
+  </div>
+
+  <div class="pb-card p-4 text-center" *ngIf="!loading && loadError" role="alert" data-test="product-error">
+    <i class="pi pi-times-circle d-block mb-2" style="font-size:2rem;color:var(--brand-danger);"></i>
+    <p class="fw-bold mb-1">The product could not be read from the server</p>
+    <p class="text-muted small mb-2">{{ loadError }}</p>
+    <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="loadProduct(); loadPrices()"></button>
+  </div>
+
+  <div class="pb-card p-4 text-center" *ngIf="loaded && !loading && !loadError && !product">
+    <i class="pi pi-exclamation-triangle d-block mb-2 text-warning" style="font-size:2rem;"></i>
+    <p class="fw-bold mb-1">That product could not be found</p>
+    <a class="pb-link" [routerLink]="[productsUrl]">Back to all products</a>
+  </div>
+
+  <!-- Related tabs -->
+  <div class="pb-card" *ngIf="product">
+    <div class="pb-tabs">
+      <button type="button" class="pb-tab" [class.active]="activeTab === 'details'"
+        (click)="activeTab = 'details'">Details</button>
+      <button type="button" class="pb-tab" [class.active]="activeTab === 'price-books'"
+        (click)="activeTab = 'price-books'">
+        Price Books <span class="pb-tab-count">{{ rows.length }}</span>
+      </button>
+      <button type="button" class="pb-tab" [class.active]="activeTab === 'categories'"
+        (click)="activeTab = 'categories'">
+        Categories <span class="pb-tab-count">{{ categoryRows.length }}</span>
+      </button>
+      <button type="button" class="pb-tab" [class.active]="activeTab === 'history'"
+        (click)="activeTab = 'history'">
+        Opportunities <span class="pb-tab-count">{{ usage.length }}</span>
+      </button>
+    </div>
+
+    <!-- ── DETAILS ─────────────────────────────────────────────────────── -->
+    <div *ngIf="activeTab === 'details'" class="p-3">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="pb-metric-label mb-1">Product Name</div>
+          <div class="pb-detail-value">{{ product.name }}</div>
+        </div>
+        <div class="col-md-6">
+          <div class="pb-metric-label mb-1">Product Code</div>
+          <div class="pb-detail-value">{{ product.code }}</div>
+        </div>
+        <div class="col-md-6">
+          <div class="pb-metric-label mb-1">Product SKU</div>
+          <div class="pb-detail-value">{{ product.sku || '—' }}</div>
+        </div>
+        <div class="col-md-6">
+          <div class="pb-metric-label mb-1">Product Family</div>
+          <div class="pb-detail-value">{{ product.family || '—' }}</div>
+        </div>
+        <div class="col-md-6">
+          <div class="pb-metric-label mb-1">Active</div>
+          <div class="pb-detail-value">{{ product.isActive ? 'Yes' : 'No' }}</div>
+        </div>
+        <div class="col-md-6">
+          <div class="pb-metric-label mb-1">Standard Price</div>
+          <div class="pb-detail-value">
+            {{ pricesLoading || pricesError ? '—' : (product.standardPrice != null ? (product.standardPrice | currency) : 'Not priced') }}
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="pb-metric-label mb-1">Description</div>
+          <crm-description class="pb-detail-value" [text]="product.description" placeholder="No description."></crm-description>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="activeTab === 'price-books'">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3">
+        <span class="text-muted extra-small">
+          Every price book that lists this product.
+        </span>
+        <button pButton label="Add to Price Book" icon="pi pi-plus"
+          class="p-button-outlined p-button-sm" [disabled]="pricesLoading || !!pricesError" (click)="openAdd()"></button>
+      </div>
+
+      <div class="text-center text-muted py-4" *ngIf="pricesLoading" data-test="prices-loading">
+        <i class="pi pi-spin pi-spinner me-1"></i>Loading the price books...
+      </div>
+      <div class="text-center py-4" *ngIf="!pricesLoading && pricesError" role="alert" data-test="prices-error">
+        <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The product's price books could not be read from the server.</p>
+        <p class="text-muted small mb-2">{{ pricesError }}</p>
+        <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="loadPrices()"></button>
+      </div>
+
+      <div class="pb-table-wrap" *ngIf="!pricesLoading && !pricesError">
+        <table class="table mb-0 pb-table">
+          <thead>
+            <tr>
+              <th style="width:34%">Price Book Name</th>
+              <th style="width:22%">List Price</th>
+              <th style="width:16%">Active</th>
+              <th style="width:18%">Standard Price</th>
+              <th style="width:10%" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of rows; trackBy: trackByRow">
+              <td>
+                <a class="pb-link" [routerLink]="['/crm/leads/price-books', r.priceBookId]">
+                  {{ r.priceBookName }}
+                </a>
+              </td>
+              <td class="fw-semibold">{{ r.listPrice | currency }}</td>
+              <td>
+                <span class="pb-badge" [class.pb-badge-ok]="r.isActive" [class.pb-badge-off]="!r.isActive">
+                  {{ r.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td>
+                <span class="pb-badge pb-badge-std" *ngIf="r.isStandardBook">Standard</span>
+                <span class="pb-badge pb-badge-off" *ngIf="!r.isStandardBook && r.useStandardPrice">
+                  Inherited
+                </span>
+                <span class="text-muted" *ngIf="!r.isStandardBook && !r.useStandardPrice">—</span>
+              </td>
+              <td class="text-end">
+                <button pButton label="Edit Price" class="p-button-text p-button-sm"
+                  (click)="openEdit(r)"></button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div *ngIf="rows.length === 0" class="text-center py-5">
+          <i class="pi pi-book d-block mb-2" style="font-size:2.5rem;opacity:.3;"></i>
+          <p class="fw-bold mb-1">Not in any price book</p>
+          <p class="text-muted small mb-3">
+            This product cannot be sold on an opportunity until it is listed in a price book.
+          </p>
+          <button pButton label="Add to Price Book" icon="pi pi-plus"
+            class="p-button-outlined p-button-sm" (click)="openAdd()"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CATEGORIES ──────────────────────────────────────────────────── -->
+    <div *ngIf="activeTab === 'categories'">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3">
+        <span class="text-muted extra-small">
+          The catalog categories this product is listed under.
+          <a class="pb-link ms-1" [routerLink]="[categoriesUrl]">Manage categories</a>
+        </span>
+        <button pButton label="Add to Category" icon="pi pi-plus"
+          class="p-button-outlined p-button-sm" [disabled]="categoriesLoading || !!categoriesError" (click)="openAddCategory()"></button>
+      </div>
+
+      <div class="text-center text-muted py-4" *ngIf="categoriesLoading" data-test="categories-loading">
+        <i class="pi pi-spin pi-spinner me-1"></i>Loading the categories...
+      </div>
+      <div class="text-center py-4" *ngIf="!categoriesLoading && categoriesError" role="alert" data-test="categories-error">
+        <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The product's categories could not be read from the server.</p>
+        <p class="text-muted small mb-2">{{ categoriesError }}</p>
+        <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="loadCategories(true)"></button>
+      </div>
+
+      <div class="pb-table-wrap" *ngIf="!categoriesLoading && !categoriesError">
+        <table class="table mb-0 pb-table">
+          <thead>
+            <tr>
+              <th style="width:50%">Category</th>
+              <th style="width:35%">Catalog</th>
+              <th style="width:15%" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let c of categoryRows">
+              <td class="fw-semibold">{{ c.categoryPath }}</td>
+              <td><span class="pb-badge pb-badge-std">{{ c.catalogName }}</span></td>
+              <td class="text-end">
+                <button pButton label="Remove" class="p-button-text p-button-sm p-button-danger"
+                  [disabled]="!!removingLinkId" [loading]="removingLinkId === c.linkId" (click)="removeFromCategory(c)"></button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div *ngIf="categoryRows.length === 0" class="text-center py-5">
+          <i class="pi pi-sitemap d-block mb-2" style="font-size:2.5rem;opacity:.3;"></i>
+          <p class="fw-bold mb-1">Not in any category</p>
+          <p class="text-muted small mb-3">Add it to a category so it can be found in its catalog.</p>
+          <button pButton label="Add to Category" icon="pi pi-plus"
+            class="p-button-outlined p-button-sm" (click)="openAddCategory()"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── OPPORTUNITIES / HISTORY ─────────────────────────────────────── -->
+    <div *ngIf="activeTab === 'history'">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3">
+        <span class="text-muted extra-small">Opportunities currently selling this product.</span>
+        <span class="pb-badge pb-badge-std" *ngIf="usage.length">
+          {{ usageTotal | currency }} total
+        </span>
+      </div>
+
+      <div class="text-center text-muted py-4" *ngIf="usageLoading" data-test="usage-loading">
+        <i class="pi pi-spin pi-spinner me-1"></i>Loading the opportunities selling this product...
+      </div>
+      <div class="text-center py-4" *ngIf="usageError && !usageLoading" role="alert" data-test="usage-error">
+        <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The opportunities could not be read from the server.</p>
+        <p class="text-muted small mb-2">{{ usageError }}</p>
+        <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="loadUsage()"></button>
+      </div>
+
+      <div class="pb-table-wrap" *ngIf="!usageLoading && !usageError">
+        <table class="table mb-0 pb-table">
+          <thead>
+            <tr>
+              <th style="width:28%">Opportunity</th>
+              <th style="width:22%">Account</th>
+              <th style="width:16%">Stage</th>
+              <th style="width:10%">Qty</th>
+              <th style="width:12%">Unit Price</th>
+              <th style="width:12%">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let u of usage">
+              <td>
+                <a class="pb-link" [routerLink]="['/crm/leads/opportunity-detail', u.opportunityId]">
+                  {{ u.opportunityName }}
+                </a>
+              </td>
+              <td class="text-muted">{{ u.accountName }}</td>
+              <td><span class="pb-badge pb-badge-off">{{ u.stage }}</span></td>
+              <td>{{ u.quantity }}</td>
+              <td>{{ u.unitPrice | currency }}</td>
+              <td class="fw-semibold">{{ u.totalPrice | currency }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div *ngIf="usage.length === 0" class="text-center py-5">
+          <i class="pi pi-briefcase d-block mb-2" style="font-size:2.5rem;opacity:.3;"></i>
+          <p class="fw-bold mb-1">Not on any opportunity yet</p>
+          <p class="text-muted small mb-0">
+            Opportunities that add this product from a price book will appear here.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add to Price Book -->
+<p-dialog [(visible)]="displayAdd" [modal]="true" [style]="{width: '520px'}"
+  [breakpoints]="{'600px': '95vw'}" appendTo="body" header="Add to Price Book">
+  <div class="p-fluid px-2">
+    <div class="mb-3">
+      <label class="pb-label required">Price Book</label>
+      <select class="pb-select" [(ngModel)]="addBookId"
+        [class.field-error]="addSubmitted && !addBookId">
+        <option value="">-- Select Price Book --</option>
+        <option *ngFor="let b of availableBooks" [value]="b.id">
+          {{ b.name }}{{ b.isStandard ? ' (Standard)' : '' }}{{ b.isActive ? '' : ' — inactive' }}
+        </option>
+      </select>
+      <small class="field-error-msg" *ngIf="addSubmitted && !addBookId">
+        Choose a price book.
+      </small>
+      <small class="text-muted d-block mt-1" *ngIf="availableBooks.length === 0">
+        This product is already listed in every price book.
+      </small>
+    </div>
+
+    <div class="mb-2">
+      <label class="pb-label required">List Price</label>
+      <input pInputText type="number" min="0" [(ngModel)]="addPrice"
+        [class.field-error]="addSubmitted && !isAddValid && !!addBookId">
+      <small class="field-error-msg" *ngIf="addSubmitted && !isAddValid && !!addBookId">
+        Enter a price of 0 or more.
+      </small>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary"
+      (click)="displayAdd = false"></button>
+    <button pButton label="Add" class="p-button-primary" [disabled]="addSaving" [loading]="addSaving" (click)="addToPriceBook()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Add to Category -->
+<p-dialog [(visible)]="displayAddCategory" [modal]="true" [style]="{width: '520px'}"
+  [breakpoints]="{'600px': '95vw'}" appendTo="body" header="Add to Category">
+  <div class="p-fluid px-2">
+    <div class="pb-alert pb-alert-warn mb-3" *ngIf="addCategoryError">
+      <i class="pi pi-exclamation-triangle me-2"></i><span>{{ addCategoryError }}</span>
+    </div>
+
+    <div class="mb-2">
+      <label class="pb-label required">Category</label>
+      <select class="pb-select" [(ngModel)]="addCategoryId"
+        [class.field-error]="addCategorySubmitted && !addCategoryId">
+        <option value="">-- Select Category --</option>
+        <option *ngFor="let c of addableCategories" [value]="c.id">{{ c.catalogName }} — {{ c.path }}</option>
+      </select>
+      <small class="field-error-msg" *ngIf="addCategorySubmitted && !addCategoryId">Choose a category.</small>
+      <small class="text-muted d-block mt-1" *ngIf="addableCategories.length === 0">
+        No category to choose from yet. Create one below.
+      </small>
+    </div>
+
+    <button pButton type="button" label="New Category" icon="pi pi-plus"
+      class="p-button-text p-button-sm px-0" style="width:auto" (click)="displayNewCategory = true"></button>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary"
+      (click)="displayAddCategory = false"></button>
+    <button pButton label="Add" class="p-button-primary" [disabled]="addCategorySaving" [loading]="addCategorySaving" (click)="addToCategory()"></button>
+  </ng-template>
+</p-dialog>
+
+<crm-category-dialog [(visible)]="displayNewCategory" (saved)="onCategoryCreated($event)"></crm-category-dialog>
+
+<!-- Edit Price -->
+<p-dialog [(visible)]="displayEdit" [modal]="true" [style]="{width: '520px'}"
+  [breakpoints]="{'600px': '95vw'}" appendTo="body"
+  [header]="'Edit Price — ' + (editingRow?.priceBookName || '')">
+  <div class="p-fluid px-2" *ngIf="editingRow">
+    <div class="pb-alert pb-alert-info mb-3" *ngIf="editingRow.isStandardBook">
+      <i class="pi pi-info-circle me-2"></i>
+      <span>
+        This is the Standard Price Book. Changing it also updates every price book set to
+        inherit the standard price.
+      </span>
+    </div>
+
+    <div class="mb-3">
+      <label class="pb-label required">List Price</label>
+      <input pInputText type="number" min="0" [(ngModel)]="editPrice"
+        [class.field-error]="editSubmitted && !isEditValid">
+      <small class="field-error-msg" *ngIf="editSubmitted && !isEditValid">
+        Enter a price of 0 or more.
+      </small>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <p-checkbox [binary]="true" [(ngModel)]="editActive" inputId="pd-active"></p-checkbox>
+      <label for="pd-active" class="mb-0 small">Active in this price book</label>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary"
+      (click)="displayEdit = false"></button>
+    <button pButton label="Save" class="p-button-primary" [disabled]="editSaving" [loading]="editSaving" (click)="saveEdit()"></button>
+  </ng-template>
+</p-dialog>

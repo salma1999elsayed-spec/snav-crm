@@ -1,0 +1,79 @@
+
+syntax = "proto3";
+package api.crm.meeting.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\crm\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\meeting\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.crm.meeting.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/timestamp.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateMeetingRequest{
+	string Title = 1;
+	string Description = 2;
+	string ContactId = 3;
+	google.protobuf.Timestamp From = 4;
+	google.protobuf.Timestamp To = 5;
+	string MeetingUrl = 6;
+}
+
+message UpdateMeetingRequest{
+	string Id = 1;
+	string Title = 2;
+	string Description = 3;
+	string ContactId = 4;
+	google.protobuf.Timestamp From = 5;
+	google.protobuf.Timestamp To = 6;
+	
+}
+
+message MeetingResponse {
+	google.protobuf.StringValue Id = 1;
+	google.protobuf.StringValue Title = 2;
+	google.protobuf.StringValue Description = 3;
+	google.protobuf.StringValue ContactName = 4;
+	google.protobuf.StringValue From = 5;
+	google.protobuf.StringValue To = 6;
+	google.protobuf.StringValue ContactId = 7;
+	google.protobuf.StringValue MeetingUrl = 8;
+	
+}
+
+message DeleteMeetingRequest{
+	string Id = 1 ;
+}
+message MeetingResDtoMessage{
+		int32 status = 1;
+	MeetingResponse data = 2;
+	map<string, string> errors = 3;
+	google.protobuf.StringValue title = 4;
+}
+
+
+message MeetingPageResDto {
+	repeated MeetingResponse items = 1;
+	api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message MeetingPageResDtoMessage {
+	int32 status = 1;
+	google.protobuf.StringValue title = 2;
+	map<string, string> errors = 3;
+	MeetingPageResDto data = 4;
+}
+
+message MeetingListResDto{
+	repeated MeetingResponse items = 1;
+}
+
+message MeetingListResDtoMessage {
+	int32 status = 1;
+	google.protobuf.StringValue title = 2;
+	map<string, string> errors = 3;
+	MeetingListResDto data = 4;
+}
+
+
+	

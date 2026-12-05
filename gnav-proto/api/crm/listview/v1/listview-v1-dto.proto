@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package api.crm.listview.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.ListView.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+
+// A saved list view: a named set of filters on one record type ("lead", "contact", "account",
+// "opportunity", "case"...), visible "OnlyMe" or to "AllUsers". Only its owner changes it.
+message CreateListViewRequest {
+  string name = 1;
+  string entity_type = 2;
+  string visibility = 3;
+  google.protobuf.StringValue filters_json = 4;
+}
+
+message UpdateListViewRequest {
+  string id = 1;
+  string name = 2;
+  string visibility = 3;
+  google.protobuf.StringValue filters_json = 4;
+}
+
+// The caller's own views of a type and those shared with all users.
+message GetListViewsRequest {
+  string entity_type = 1;
+}
+
+message ListViewResponse {
+  string id = 1;
+  string name = 2;
+  string entity_type = 3;
+  string visibility = 4;
+  google.protobuf.StringValue owner_id = 5;
+  google.protobuf.StringValue filters_json = 6;
+  // True when the caller owns it, so may edit or delete it.
+  bool is_mine = 7;
+}
+
+message ListViewResDtoMessage {
+  int32 status = 1;
+  ListViewResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message ListViewListResDto {
+  repeated ListViewResponse items = 1;
+}
+
+message ListViewListResDtoMessage {
+  int32 status = 1;
+  ListViewListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}

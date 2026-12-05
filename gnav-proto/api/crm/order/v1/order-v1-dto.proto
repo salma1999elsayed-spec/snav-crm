@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package api.crm.order.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Order.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateOrderRequest {
+  string account_id = 1;
+  google.protobuf.StringValue opportunity_id = 2;
+  google.protobuf.StringValue contract_id = 3;
+  google.protobuf.StringValue quote_id = 4;
+  string status = 5;
+  google.protobuf.Timestamp order_date = 6;
+  google.protobuf.StringValue order_number = 7;
+}
+
+message UpdateOrderRequest {
+  string id = 1;
+  string status = 2;
+  google.protobuf.Timestamp order_date = 3;
+  // Absent keeps the contract; empty clears it. Only a Draft order changes contract.
+  google.protobuf.StringValue contract_id = 4;
+}
+
+message GetOrdersRequest {
+  google.protobuf.StringValue account_id = 1;
+}
+
+message OrderResponse {
+  string id = 1;
+  string order_number = 2;
+  string account_id = 3;
+  google.protobuf.StringValue opportunity_id = 4;
+  google.protobuf.StringValue contract_id = 5;
+  google.protobuf.StringValue quote_id = 6;
+  string status = 7;
+  google.protobuf.Timestamp order_date = 8;
+  google.protobuf.DoubleValue total_amount = 9;
+  // A sales order pulled from the ERP (from_erp): read-only, numbered as the ERP numbers it
+  // (order_number), its lines priced from price_book_id in currency_code.
+  bool from_erp = 10;
+  google.protobuf.StringValue erp_id = 11;
+  // The state of the ERP sales order, as the ERP names it.
+  google.protobuf.StringValue erp_status = 12;
+  google.protobuf.StringValue currency_code = 13;
+  google.protobuf.StringValue price_book_id = 14;
+  // The name of account_id.
+  google.protobuf.StringValue account_name = 15;
+  // For the list: the names of opportunity_id and quote_id, whether it is invoiced, and when it was created.
+  google.protobuf.StringValue opportunity_name = 16;
+  google.protobuf.StringValue quote_number = 17;
+  bool invoiced = 18;
+  google.protobuf.Timestamp created_at = 19;
+}
+
+message OrderResDtoMessage {
+  int32 status = 1;
+  OrderResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message OrderListResDto {
+  repeated OrderResponse items = 1;
+}
+
+message OrderListResDtoMessage {
+  int32 status = 1;
+  OrderListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+// One page of Orders (GetPage): the rows in pageInfo's page, with the totals the list shows.
+message OrderPageResDto {
+  repeated OrderResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message OrderPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  OrderPageResDto data = 4;
+}

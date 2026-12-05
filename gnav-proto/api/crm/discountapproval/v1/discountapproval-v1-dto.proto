@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package api.crm.discountapproval.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.DiscountApproval.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message DecideDiscountApprovalRequest {
+  string id = 1;
+  bool approve = 2;
+  google.protobuf.StringValue approver_id = 3;
+  google.protobuf.StringValue comments = 4;
+}
+
+message GetDiscountApprovalsRequest {
+  google.protobuf.StringValue opportunity_id = 1;
+}
+
+message DiscountApprovalResponse {
+  string id = 1;
+  string opportunity_id = 2;
+  google.protobuf.StringValue requested_by = 3;
+  double discount_percent = 4;
+  string status = 5;
+  google.protobuf.StringValue approver_id = 6;
+  google.protobuf.StringValue comments = 7;
+  google.protobuf.Timestamp decision_date = 8;
+  // Whether the caller may approve or reject this request: the requester's manager,
+  // the head of the requester's department, or a role above the requester's.
+  bool can_decide = 9;
+  // The deal product line the request is for. Empty on requests raised before requests were kept per
+  // line, and once the line is deleted. Status is Pending, Approved, Rejected or Cancelled (the line's
+  // discount went back to 15% or below, or the line was removed).
+  google.protobuf.StringValue opportunity_product_id = 10;
+}
+
+message DiscountApprovalResDtoMessage {
+  int32 status = 1;
+  DiscountApprovalResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message DiscountApprovalListResDto {
+  repeated DiscountApprovalResponse items = 1;
+}
+
+message DiscountApprovalListResDtoMessage {
+  int32 status = 1;
+  DiscountApprovalListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message DiscountApprovalPageResDto {
+  repeated DiscountApprovalResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message DiscountApprovalPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  DiscountApprovalPageResDto data = 4;
+}

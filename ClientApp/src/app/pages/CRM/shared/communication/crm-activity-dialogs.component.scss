@@ -1,0 +1,154 @@
+// The four activity dialogs. They are appended to <body>, so rules for PrimeNG's own parts go
+// through ::ng-deep under the dialog's own class (crm-act-dialog), which nothing else uses.
+$act-text: var(--brand-text);
+$act-muted: var(--brand-text-secondary);
+$act-border: var(--brand-border-strong);
+$act-error: var(--brand-danger);
+$act-brand: var(--brand-primary);
+
+.act-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 2px 8px;
+}
+
+.act-required-note {
+  text-align: right;
+  font-size: 12px;
+  color: $act-muted;
+}
+
+.act-star { color: $act-error; margin-right: 2px; }
+
+.act-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+
+  @media (max-width: 600px) { grid-template-columns: 1fr; }
+}
+
+.act-row-error { grid-column: 1 / -1; margin-top: -8px; }
+
+.act-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  input[pInputText], textarea { width: 100%; }
+  textarea { resize: vertical; }
+}
+
+.act-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: $act-muted;
+  margin-bottom: 4px;
+}
+
+.act-static {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--brand-border);
+  border-radius: 4px;
+  background: #f8f9fb;
+  color: $act-text;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+
+  i { color: $act-brand; font-size: 13px; }
+}
+
+.act-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  input { flex: 1; min-width: 0; }
+}
+
+.act-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: $act-brand;
+  font-size: 13px;
+  cursor: pointer;
+  &:hover { text-decoration: underline; }
+}
+
+// A field that needs attention: red border, and the reason under it with the warning icon.
+input.act-invalid, textarea.act-invalid {
+  border-color: $act-error !important;
+  box-shadow: 0 0 0 1px $act-error !important;
+}
+
+.act-error {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: $act-error;
+
+  i { font-size: 12px; }
+}
+
+.act-hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: $act-muted;
+}
+
+.act-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.act-failure, .act-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 13px;
+  color: $act-error;
+}
+
+.act-buttons { display: flex; gap: 8px; }
+
+.act-followup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: $act-text;
+  label { cursor: pointer; margin: 0; }
+}
+
+::ng-deep .crm-act-dialog {
+  .act-invalid .p-inputtext,
+  .act-invalid .p-dropdown,
+  p-dropdown.act-invalid .p-dropdown {
+    border-color: $act-error !important;
+    box-shadow: 0 0 0 1px $act-error !important;
+  }
+  .p-calendar { width: 100%; }
+  // Subject: the input fills the row, with the list button at its end.
+  .act-subject { display: flex; width: 100%; }
+  .act-subject .p-autocomplete-input { flex: 1; min-width: 0; }
+  .act-save.p-button { background: $act-brand; border-color: $act-brand; }
+}
+
+// A user in the Assigned To list: the name, the email under it.
+.act-user { display: flex; flex-direction: column; line-height: 1.25; small { color: var(--brand-text-secondary); font-size: 11px; } }

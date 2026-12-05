@@ -1,0 +1,220 @@
+syntax = "proto3";
+
+package api.crm.lead.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Lead.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateLeadRequest {
+ 
+   string Code = 1;
+  string Description = 2;
+  string ArabicDescription = 3;
+  google.protobuf.DoubleValue Amount = 4;
+  google.protobuf.Timestamp ExpectedCloseDate = 5;
+  string Note = 6;
+ string LeadSourceId = 7;
+ string CurrencyId = 9;
+ string AccountId = 10;
+ string LeadTypeId = 11;
+ string AssignTo = 12;
+ string FirstName = 14;
+ string LastName = 15;
+ string Company = 16;
+ string Salutation = 17;
+ string Title = 18;
+ string Website = 19;
+ string Phone = 20;
+ string Email = 21;
+ string Street = 22;
+string City = 23;
+ string StateProvince = 24;
+ string Country = 25;
+ string ZipPostalCode = 26;
+ string Industry = 27;
+ google.protobuf.Int32Value NumberOfEmployees = 28;
+ google.protobuf.DoubleValue AnnualRevenue = 29;
+ bool EmailOptOut = 30;
+ // The campaign that brought the lead in (Primary Campaign Source). "" keeps the stored one;
+ // "00000000-0000-0000-0000-000000000000" removes it.
+ string PrimaryCampaignId = 31;
+  
+}
+message UpdateLeadRequest {
+  string Id=1;  
+  string Code = 13;
+  string Description = 2;
+  string ArabicDescription = 3;
+  google.protobuf.DoubleValue Amount = 4;
+  google.protobuf.Timestamp ExpectedCloseDate = 5;
+  string Note = 6;
+ string LeadSourceId = 7;
+ string CurrencyId = 9;
+ string AccountId = 10;
+ string LeadTypeId = 11;
+ string AssignTo = 12;
+ string FirstName = 14;
+ string LastName = 15;
+ string Company = 16;
+ string Salutation = 17;
+ string Title = 18;
+ string Website = 19;
+ string Phone = 20;
+string Email = 21;
+ string Street = 22;
+ string City = 23;
+ string StateProvince = 24;
+ string Country = 25;
+ string ZipPostalCode = 26;
+ string Industry = 27;
+ google.protobuf.Int32Value NumberOfEmployees = 28;
+ google.protobuf.DoubleValue AnnualRevenue = 29;
+ bool EmailOptOut = 30;
+ // The campaign that brought the lead in (Primary Campaign Source). "" keeps the stored one;
+ // "00000000-0000-0000-0000-000000000000" removes it.
+ string PrimaryCampaignId = 31;
+ // The text fields to empty (Street, City, StateProvince, Country, ZipPostalCode, ...): a blank
+ // field alone means "not sent" and keeps the stored value.
+ repeated string ClearedFields = 32;
+}
+
+
+message LeadResponse {
+  google.protobuf.StringValue Id=1;  
+  google.protobuf.StringValue Code = 13;
+  google.protobuf.StringValue Description = 2;
+  google.protobuf.StringValue ArabicDescription = 3;
+  google.protobuf.DoubleValue Amount = 4;
+  google.protobuf.Timestamp ExpectedCloseDate = 5;
+  google.protobuf.StringValue Note = 6;
+ google.protobuf.StringValue LeadSourceId = 7;
+ google.protobuf.StringValue LeadStateId = 8;
+ google.protobuf.StringValue CurrencyId = 9;
+ google.protobuf.StringValue AccountId = 10;
+ google.protobuf.StringValue LeadTypeId = 11;
+ google.protobuf.StringValue AssignTo = 12;
+ google.protobuf.StringValue Account=14;
+ google.protobuf.StringValue LeadSource=15;
+ google.protobuf.StringValue LeadType=16;
+ google.protobuf.StringValue LeadState=17;
+
+ // The person and company behind the lead. CreateLeadRequest/UpdateLeadRequest have carried
+ // these since the start and LeadResult exposes every one of them, but LeadResponse never
+ // declared them — so the service stored the data and then dropped it on the way back out.
+ // That is why every Leads list column (Name, Title, Company, Phone, Email) rendered "—",
+ // why opening a lead for edit showed an empty form that saved blanks over the real values,
+ // and why Lead->Opportunity conversion failed: it reads FirstName/LastName/Company off the
+ // lead, got nothing, and the contact create then failed its NotEmpty rules.
+ google.protobuf.StringValue FirstName = 18;
+ google.protobuf.StringValue LastName = 19;
+ google.protobuf.StringValue Company = 20;
+ google.protobuf.StringValue Salutation = 21;
+ google.protobuf.StringValue Title = 22;
+ google.protobuf.StringValue Website = 23;
+ google.protobuf.StringValue Phone = 24;
+ google.protobuf.StringValue Email = 25;
+ google.protobuf.StringValue Street = 26;
+ google.protobuf.StringValue City = 27;
+ google.protobuf.StringValue StateProvince = 28;
+ google.protobuf.StringValue Country = 29;
+ google.protobuf.StringValue ZipPostalCode = 30;
+ google.protobuf.StringValue Industry = 31;
+ google.protobuf.Int32Value NumberOfEmployees = 32;
+ google.protobuf.DoubleValue AnnualRevenue = 33;
+ google.protobuf.BoolValue EmailOptOut = 34;
+ // Drives the "already converted, read-only" state the Leads pages check.
+ google.protobuf.BoolValue IsConverted = 35;
+ // The lead's age comes from here. Without it the list had no created date to show, so it
+ // filled in the current time and every row read "0d" whatever the lead's real age was.
+ // OpportunityResponse has carried the same field since the protos were written.
+ google.protobuf.Timestamp CreatedAt = 36;
+ // The user who created the lead; the History panel read "Unknown" without it.
+ google.protobuf.StringValue CreatedBy = 37;
+ // The Primary Campaign Source: the campaign that brought the lead in.
+ google.protobuf.StringValue PrimaryCampaignId = 38;
+ // Salesforce's Unread By Owner: set when the lead is assigned to someone other than the user
+ // who assigned it, cleared once its owner opens it. The Leads list flags it for the owner.
+ bool IsUnreadByOwner = 39;
+}
+
+message LeadResDtoMessage {
+  int32 status = 1;
+  LeadResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message LeadPageResDto { 
+  repeated LeadResponse items = 1; 
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2; 
+}
+
+message LeadPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  LeadPageResDto data = 4;
+}
+
+message LeadListResDto { repeated LeadResponse items = 1; }
+
+message LeadListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  LeadListResDto data = 4;
+}
+message Accountresponse {
+   
+    string Description = 3;
+    
+}
+
+
+message LeadSourceResponse {
+  
+     string Description=4;
+
+}
+message LeadTypeResponse {
+  
+     string Description=5;
+
+}
+message LeadStateResonse{
+     string Description=6;
+
+}
+
+message ChangeDtState{
+    string Id=1;
+    string LeadStateId=2;
+}
+message ConvertDtToOpportunity{
+    string Id=1;
+    bool AddContact = 2;
+    google.protobuf.StringValue FullName = 3;
+    google.protobuf.StringValue Email = 4;
+    google.protobuf.StringValue Phone = 5;
+    google.protobuf.StringValue phoneExtension = 6;
+    google.protobuf.StringValue fax = 7;
+    google.protobuf.StringValue mobile = 8;
+    google.protobuf.StringValue position = 9;
+    // The web client creates the Account, Contact and Opportunity itself (it needs their ids to
+    // link them and to show the result), then calls this to record the conversion on the lead.
+    // Without this flag the handler created a SECOND Opportunity for the same lead. Defaults to
+    // false so existing callers keep getting an Opportunity created for them.
+    bool SkipOpportunity = 10;
+    // The records the web client created for the conversion. With them the server copies the
+    // lead's details onto them and moves its activities, attachments and campaign memberships
+    // there, and adds the contact to the opportunity; without them it only marks the lead converted.
+    google.protobuf.StringValue AccountId = 11;
+    google.protobuf.StringValue ContactId = 12;
+    google.protobuf.StringValue OpportunityId = 13;
+}
+

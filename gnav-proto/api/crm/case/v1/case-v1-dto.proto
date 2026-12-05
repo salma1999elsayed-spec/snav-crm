@@ -1,0 +1,131 @@
+syntax = "proto3";
+
+package api.crm.case.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Case.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/empty.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateCaseRequest {
+  string subject = 1;
+  google.protobuf.StringValue description = 2;
+  string priority = 3;
+  string status = 4;
+  google.protobuf.StringValue origin = 5;
+  google.protobuf.StringValue account_id = 6;
+  google.protobuf.StringValue contact_id = 7;
+  google.protobuf.StringValue owner_id = 8;
+}
+
+message UpdateCaseRequest {
+  string id = 1;
+  string subject = 2;
+  google.protobuf.StringValue description = 3;
+  string priority = 4;
+  string status = 5;
+  google.protobuf.StringValue origin = 6;
+  google.protobuf.StringValue owner_id = 7;
+}
+
+message CaseResponse {
+  string id = 1;
+  string subject = 2;
+  google.protobuf.StringValue description = 3;
+  string priority = 4;
+  string status = 5;
+  google.protobuf.StringValue origin = 6;
+  google.protobuf.StringValue account_id = 7;
+  google.protobuf.StringValue contact_id = 8;
+  google.protobuf.StringValue owner_id = 9;
+  google.protobuf.StringValue account_code = 10;
+  google.protobuf.StringValue account_description = 11;
+  google.protobuf.StringValue contact_first_name = 12;
+  google.protobuf.StringValue contact_last_name = 13;
+  google.protobuf.Timestamp created_at = 14;
+  google.protobuf.Timestamp sla_due_date = 15;
+  bool is_escalated = 16;
+}
+
+message CaseResDtoMessage {
+  int32 status = 1;
+  CaseResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message CaseListResDto {
+  repeated CaseResponse items = 1;
+}
+
+message CaseListResDtoMessage {
+  int32 status = 1;
+  CaseListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message CasePageResDto {
+  repeated CaseResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message CasePageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  CasePageResDto data = 4;
+}
+
+message CreateCaseEscalationRequest {
+  string case_id = 1;
+  google.protobuf.StringValue escalated_from = 2;
+  google.protobuf.StringValue escalated_to = 3;
+  google.protobuf.StringValue reason = 4;
+}
+
+message CaseEscalationResponse {
+  string id = 1;
+  string case_id = 2;
+  google.protobuf.StringValue escalated_from = 3;
+  google.protobuf.StringValue escalated_to = 4;
+  google.protobuf.StringValue reason = 5;
+  google.protobuf.Timestamp escalated_at = 6;
+}
+
+message CaseEscalationResDtoMessage {
+  int32 status = 1;
+  CaseEscalationResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message GetCaseEscalationsRequest {
+  string case_id = 1;
+}
+
+message CaseEscalationListResDto {
+  repeated CaseEscalationResponse items = 1;
+}
+
+message CaseEscalationListResDtoMessage {
+  int32 status = 1;
+  CaseEscalationListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message CheckCaseSlaResponse {
+  int32 escalated_count = 1;
+}
+
+message CheckCaseSlaResDtoMessage {
+  int32 status = 1;
+  CheckCaseSlaResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}

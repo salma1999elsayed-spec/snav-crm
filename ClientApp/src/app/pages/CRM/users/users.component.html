@@ -1,0 +1,18 @@
+<div class="d-flex justify-content-end mb-2" *ngIf="!loading">
+  <button pButton type="button" icon="pi pi-sitemap" label="Role Hierarchy" class="p-button-sm p-button-outlined"
+    (click)="showRoles = true"></button>
+</div>
+<app-roles-dialog [(visible)]="showRoles"></app-roles-dialog>
+<div class="snav-card">
+  <app-custom-grid2   *ngIf="!loading"
+ #customGrid [dataService]="dataService" [gridInfo]="info!" (onEventChange)="onEventChange($event)"  [columnConfiguration]="columns" >
+  </app-custom-grid2>
+<div *ngIf="loading" class="overlay">
+  <p-progressSpinner></p-progressSpinner>
+</div>
+  </div>
+  
+  
+   <!-- <app-add-leads #addDialog   (onfinished)="getSevedItems($event)"  ></app-add-leads> -->
+    <p-toast></p-toast>
+   <p-confirmDialog></p-confirmDialog>

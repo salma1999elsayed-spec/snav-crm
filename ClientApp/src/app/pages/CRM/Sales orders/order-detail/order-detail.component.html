@@ -1,0 +1,261 @@
+<p-toast></p-toast>
+<p-confirmDialog [style]="{width: '460px'}" [breakpoints]="{'520px': '95vw'}"></p-confirmDialog>
+
+<div class="pb-page">
+
+  <div class="text-muted extra-small mb-2">
+    <a class="pb-link" [routerLink]="['/crm/orders']">Orders</a>
+    <span class="mx-1">›</span>
+    <span>{{ order?.orderNumber || '...' }}</span>
+  </div>
+
+  <div class="pb-card p-4 text-center text-muted" *ngIf="loading && !order" data-test="order-loading">
+    <i class="pi pi-spin pi-spinner me-1"></i>Loading the order...
+  </div>
+
+  <div class="pb-card p-4 text-center" *ngIf="loadError && !loading" role="alert" data-test="order-error">
+    <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The order could not be read from the server.</p>
+    <p class="text-muted small mb-2">{{ loadError }}</p>
+    <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="load()"></button>
+  </div>
+
+  <div class="pb-card p-4 text-center" *ngIf="loaded && !order && !loading && !loadError">
+    <i class="pi pi-exclamation-triangle d-block mb-2 text-warning" style="font-size:2rem;"></i>
+    <p class="fw-bold mb-1">That order could not be found</p>
+    <a class="pb-link" [routerLink]="['/crm/orders']">Back to all orders</a>
+  </div>
+
+  <ng-container *ngIf="order">
+
+    <!-- Header -->
+    <div class="pb-card mb-3">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 p-3">
+        <div>
+          <div class="text-muted extra-small">Order · {{ order.orderNumber }}</div>
+          <h4 class="fw-bold mb-1">{{ order.opportunityName }}</h4>
+          <div class="d-flex gap-2 flex-wrap align-items-center">
+            <span class="pb-badge" [ngStyle]="statusStyle(order.status)">{{ order.status }}</span>
+            <span *ngIf="invoice" class="pb-badge" [ngStyle]="paymentStyle(invoice.paymentStatus)">
+              Invoice {{ invoice.paymentStatus }}
+            </span>
+          </div>
+        </div>
+        <div class="pb-metrics">
+          <div>
+            <div class="pb-metric-label">Total Amount</div>
+            <div class="pb-metric-value">{{ order.totalAmount | currency:order.currency:'code':'1.2-2' }}</div>
+          </div>
+          <div>
+            <div class="pb-metric-label">Products</div>
+            <div class="pb-metric-value pb-metric-sub">{{ order.items.length }}</div>
+          </div>
+          <div>
+            <div class="pb-metric-label">Balance Due</div>
+            <div class="pb-metric-value pb-metric-sub">
+              {{ invoice ? (invoice.balanceDue | currency:invoice.currency:'code':'1.2-2') : 'Not invoiced' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fulfilment controls; the document prints at any stage -->
+      <div class="d-flex flex-wrap gap-2 px-3 pb-3">
+          <button *ngIf="nextStatuses.includes('Activated')" pButton type="button" label="Activate Order" data-test="order-activate"
+            icon="pi pi-check" class="p-button-primary p-button-sm" [loading]="changingStatus" [disabled]="changingStatus"
+            (click)="activate()"></button>
+          <button *ngIf="nextStatuses.includes('Fulfilled')" pButton type="button" label="Mark Fulfilled"
+            icon="pi pi-truck" class="p-button-primary p-button-sm" [loading]="changingStatus" [disabled]="changingStatus"
+            (click)="markFulfilled()"></button>
+          <button *ngIf="canGenerateInvoice" pButton type="button" label="Generate Invoice" icon="pi pi-money-bill"
+            class="p-button-sm" [ngClass]="order.status === 'Fulfilled' ? 'p-button-primary' : 'p-button-outlined'"
+            [loading]="generatingInvoice" [disabled]="generatingInvoice || changingStatus" (click)="generateInvoice()"></button>
+          <a *ngIf="invoice" class="p-button p-button-outlined p-button-sm" [routerLink]="['/crm/invoices', invoice.id]">
+            <i class="pi pi-money-bill me-2"></i>View Invoice {{ invoice.invoiceNumber }}
+          </a>
+          <button *ngIf="canCancel" pButton type="button" label="Cancel Order" icon="pi pi-times" [disabled]="changingStatus"
+            class="p-button-outlined p-button-danger p-button-sm" (click)="confirmCancel()"></button>
+        <button pButton type="button" label="Generate PDF" icon="pi pi-file-pdf" class="p-button-outlined p-button-sm"
+          (click)="downloadPdf()"></button>
+        <button pButton type="button" label="Print View" icon="pi pi-print" class="p-button-outlined p-button-sm"
+          (click)="openPrintView()"></button>
+      </div>
+
+      <div class="pb-alert pb-alert-info mx-3 mb-3" *ngIf="order.status === 'Draft'">
+        <i class="pi pi-info-circle me-2"></i>
+        <span>This order is a draft. Activate it to start fulfilment and to invoice it.</span>
+      </div>
+      <div class="pb-alert pb-alert-warn mx-3 mb-3" *ngIf="order.status === 'Cancelled'">
+        <i class="pi pi-ban me-2"></i>
+        <span>This order was cancelled and cannot be fulfilled or invoiced.</span>
+      </div>
+      <div class="pb-alert pb-alert-info mx-3 mb-3" *ngIf="invoice && nextStatuses.includes('Cancelled')">
+        <i class="pi pi-lock me-2"></i>
+        <span>Invoiced orders cannot be cancelled.</span>
+      </div>
+    </div>
+
+    <!-- Details -->
+    <div class="pb-card mb-3">
+      <div class="p-3">
+        <h6 class="fw-bold mb-3">Order Details</h6>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Order Number</div>
+            <div class="pb-detail-value">{{ order.orderNumber }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Status</div>
+            <div class="pb-detail-value">{{ order.status }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Account</div>
+            <div class="pb-detail-value">
+              <a *ngIf="order.accountId; else accountText" class="pb-link"
+                [routerLink]="['/crm/leads/account-detail', order.accountId]">{{ order.accountName || 'Account' }}</a>
+              <ng-template #accountText>{{ order.accountName || '—' }}</ng-template>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Opportunity</div>
+            <div class="pb-detail-value">
+              <a *ngIf="order.opportunityId; else noOpportunity" class="pb-link"
+                [routerLink]="['/crm/leads/opportunity-detail', order.opportunityId]">{{ order.opportunityName || 'Opportunity' }}</a>
+              <ng-template #noOpportunity>—</ng-template>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Quote</div>
+            <div class="pb-detail-value">
+              <a *ngIf="order.quoteId; else noQuote" class="pb-link" [routerLink]="['/crm/quotes', order.quoteId]">{{ order.quoteNumber }}</a>
+              <ng-template #noQuote>—</ng-template>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Contract</div>
+            <div class="pb-detail-value">
+              <ng-container *ngIf="order.status === 'Draft' && (contractChoices.length || contract); else contractText">
+                <select #contractSelect class="form-select form-select-sm" style="max-width:280px;" aria-label="Contract"
+                  [disabled]="savingContract || contractsLoading"
+                  [value]="order.contractId || ''" (change)="chooseContract(contractSelect.value, contractSelect)">
+                  <option value="">— None —</option>
+                  <option *ngFor="let c of contractChoices" [value]="c.id">{{ c.contractNumber }} · until {{ c.endDate | crmDate:'mediumDate' }}</option>
+                  <option *ngIf="contract && !isChoice(contract.id)" [value]="contract.id" disabled>{{ contract.contractNumber }} ({{ contract.displayStatus }})</option>
+                </select>
+              </ng-container>
+              <ng-template #contractText>
+                <a *ngIf="contract; else noContract" class="pb-link" [routerLink]="['/crm/leads/contracts']"
+                  [queryParams]="{ account: order.accountId }">{{ contract.contractNumber }}</a>
+                <ng-template #noContract>
+                  <span *ngIf="contractsLoading; else contractsRead" class="text-muted" data-test="contracts-loading">
+                    <i class="pi pi-spin pi-spinner me-1"></i>Reading the account's contracts...</span>
+                  <ng-template #contractsRead>
+                    <span *ngIf="contractsError; else noneFound" class="small" role="alert" style="color:var(--brand-danger);" data-test="contracts-error">
+                      <i class="pi pi-times-circle me-1"></i>The account's contracts could not be read from the server: {{ contractsError }}
+                      <a href="javascript:void(0)" class="ms-1" (click)="loadContracts()">Try again</a>
+                    </span>
+                  </ng-template>
+                  <ng-template #noneFound>
+                    <span>—</span>
+                    <span *ngIf="order.status === 'Draft'" class="text-muted" style="font-size:12px;">
+                      · No activated contract for this account covers the order date.</span>
+                  </ng-template>
+                </ng-template>
+              </ng-template>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Price Book</div>
+            <div class="pb-detail-value">
+              <a *ngIf="order.priceBookId; else noBook" class="pb-link" [routerLink]="['/crm/leads/price-books', order.priceBookId]">
+                {{ priceBookName || 'Price book' }}
+              </a>
+              <ng-template #noBook>—</ng-template>
+              <span class="text-muted"> · {{ order.currency }}</span>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Order Date</div>
+            <div class="pb-detail-value">{{ order.orderDate ? (order.orderDate | crmDate:'mediumDate') : '—' }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="pb-metric-label mb-1">Created</div>
+            <div class="pb-detail-value">{{ order.createdDate ? (order.createdDate | crmDate:'medium') : '—' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Products -->
+    <div class="pb-card mb-3">
+      <div class="p-3 pb-2"><h6 class="fw-bold mb-0">Order Products ({{ order.items.length }})</h6></div>
+      <div class="pb-table-wrap">
+        <table class="table mb-0 pb-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Code</th>
+              <th class="text-end">Quantity</th>
+              <th class="text-end">Unit Price</th>
+              <th class="text-end">Discount</th>
+              <th class="text-end">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let i of order.items; trackBy: trackById">
+              <td class="fw-semibold">{{ i.productName }}</td>
+              <td class="text-muted">{{ i.productCode }}</td>
+              <td class="text-end">{{ i.quantity }}</td>
+              <td class="text-end text-nowrap">{{ i.unitPrice | currency:order.currency:'code':'1.2-2' }}</td>
+              <td class="text-end">{{ i.discount }}%</td>
+              <td class="text-end fw-semibold text-nowrap">{{ i.totalPrice | currency:order.currency:'code':'1.2-2' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="qt-totals">
+        <table>
+          <tr class="qt-grand"><td>Total Amount</td><td>{{ order.totalAmount | currency:order.currency:'code':'1.2-2' }}</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Invoices -->
+    <div class="pb-card mb-3">
+      <div class="p-3 pb-2"><h6 class="fw-bold mb-0">Invoices ({{ invoices.length }})</h6></div>
+      <p *ngIf="invoicesLoading" class="text-muted small px-3 pb-3 mb-0" data-test="invoices-loading">
+        <i class="pi pi-spin pi-spinner me-1"></i>Loading invoices...
+      </p>
+      <p *ngIf="invoicesError && !invoicesLoading" class="small px-3 pb-3 mb-0" role="alert" style="color:var(--brand-danger);" data-test="invoices-error">
+        <i class="pi pi-times-circle me-1"></i>The invoices could not be read from the server: {{ invoicesError }}
+        <a href="javascript:void(0)" class="ms-1" (click)="loadInvoices()">Try again</a>
+      </p>
+      <div class="pb-table-wrap" *ngIf="invoices.length; else noInvoices">
+        <table class="table mb-0 pb-table">
+          <thead>
+            <tr>
+              <th>Invoice Number</th>
+              <th>Due Date</th>
+              <th>Payment Status</th>
+              <th class="text-end">Total</th>
+              <th class="text-end">Balance Due</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let inv of invoices; trackBy: trackById">
+              <td><a class="pb-link" [routerLink]="['/crm/invoices', inv.id]">{{ inv.invoiceNumber }}</a></td>
+              <td [class.qt-expired]="inv.paymentStatus === 'Overdue'">{{ inv.dueDate | crmDate:'mediumDate' }}</td>
+              <td><span class="pb-badge" [ngStyle]="paymentStyle(inv.paymentStatus)">{{ inv.paymentStatus }}</span></td>
+              <td class="text-end text-nowrap">{{ inv.totalAmount | currency:inv.currency:'code':'1.2-2' }}</td>
+              <td class="text-end fw-semibold text-nowrap">{{ inv.balanceDue | currency:inv.currency:'code':'1.2-2' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noInvoices>
+        <p *ngIf="!invoicesLoading && !invoicesError" class="text-muted small px-3 pb-3 mb-0" data-test="no-invoices">
+          {{ noInvoicesText }}
+        </p>
+      </ng-template>
+    </div>
+  </ng-container>
+</div>

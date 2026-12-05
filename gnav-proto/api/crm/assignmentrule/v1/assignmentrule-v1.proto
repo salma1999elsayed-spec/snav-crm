@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package api.crm.assignmentrule.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.AssignmentRule.v1";
+
+import "api/crm/assignmentrule/v1/assignmentrule-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMAssignmentRules {
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.assignmentrule.v1.dto.AssignmentRuleListResDtoMessage);
+  rpc Add (api.crm.assignmentrule.v1.dto.CreateAssignmentRuleRequest) returns (api.crm.assignmentrule.v1.dto.AssignmentRuleResDtoMessage);
+  rpc Update (api.crm.assignmentrule.v1.dto.UpdateAssignmentRuleRequest) returns (api.crm.assignmentrule.v1.dto.AssignmentRuleResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

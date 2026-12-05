@@ -1,0 +1,49 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "102290129340398",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": { "display_phone_number": "15550783881", "phone_number_id": "{{PHONE_A}}" },
+            "contacts": [ { "profile": { "name": "Customer A" }, "wa_id": "{{WA_ID}}" } ],
+            "messages": [
+              { "from": "{{WA_ID}}", "id": "{{WAMID}}-a", "timestamp": "{{TIMESTAMP}}", "type": "text", "text": { "body": "For number A" } }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    },
+    {
+      "id": "209876543210987",
+      "tenantId": "{{FAKE_TENANT}}",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "tenant": "{{FAKE_TENANT}}",
+            "metadata": { "display_phone_number": "15550783882", "phone_number_id": "{{PHONE_B}}" },
+            "contacts": [ { "profile": { "name": "Customer B" }, "wa_id": "{{WA_ID}}" } ],
+            "messages": [
+              { "from": "{{WA_ID}}", "id": "{{WAMID}}-b", "timestamp": "{{TIMESTAMP}}", "type": "text", "text": { "body": "For number B" } }
+            ]
+          },
+          "field": "messages"
+        },
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": { "display_phone_number": "15550783883", "phone_number_id": "{{PHONE_C}}" },
+            "messages": [
+              { "from": "{{WA_ID}}", "id": "{{WAMID}}-c", "timestamp": "{{TIMESTAMP}}", "type": "text", "text": { "body": "For a number nobody connected" } }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}

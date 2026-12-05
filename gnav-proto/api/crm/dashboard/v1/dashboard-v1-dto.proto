@@ -1,0 +1,190 @@
+
+syntax = "proto3";
+package api.crm.dashboard.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\crm\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\dashboard\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.crm.dashboard.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/timestamp.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateDashboardRequest{
+	
+
+}
+
+message UpdateDashboardRequest{
+	string Id = 1;
+	
+}
+
+
+message DeleteDashboardRequest{
+	string Id = 1 ;
+}
+message DashboardResDtoMessage{
+		int32 status = 1;
+	DashboardResponse data = 2;
+	map<string, string> errors = 3;
+	google.protobuf.StringValue title = 4;
+}
+
+
+message DashboardPageResDto {
+	repeated DashboardResponse items = 1;
+	api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message DashboardPageResDtoMessage {
+	int32 status = 1;
+	google.protobuf.StringValue title = 2;
+	map<string, string> errors = 3;
+	DashboardPageResDto data = 4;
+}
+
+message DashboardListResDto{
+	repeated DashboardResponse items = 1;
+}
+
+message DashboardListResDtoMessage {
+	int32 status = 1;
+	google.protobuf.StringValue title = 2;
+	map<string, string> errors = 3;
+	DashboardListResDto data = 4;
+}
+
+message DashboardResponse {
+    repeated DashboardMetric metrics = 1;
+    repeated DashboardChart charts = 2;
+}
+
+message DashboardMetric {
+    google.protobuf.StringValue name = 1;
+    int32 value = 2;
+}
+
+message DashboardChart {
+    google.protobuf.StringValue name = 1;
+	int32 TotalCount = 2;
+    repeated ChartData data = 3;
+}
+
+message ChartData {
+    google.protobuf.StringValue label = 1;
+    int32 value = 2;
+}
+
+message GetChartRequest {
+	google.protobuf.Timestamp StartDate = 1;
+	google.protobuf.Timestamp EndDate = 2;
+}
+
+// The filters of the dashboard totals; every one is optional.
+message GetSummaryRequest {
+    google.protobuf.Timestamp date_from = 1;
+    google.protobuf.Timestamp date_to = 2;
+    google.protobuf.StringValue sector_id = 3;
+    google.protobuf.StringValue owner_id = 4;
+    google.protobuf.StringValue opportunity_stage_id = 5;
+    google.protobuf.StringValue lead_state_id = 6;
+    google.protobuf.StringValue country = 7;
+}
+
+// One bar or slice: a stage, status, source, account or product family.
+message SummaryGroup {
+    google.protobuf.StringValue key = 1;
+    google.protobuf.StringValue label = 2;
+    int32 count = 3;
+    double amount = 4;
+    int32 converted = 5;
+}
+
+message SummaryMonth {
+    int32 year = 1;
+    int32 month = 2;
+    double won_amount = 3;
+    double opened_amount = 4;
+}
+
+message SummaryDeal {
+    string id = 1;
+    google.protobuf.StringValue name = 2;
+    google.protobuf.StringValue account_id = 3;
+    google.protobuf.StringValue account_name = 4;
+    google.protobuf.StringValue stage = 5;
+    double amount = 6;
+    google.protobuf.Timestamp close_date = 7;
+}
+
+message SummaryPriceBook {
+    string price_book_id = 1;
+    google.protobuf.StringValue name = 2;
+    bool is_standard = 3;
+    int32 opportunity_count = 4;
+    double revenue = 5;
+}
+
+message SummaryProduct {
+    string product_id = 1;
+    google.protobuf.StringValue name = 2;
+    google.protobuf.StringValue family = 3;
+    double quantity = 4;
+    double revenue = 5;
+}
+
+// Quote lines compared with their price book price.
+message SummaryDiscount {
+    int32 compared_lines = 1;
+    int32 discounted_lines = 2;
+    int32 premium_lines = 3;
+    google.protobuf.DoubleValue average_deviation_pct = 4;
+}
+
+message SummaryDto {
+    int32 opportunity_count = 1;
+    int32 open_count = 2;
+    double open_amount = 3;
+    int32 won_count = 4;
+    double won_amount = 5;
+    int32 lost_count = 6;
+    int32 past_close_date_count = 7;
+    google.protobuf.DoubleValue average_sales_cycle_days = 8;
+    repeated SummaryGroup pipeline_by_stage = 9;
+    repeated SummaryMonth revenue_trend = 10;
+    repeated SummaryDeal top_deals = 11;
+    int32 lead_count = 12;
+    int32 converted_lead_count = 13;
+    int32 new_lead_count = 14;
+    repeated SummaryGroup leads_by_status = 15;
+    repeated SummaryGroup leads_by_source = 16;
+    int32 account_count = 17;
+    int32 contact_count = 18;
+    int32 accounts_with_deals = 19;
+    int32 repeat_accounts = 20;
+    int32 active_accounts_90d = 21;
+    int32 activity_count = 22;
+    int32 completed_activity_count = 23;
+    repeated string countries = 24;
+    double lost_amount = 25;
+    repeated SummaryGroup top_won_accounts = 26;
+    repeated SummaryGroup opportunities_by_source = 27;
+    repeated SummaryPriceBook price_books = 28;
+    repeated SummaryGroup revenue_by_family = 29;
+    repeated SummaryProduct top_products = 30;
+    SummaryDiscount discount = 31;
+    int32 active_product_count = 32;
+    int32 active_price_book_count = 33;
+}
+
+message SummaryResDtoMessage {
+    int32 status = 1;
+    SummaryDto data = 2;
+    map<string, string> errors = 3;
+    google.protobuf.StringValue title = 4;
+}
+
+
+
+	

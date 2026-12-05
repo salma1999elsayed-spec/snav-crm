@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package api.crm.quotelineitem.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.QuoteLineItem.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateQuoteLineItemRequest {
+  string quote_id = 1;
+  string pricebook_entry_id = 2;
+  double quantity = 3;
+  google.protobuf.DoubleValue unit_price = 4;
+  double discount = 5;
+}
+
+message UpdateQuoteLineItemRequest {
+  string id = 1;
+  double quantity = 2;
+  double unit_price = 3;
+  double discount = 4;
+}
+
+message GetQuoteLineItemsRequest {
+  string quote_id = 1;
+}
+
+message QuoteLineItemResponse {
+  string id = 1;
+  string quote_id = 2;
+  string pricebook_entry_id = 3;
+  double quantity = 4;
+  double unit_price = 5;
+  double discount = 6;
+  double total_price = 7;
+  double list_price = 8;
+  google.protobuf.StringValue product_name = 9;
+  google.protobuf.StringValue product_code = 10;
+}
+
+message QuoteLineItemResDtoMessage {
+  int32 status = 1;
+  QuoteLineItemResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message QuoteLineItemListResDto {
+  repeated QuoteLineItemResponse items = 1;
+}
+
+message QuoteLineItemListResDtoMessage {
+  int32 status = 1;
+  QuoteLineItemListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}

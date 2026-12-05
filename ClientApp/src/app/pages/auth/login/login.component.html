@@ -1,0 +1,29 @@
+<p-card header="Sign in" styleClass="auth-card">
+  <p-message *ngIf="notice" severity="success" [text]="notice" data-test="notice"></p-message>
+  <p-message *ngIf="error" severity="error" data-test="error"
+    [text]="retryIn > 0 ? error + ' Try again in ' + retryIn + ' s.' : error"></p-message>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field">
+      <label for="email">E-mail</label>
+      <input pInputText id="email" type="email" formControlName="email" autocomplete="username" autofocus />
+      <small class="p-error" *ngIf="form.controls.email.touched && form.controls.email.invalid">
+        {{ fieldError(form.controls.email, 'E-mail') }}</small>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <p-password inputId="password" formControlName="password" [feedback]="false" [toggleMask]="true"
+        autocomplete="current-password"></p-password>
+      <small class="p-error" *ngIf="form.controls.password.touched && form.controls.password.invalid">
+        {{ fieldError(form.controls.password, 'Password') }}</small>
+    </div>
+    <p-button type="submit" styleClass="w-100" data-test="submit"
+      [label]="retryIn > 0 ? 'Wait ' + retryIn + ' s' : 'Sign in'"
+      [loading]="busy" [disabled]="busy || retryIn > 0"></p-button>
+  </form>
+
+  <div class="auth-links">
+    <a routerLink="/auth/forgot-password">Forgot password?</a>
+    <a routerLink="/auth/signup">Create a workspace</a>
+  </div>
+</p-card>

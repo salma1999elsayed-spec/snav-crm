@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package api.crm.category.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Category.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+// GetAll and GetPage accept a "CatalogId" filter to list one catalog's categories.
+
+message CreateCategoryRequest {
+  string Name = 1;
+  string Description = 2;
+  // Required: every category belongs to a catalog.
+  string CatalogId = 3;
+  // Empty for a top-level category. Must be in the same catalog.
+  string ParentCategoryId = 4;
+  // Unset means active.
+  google.protobuf.BoolValue IsActive = 5;
+  // Display priority among its siblings: lower first, then by name. Unset is 0.
+  google.protobuf.Int32Value SortOrder = 6;
+}
+
+message UpdateCategoryRequest {
+  string id = 6;
+  string Name = 1;
+  string Description = 2;
+  string CatalogId = 3;
+  // Empty makes it a top-level category.
+  string ParentCategoryId = 4;
+  // Unset keeps the stored value.
+  google.protobuf.BoolValue IsActive = 5;
+  // Unset keeps the stored value.
+  google.protobuf.Int32Value SortOrder = 7;
+}
+
+message CategoryResponse {
+  google.protobuf.StringValue id = 1;
+  google.protobuf.StringValue Name = 2;
+  google.protobuf.StringValue Description = 3;
+  google.protobuf.StringValue CatalogId = 4;
+  google.protobuf.StringValue CatalogName = 5;
+  google.protobuf.StringValue ParentCategoryId = 6;
+  google.protobuf.StringValue ParentCategoryName = 7;
+  google.protobuf.BoolValue IsActive = 8;
+  google.protobuf.Int32Value ProductCount = 9;
+  google.protobuf.Int32Value SubCategoryCount = 10;
+  google.protobuf.Int32Value SortOrder = 11;
+}
+
+message CategoryResDtoMessage {
+  int32 status = 1;
+  CategoryResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message CategoryPageResDto {
+  repeated CategoryResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message CategoryPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  CategoryPageResDto data = 4;
+}
+
+message CategoryListResDto { repeated CategoryResponse items = 1; }
+
+message CategoryListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  CategoryListResDto data = 4;
+}

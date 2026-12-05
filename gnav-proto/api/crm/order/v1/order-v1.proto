@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package api.crm.order.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Order.v1";
+
+import "api/crm/order/v1/order-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMOrders {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.order.v1.dto.OrderResDtoMessage);
+  rpc GetAll (api.crm.order.v1.dto.GetOrdersRequest) returns (api.crm.order.v1.dto.OrderListResDtoMessage);
+  // One page, searched (search), filtered (filters, by field name) and sorted (orders) on the server.
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.order.v1.dto.OrderPageResDtoMessage);
+  rpc Add (api.crm.order.v1.dto.CreateOrderRequest) returns (api.crm.order.v1.dto.OrderResDtoMessage);
+  rpc Update (api.crm.order.v1.dto.UpdateOrderRequest) returns (api.crm.order.v1.dto.OrderResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

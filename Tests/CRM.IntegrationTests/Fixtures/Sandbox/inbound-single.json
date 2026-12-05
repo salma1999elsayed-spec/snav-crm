@@ -1,0 +1,12 @@
+{
+  "accountId": "{{accountId}}",
+  "messages": [
+    {
+      "id": "{{prefix}}-m1",
+      "threadId": "{{prefix}}-t1",
+      "from": { "handle": "{{handle}}", "name": "Jane Customer" },
+      "text": "Hello, do you ship to Riyadh?\nI need 40 units by Friday.",
+      "timestamp": "{{sentAt}}"
+    }
+  ]
+}

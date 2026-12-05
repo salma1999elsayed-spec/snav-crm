@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="KitSys.Common.Protos.DTO" Version="2.0.2" />
+    <PackageVersion Include="GNavBuildingBlocks" Version="78.0.90" />
+    <PackageVersion Include="Google.Protobuf" Version="3.31.1" />
+    <PackageVersion Include="Grpc.Tools" Version="2.71.0" />
+    <PackageVersion Include="Grpc.Net.Client" Version="2.71.0" />
+    <PackageVersion Include="Grpc.Net.ClientFactory" Version="2.71.0" />
+    <PackageVersion Include="protobuf-net.BuildTools" Version="3.2.52" />
+    <PackageVersion Include="KitSys.CustomSharedLib.Protos.Client" Version="2.1.46" />
+    <PackageVersion Include="KitSys.CustomSharedLib.Protos" Version="2.0.0" />
+    <!-- <PackageVersion  /> -->
+  </ItemGroup>
+</Project>

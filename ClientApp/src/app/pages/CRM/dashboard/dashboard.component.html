@@ -1,0 +1,305 @@
+<div class="crm-page">
+
+  <!-- ══ Header ══════════════════════════════════════════════════════════ -->
+  <header class="crm-page-header">
+    <div class="crm-page-id">
+      <span class="crm-icon crm-icon-lg" style="--c:var(--brand-primary)"><i class="pi pi-th-large"></i></span>
+      <div>
+        <div class="crm-page-eyebrow">Dashboard</div>
+        <h1 class="crm-page-title">Sales Dashboard</h1>
+        <div class="crm-page-meta">As of {{ asOf | crmDate:'MMM d, y, h:mm a' }} · Pipeline, revenue, leads and activity across the CRM</div>
+      </div>
+    </div>
+    <div class="crm-page-actions">
+      <p-calendar [(ngModel)]="filters.dateFrom" (onSelect)="onDateFilterChange()" (onClearClick)="onDateFilterChange()"
+        placeholder="From" [showIcon]="true" dateFormat="dd M yy" [showButtonBar]="true" styleClass="dash-date"></p-calendar>
+      <p-calendar [(ngModel)]="filters.dateTo" (onSelect)="onDateFilterChange()" (onClearClick)="onDateFilterChange()"
+        placeholder="To" [showIcon]="true" dateFormat="dd M yy" [showButtonBar]="true" styleClass="dash-date"></p-calendar>
+      <button type="button" class="crm-btn" [class.crm-btn-on]="showFilters" (click)="showFilters = !showFilters">
+        <i class="pi pi-filter"></i> Filters
+        <span *ngIf="extraFilterCount" class="crm-badge">{{ extraFilterCount }}</span>
+      </button>
+      <button type="button" class="crm-btn" (click)="resetFilters()" [disabled]="!hasActiveFilters">
+        <i class="pi pi-filter-slash"></i> Clear
+      </button>
+      <button type="button" class="crm-btn" (click)="emailPdf()" [disabled]="loading" title="Send the PDF as an email attachment"><i class="pi pi-envelope"></i> Email PDF</button>
+      <button type="button" class="crm-btn" (click)="exportPdf()" [disabled]="loading"><i class="pi pi-file-pdf"></i> Export PDF</button>
+      <button type="button" class="crm-btn crm-btn-brand" (click)="refresh()" [disabled]="loading">
+        <i class="pi pi-refresh" [class.pi-spin]="loading"></i> Refresh
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ Filters ═════════════════════════════════════════════════════════ -->
+  <section *ngIf="showFilters" class="crm-card dash-filters">
+    <div class="filter">
+      <label>Opportunity Owner</label>
+      <p-dropdown [options]="salesReps" [(ngModel)]="filters.ownerId" (onChange)="onOwnerChange($event.value)"
+        optionLabel="label" optionValue="value" [showClear]="true" placeholder="All owners" styleClass="w-100"></p-dropdown>
+    </div>
+    <div class="filter">
+      <label>Industry (Sector)</label>
+      <p-dropdown [options]="sectors" [(ngModel)]="filters.sectorId" (onChange)="onFilterChange()"
+        optionLabel="label" optionValue="value" [showClear]="true" placeholder="All sectors" styleClass="w-100"></p-dropdown>
+    </div>
+    <div class="filter">
+      <label>Stage</label>
+      <p-dropdown [options]="oppStages" [(ngModel)]="filters.oppStage" (onChange)="onFilterChange()"
+        optionLabel="label" optionValue="value" [showClear]="true" placeholder="All stages" styleClass="w-100"></p-dropdown>
+    </div>
+    <div class="filter">
+      <label>Lead Status</label>
+      <p-dropdown [options]="leadStatusOptions" [(ngModel)]="filters.leadStatus" (onChange)="onFilterChange()"
+        optionLabel="label" optionValue="value" [showClear]="true" placeholder="All statuses" styleClass="w-100"></p-dropdown>
+    </div>
+    <div class="filter">
+      <label>Lead Country</label>
+      <p-dropdown [options]="countryOptions" [(ngModel)]="filters.country" (onChange)="onFilterChange()"
+        optionLabel="label" optionValue="value" [showClear]="true" placeholder="All countries" styleClass="w-100"></p-dropdown>
+    </div>
+  </section>
+
+  <div *ngIf="failedSources.length" class="crm-notice">
+    <i class="pi pi-exclamation-triangle"></i>
+    <span>Couldn't load <strong>{{ failedSources.join(', ') }}</strong> — the figures below leave them out. Try Refresh.</span>
+  </div>
+
+  <div *ngIf="loading && !hero.length" class="crm-loading"><i class="pi pi-spin pi-spinner"></i> Loading dashboard…</div>
+
+  <ng-container *ngIf="hero.length">
+
+    <!-- ══ Headline metrics ════════════════════════════════════════════ -->
+    <div class="crm-grid">
+      <a *ngFor="let k of hero; trackBy: trackByName" class="crm-card crm-metric span-3 dash-metric-link"
+        [routerLink]="k.link" [style.--c]="k.color">
+        <div class="crm-metric-head">
+          <span class="crm-icon" [style.--c]="k.color"><i [class]="k.icon"></i></span>
+          <span class="crm-metric-label">{{ k.name }}</span>
+        </div>
+        <div class="crm-metric-value">{{ k.value }}</div>
+        <div class="crm-metric-sub">{{ k.sub }}</div>
+      </a>
+    </div>
+
+    <!-- ══ Revenue trend + win rate ═════════════════════════════════════ -->
+    <div class="crm-grid">
+      <section class="crm-card span-8">
+        <div class="crm-card-header">
+          <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-chart-line"></i></span>
+          <div class="crm-card-heading">
+            <div class="crm-card-title">Closed Won Revenue Trend</div>
+            <div class="crm-card-subtitle">Won revenue and new pipeline, last 6 months · {{ revenueTrend.total }} won</div>
+          </div>
+          <a class="crm-card-link" routerLink="/crm/opportunities">View Report</a>
+        </div>
+        <div class="crm-card-body">
+          <apx-chart [series]="revenueTrend.series" [xaxis]="{ categories: revenueTrend.categories }"
+            [chart]="trendOptions.chart" [stroke]="$any(trendOptions.stroke)" [fill]="trendOptions.fill"
+            [dataLabels]="trendOptions.dataLabels" [colors]="trendOptions.colors" [legend]="trendOptions.legend"
+            [yaxis]="trendOptions.yaxis" [tooltip]="trendOptions.tooltip" [grid]="trendOptions.grid"></apx-chart>
+        </div>
+      </section>
+
+      <section class="crm-card span-4">
+        <div class="crm-card-header">
+          <span class="crm-icon crm-icon-sm" style="--c:var(--brand-gold)"><i class="pi pi-trophy"></i></span>
+          <div class="crm-card-heading">
+            <div class="crm-card-title">Win Rate</div>
+            <div class="crm-card-subtitle">Closed won ÷ all closed opportunities</div>
+          </div>
+        </div>
+        <div class="crm-card-body">
+          <ng-container *ngIf="winRate !== null; else noWinRate">
+            <apx-chart [series]="[winRate]" [chart]="gaugeOptions.chart" [plotOptions]="gaugeOptions.plotOptions"
+              [fill]="gaugeOptions.fill" [colors]="gaugeOptions.colors" [stroke]="$any(gaugeOptions.stroke)"
+              [labels]="gaugeOptions.labels"></apx-chart>
+          </ng-container>
+          <ng-template #noWinRate>
+            <div class="crm-empty">
+              <div class="crm-empty-art"><i class="pi pi-trophy"></i></div>
+              <strong>No closed deals yet</strong>
+              <span>The win rate appears once an opportunity is Closed Won or Closed Lost.</span>
+            </div>
+          </ng-template>
+          <div class="win-split">
+            <div><span class="dot" style="--c:var(--brand-success)"></span><b>{{ wonCount }}</b> Won</div>
+            <div><span class="dot" style="--c:var(--brand-danger)"></span><b>{{ lostCount }}</b> Lost</div>
+            <div><span class="dot" style="--c:var(--brand-secondary)"></span><b>{{ openCount }}</b> Open</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ══ Pipeline by stage + lead breakdowns ═════════════════════════ -->
+    <div class="crm-grid">
+      <section class="crm-card span-6" *ngIf="stageChart as c">
+        <div class="crm-card-header">
+          <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-filter"></i></span>
+          <div class="crm-card-heading">
+            <div class="crm-card-title">Pipeline by Stage</div>
+            <div class="crm-card-subtitle">Sum of amount, open and won · {{ c.total }}</div>
+          </div>
+          <a class="crm-card-link" routerLink="/crm/opportunities">View Report</a>
+        </div>
+        <div class="crm-card-body">
+          <apx-chart *ngIf="c.values.length; else emptyChart" [series]="c.series" [xaxis]="c.xaxis"
+            [chart]="barOptions.chart" [plotOptions]="barOptions.plotOptions" [legend]="barOptions.legend"
+            [dataLabels]="barOptions.dataLabels" [colors]="barOptions.colors" [yaxis]="barOptions.yaxis"
+            [tooltip]="barOptions.tooltip"></apx-chart>
+        </div>
+      </section>
+
+      <section class="crm-card span-3" *ngFor="let c of leadCharts; trackBy: trackByName">
+        <div class="crm-card-header">
+          <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-users"></i></span>
+          <div class="crm-card-heading">
+            <div class="crm-card-title">{{ c.name }}</div>
+            <div class="crm-card-subtitle">Record count · {{ c.total }}</div>
+          </div>
+          <a class="crm-card-link" routerLink="/crm/leads">View Report</a>
+        </div>
+        <div class="crm-card-body">
+          <apx-chart *ngIf="c.values.length; else emptyChart" [series]="c.series" [labels]="c.labels"
+            [chart]="donutOptions.chart" [legend]="donutOptions.legend" [dataLabels]="donutOptions.dataLabels"
+            [plotOptions]="donutOptions.plotOptions" [colors]="donutOptions.colors"></apx-chart>
+        </div>
+      </section>
+    </div>
+
+    <!-- ══ Top deals + upcoming activities ═════════════════════════════ -->
+    <div class="crm-grid">
+      <section class="crm-card span-7">
+        <div class="crm-card-header">
+          <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-star"></i></span>
+          <div class="crm-card-heading">
+            <div class="crm-card-title">Top Open Opportunities</div>
+            <div class="crm-card-subtitle">Largest deals still in play</div>
+          </div>
+          <a class="crm-card-link" routerLink="/crm/opportunities">View All</a>
+        </div>
+        <div class="crm-card-body-flush">
+          <table class="crm-table" *ngIf="topDeals.length; else noDeals">
+            <thead>
+              <tr><th>Opportunity Name</th><th>Account Name</th><th>Stage</th><th>Close Date</th><th class="num">Amount</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let d of topDeals; trackBy: trackByName">
+                <td><a [routerLink]="['/crm/leads/opportunity-detail', d.id]">{{ d.name }}</a></td>
+                <td>{{ d.accountName || '—' }}</td>
+                <td><span class="crm-pill" [style.--c]="stageColor(d.stage)">{{ d.stage }}</span></td>
+                <td [class.overdue]="isOverdue(d)" [title]="isOverdue(d) ? 'Close date has passed' : ''">
+                  {{ d.closeDate ? (d.closeDate | crmDate:'MMM d, y') : '—' }}
+                </td>
+                <td class="num"><b>{{ money(d.amount) }}</b></td>
+              </tr>
+            </tbody>
+          </table>
+          <ng-template #noDeals>
+            <div class="crm-empty">
+              <div class="crm-empty-art"><i class="pi pi-star"></i></div>
+              <strong>No open opportunities</strong>
+              <span>Open deals for this filter will be ranked here by amount.</span>
+            </div>
+          </ng-template>
+        </div>
+      </section>
+
+      <section class="crm-card span-5">
+        <div class="crm-card-header">
+          <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-calendar"></i></span>
+          <div class="crm-card-heading">
+            <div class="crm-card-title">Upcoming Activities</div>
+            <div class="crm-card-subtitle">Next on the calendar, not yet completed</div>
+          </div>
+          <a class="crm-card-link" routerLink="/crm/activities">View All</a>
+        </div>
+        <div class="crm-card-body-flush">
+          <ul class="activity-list" *ngIf="upcoming.length; else noActivities">
+            <li *ngFor="let a of upcoming; trackBy: trackByName">
+              <div class="activity-date">
+                <span class="m">{{ a.when | crmDate:'MMM' }}</span>
+                <span class="d">{{ a.when | crmDate:'d' }}</span>
+              </div>
+              <div class="activity-body">
+                <div class="activity-subject crm-text-break">{{ a.subject }}</div>
+                <div class="activity-meta">
+                  {{ a.type }} · {{ a.when | crmDate:'EEE, h:mm a' }}<ng-container *ngIf="a.accountName"> · {{ a.accountName }}</ng-container>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <ng-template #noActivities>
+            <div class="crm-empty">
+              <div class="crm-empty-art"><i class="pi pi-calendar"></i></div>
+              <strong>Nothing scheduled</strong>
+              <span>Upcoming calls, meetings and tasks will show here.</span>
+            </div>
+          </ng-template>
+        </div>
+      </section>
+    </div>
+
+    <!-- ══ Key metrics ══════════════════════════════════════════════════ -->
+    <section class="crm-card">
+      <div class="crm-card-header">
+        <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-list"></i></span>
+        <div class="crm-card-heading">
+          <div class="crm-card-title">Key Metrics</div>
+          <div class="crm-card-subtitle">Pipeline health, customers and engagement</div>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div *ngFor="let s of stats; trackBy: trackByName" class="stat">
+          <span class="crm-icon crm-icon-sm" [style.--c]="s.color"><i [class]="s.icon"></i></span>
+          <div class="stat-text">
+            <div class="stat-name">{{ s.name }}</div>
+            <div class="stat-value" [class.stat-empty]="s.value === null">{{ s.value ?? '—' }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ The signed-in user's own figures, as the server computes them ══ -->
+    <ng-container *ngIf="metrics.length || serverCharts.length">
+      <div class="crm-grid mt-14">
+        <section class="crm-card span-12" *ngIf="metrics.length">
+          <div class="crm-card-header">
+            <span class="crm-icon crm-icon-sm" style="--c:var(--brand-primary)"><i class="pi pi-user"></i></span>
+            <div class="crm-card-heading">
+              <div class="crm-card-title">My Numbers</div>
+              <div class="crm-card-subtitle">Records you own</div>
+            </div>
+          </div>
+          <div class="stat-grid">
+            <div *ngFor="let m of metrics; trackBy: trackByName" class="stat">
+              <div class="stat-text">
+                <div class="stat-name">{{ m.name }}</div>
+                <div class="stat-value">{{ m.value }}</div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="crm-card span-4" *ngFor="let c of serverCharts; trackBy: trackByName">
+          <div class="crm-card-header">
+            <div class="crm-card-heading">
+              <div class="crm-card-title">{{ c.name }}</div>
+              <div class="crm-card-subtitle">Total · {{ c.total }}</div>
+            </div>
+          </div>
+          <div class="crm-card-body">
+            <apx-chart [series]="c.series" [labels]="c.labels" [chart]="donutOptions.chart" [legend]="donutOptions.legend"
+              [dataLabels]="donutOptions.dataLabels" [plotOptions]="donutOptions.plotOptions" [colors]="donutOptions.colors"></apx-chart>
+          </div>
+        </section>
+      </div>
+    </ng-container>
+
+    <ng-template #emptyChart>
+      <div class="crm-empty">
+        <div class="crm-empty-art"><i class="pi pi-chart-bar"></i></div>
+        <strong>No data</strong>
+        <span>Nothing matches the current filters.</span>
+      </div>
+    </ng-template>
+  </ng-container>
+</div>

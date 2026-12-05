@@ -1,0 +1,35 @@
+
+syntax = "proto3";
+package api.crm.sendemail.v1;
+option php_namespace = "App\\Grpc\\Protobuf\\crm\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\crm\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.crm.sendemail.v1";
+
+import "api/crm/sendemail/v1/sendemail-v1-dto.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMSendEmail{
+
+	rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.sendemail.v1.dto.SendEmailListResDtoMessage);
+	rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+	rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.sendemail.v1.dto.SendEmailListResDtoMessage);
+	rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+	rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.sendemail.v1.dto.SendEmailResDtoMessage);
+	rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+	rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.sendemail.v1.dto.SendEmailPageResDtoMessage);
+	rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+	rpc Add (api.crm.sendemail.v1.dto.CreateSendEmailRequest) returns (api.crm.sendemail.v1.dto.SendEmailResDtoMessage);
+
+	//rpc Update (api.crm.sendemail.v1.dto.UpdateSendEmailRequest) returns (api.crm.sendemail.v1.dto.SendEmailResDtoMessage);
+	//rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+
+
+
+
+}
+	

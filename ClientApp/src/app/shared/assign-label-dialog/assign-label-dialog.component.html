@@ -1,0 +1,67 @@
+<p-dialog header="Assign Label" [visible]="visible" (visibleChange)="onVisibleChange($event)"
+  [modal]="true" [style]="{width:'480px'}" [draggable]="false" [closable]="!saving" appendTo="body">
+
+  <div class="p-3">
+    <div *ngIf="loading" class="ald-state small text-muted" data-test="labels-loading">
+      <i class="pi pi-spin pi-spinner me-2"></i>Loading labels…
+    </div>
+    <div *ngIf="loadError && !loading" class="ald-state small" role="alert" data-test="labels-error">
+      <span class="ald-error">The labels could not be read from the server: {{ loadError }}</span>
+      <button type="button" class="ald-retry" (click)="load()"><i class="pi pi-refresh me-1"></i>Try again</button>
+    </div>
+
+    <ng-container *ngIf="!loading && !loadError">
+      <!-- What the records carry now, as set in the list below; X takes one off. -->
+      <div class="ald-chosen" *ngIf="chosenLabels.length">
+        <span *ngFor="let l of chosenLabels" class="ald-chip" [class.ald-chip-some]="stateOf(l) === 'some'"
+          [style.background]="l.color + '22'" [style.color]="l.color"
+          [title]="stateOf(l) === 'some' ? 'On some of the selected records' : l.name">
+          <i class="pi pi-tag small"></i>
+          <span class="small fw-bold">{{ l.name }}</span>
+          <button type="button" class="ald-chip-remove" [attr.aria-label]="'Remove ' + l.name" [disabled]="saving"
+            (click)="remove(l, $event)">
+            <i class="pi pi-times"></i>
+          </button>
+        </span>
+      </div>
+
+      <div class="assign-label-search-box d-flex align-items-center gap-2 p-2 border-round"
+           style="border:1px solid var(--brand-border);">
+        <i class="pi pi-search text-muted"></i>
+        <input type="text" placeholder="Search or create a label..." aria-label="Search labels"
+          [(ngModel)]="searchQuery" [disabled]="saving" class="border-0 flex-grow-1" style="outline:none;" />
+      </div>
+
+      <div class="mt-2 ald-list" *ngIf="filteredLabels.length > 0 || showCreateOption">
+        <button type="button" *ngIf="showCreateOption" [disabled]="creating || saving"
+             class="ald-create d-flex align-items-center gap-2 p-2 cursor-pointer hover-bg w-100"
+             (click)="createAndSelectLabel()">
+          <i class="pi small text-primary" [class.pi-plus]="!creating" [class.pi-spin]="creating" [class.pi-spinner]="creating"></i>
+          <span class="small">Create label "{{ searchQuery.trim() }}"</span>
+        </button>
+        <label *ngFor="let l of filteredLabels" class="ald-option d-flex align-items-center gap-2 p-2 cursor-pointer hover-bg m-0">
+          <input type="checkbox" [checked]="stateOf(l) === 'all'" [indeterminate]="stateOf(l) === 'some'" [disabled]="saving"
+            (change)="toggle(l)" [attr.aria-label]="l.name" />
+          <div class="rounded-circle" [style.width.px]="10" [style.height.px]="10" [style.background]="l.color"></div>
+          <span class="small">{{ l.name }}</span>
+          <span *ngIf="stateOf(l) === 'some'" class="small text-muted ms-auto">some records</span>
+        </label>
+      </div>
+      <p *ngIf="!filteredLabels.length && !showCreateOption" class="small text-muted mt-2 mb-0">
+        No labels yet: type a name to create one.
+      </p>
+
+      <p class="small text-muted mt-3 mb-0">
+        Labels of <strong>{{ selectedIds.length }}</strong> record{{ selectedIds.length === 1 ? '' : 's' }}.
+        Removing a label here takes it off only {{ selectedIds.length === 1 ? 'this record' : 'these records' }}.
+      </p>
+    </ng-container>
+
+    <p *ngIf="saveError" class="small ald-error mt-2 mb-0" role="alert" data-test="labels-save-error">{{ saveError }}</p>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary" [disabled]="saving" (click)="cancel()"></button>
+    <button pButton label="Save" class="p-button-primary px-4" [disabled]="!canSave" [loading]="saving" (click)="save()"></button>
+  </ng-template>
+</p-dialog>

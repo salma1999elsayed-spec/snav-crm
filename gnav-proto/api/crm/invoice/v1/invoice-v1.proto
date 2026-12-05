@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package api.crm.invoice.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Invoice.v1";
+
+import "api/crm/invoice/v1/invoice-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMInvoices {
+  rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.invoice.v1.dto.InvoiceResDtoMessage);
+  rpc GetAll (api.crm.invoice.v1.dto.GetInvoicesRequest) returns (api.crm.invoice.v1.dto.InvoiceListResDtoMessage);
+  // One page, searched (search), filtered (filters, by field name) and sorted (orders) on the server.
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.invoice.v1.dto.InvoicePageResDtoMessage);
+  rpc GenerateInvoice (api.crm.invoice.v1.dto.GenerateInvoiceRequest) returns (api.crm.invoice.v1.dto.InvoiceResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

@@ -1,0 +1,199 @@
+/* tokens shared with the rest of the CRM: var(--brand-border) borders, var(--brand-surface-subtle)
+   section fills, var(--brand-primary) accent, var(--brand-danger) error. Component styles are scoped, so
+   field-error / field-error-msg are defined here rather than inherited. */
+
+:host { display: block; }
+
+.pb-page { padding: 12px; }
+
+.extra-small { font-size: 0.7rem; }
+
+.pb-card {
+  background: #fff;
+  border: 1px solid var(--brand-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.pb-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--brand-text);
+  margin-bottom: 6px;
+  display: block;
+
+  &.required::before { content: "* "; color: var(--brand-danger); }
+}
+
+.search-box input {
+  border: 1px solid var(--brand-border);
+  min-width: 260px;
+
+  &:focus {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 0.2rem rgba(var(--brand-primary-rgb), 0.15);
+  }
+}
+
+@media (max-width: 600px) {
+  .search-box input { min-width: 0; width: 100%; }
+}
+
+// Solid primary action ([New Product]) — SLDS "brand" button.
+.sf-btn-primary-solid {
+  font-size: 0.8rem !important;
+  padding: 0.4rem 0.85rem !important;
+  border-radius: 4px !important;
+  background: var(--brand-primary) !important;
+  color: #ffffff !important;
+  border: none !important;
+  font-weight: 500 !important;
+
+  &:hover {
+    background: var(--brand-primary-hover) !important;
+  }
+}
+
+.pb-filter {
+  border: 1px solid var(--brand-border);
+  background: #fff;
+  color: var(--brand-text-secondary);
+  font-size: 0.75rem;
+  padding: 6px 14px;
+  cursor: pointer;
+
+  &:first-child { border-radius: 4px 0 0 4px; }
+  &:last-child { border-radius: 0 4px 4px 0; }
+  &+ .pb-filter { border-left: none; }
+
+  &.active {
+    background: var(--brand-primary);
+    border-color: var(--brand-primary);
+    color: #fff;
+    font-weight: 700;
+  }
+}
+
+.pb-table-wrap {
+  border-top: 1px solid var(--brand-border);
+  /* Never let the page scroll sideways — the table carries its own scroller. */
+  overflow-x: auto;
+}
+
+.pb-table {
+  font-size: 0.8rem;
+  margin-bottom: 0;
+
+  thead th {
+    background: var(--brand-surface-subtle);
+    border-bottom: 1px solid var(--brand-border);
+    font-weight: 700;
+    color: var(--brand-text);
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    font-size: 0.68rem;
+    padding: 10px 12px;
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 12px;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--brand-surface-subtle);
+  }
+
+  tbody tr:hover { background: var(--brand-surface-hover); }
+}
+
+.pb-link {
+  color: var(--brand-primary);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; }
+}
+
+.pb-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.pb-badge-ok  { background: var(--brand-success-tint); color: var(--brand-success); border-color: var(--brand-success-tint); }
+.pb-badge-off { background: var(--brand-surface-subtle); color: var(--brand-text-secondary); border-color: var(--brand-border); }
+.pb-badge-std { background: var(--brand-primary-tint); color: var(--brand-primary); border-color: var(--brand-primary-tint-strong); }
+
+// ── validation classes, matching the project's convention ────────────────────
+input.field-error,
+textarea.field-error {
+  border: 1px solid var(--brand-danger) !important;
+  background-color: var(--brand-danger-tint);
+}
+
+.field-error-msg {
+  color: var(--brand-danger);
+  font-size: 11px;
+  display: block;
+  margin-top: 4px;
+}
+
+// ── product-list additions ───────────────────────────────────────────────────
+.pb-select {
+  padding: 6px 10px;
+  border: 1px solid var(--brand-border);
+  border-radius: 4px;
+  font-size: 0.8rem;
+  outline: none;
+  background: #fff;
+  width: 100%;
+
+  &:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 0.2rem rgba(var(--brand-primary-rgb), 0.15); }
+  &.field-error { border-color: var(--brand-danger) !important; background-color: var(--brand-danger-tint); }
+}
+
+/* The toolbar copy sits beside the filter buttons, so it must not stretch. */
+.pb-select-sm { width: auto; min-width: 150px; }
+
+.pb-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+
+  &:hover { color: var(--brand-primary); }
+
+  i { font-size: 0.62rem; margin-left: 4px; opacity: .55; }
+}
+
+/* The bulk actions bar, shown while products are ticked. */
+.pl-bulk {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  padding: 8px 12px; border: 1px solid var(--brand-primary-tint-strong); background: var(--brand-primary-tint); border-radius: 4px;
+}
+/* The "Not priced" badge opens the Set Standard Price dialog. */
+.pl-badge-btn { cursor: pointer; }
+.pl-badge-btn:hover:not(:disabled) { filter: brightness(.96); text-decoration: underline; }
+.pl-badge-btn:disabled { cursor: default; }
+.pb-badge-warn { background: var(--brand-warning-tint); color: var(--brand-warning); border-color: var(--brand-warning-tint); }
+
+/* Product Family as a badge, as on the product page. */
+.pb-badge-fam { background: var(--brand-secondary-tint); color: var(--brand-secondary); border-color: var(--brand-secondary-tint); }
+
+/* Charts: plain bars from the products shown. */
+.pl-tool-on { background: var(--brand-primary-tint) !important; }
+.pl-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.pl-chart { border: 1px solid var(--brand-border); border-radius: 6px; padding: 10px 12px; background: #fff; }
+.pl-chart-title { font-size: 12px; font-weight: 700; color: var(--brand-text); margin-bottom: 8px; }
+.pl-bar-row { display: grid; grid-template-columns: 110px 1fr 36px; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; }
+.pl-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--brand-text-secondary); }
+.pl-bar { height: 8px; border-radius: 4px; background: var(--brand-surface-subtle); overflow: hidden; }
+.pl-bar-fill { display: block; height: 100%; background: var(--brand-primary); }
+.pl-bar-warn { background: var(--brand-warning); }
+.pl-bar-value { text-align: right; font-weight: 600; }
+
+/* Printable View */
+.pl-print-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.pl-print-table th, .pl-print-table td { border: 1px solid var(--brand-border); padding: 4px 6px; text-align: left; vertical-align: top; }
+.pl-print-table th { background: var(--brand-surface-subtle); }

@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package api.crm.mail.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Mail.v1.DTO";
+
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateMailRequest {
+ 
+   string TaskId = 1;
+  string Subject = 2;
+  string FromUserId = 3;
+  string ToUserId = 4;
+  bool IsAccepted = 5;
+  string AcceptedBy = 6;
+  google.protobuf.Timestamp AcceptDate = 7;
+  bool IsFinished = 8;
+  string FinishedBy = 9;
+  google.protobuf.Timestamp FinishDate = 10;
+}
+
+message UpdateMailRequest {
+string id = 11;
+ string TaskId = 1;
+  string Subject = 2;
+  string FromUserId = 3;
+  string ToUserId = 4;
+  bool IsAccepted = 5;
+  string AcceptedBy = 6;
+  google.protobuf.Timestamp AcceptDate = 7;
+  bool IsFinished = 8;
+  string FinishedBy = 9;
+  google.protobuf.Timestamp FinishDate = 10;
+}
+
+ 
+
+
+
+
+
+message MailResponse {
+  google.protobuf.StringValue Id = 1;
+  google.protobuf.StringValue TaskId = 2;
+  google.protobuf.StringValue Subject = 3;
+  google.protobuf.StringValue FromUserId = 4;
+  google.protobuf.StringValue ToUserId = 5;
+  bool IsAccepted = 6;
+  google.protobuf.StringValue AcceptedBy = 7;
+  google.protobuf.Timestamp AcceptDate = 8;
+  bool IsFinished = 9;
+  google.protobuf.StringValue FinishedBy = 10;
+  google.protobuf.Timestamp FinishDate = 11;
+  Taskrespnes Task = 12;
+  google.protobuf.StringValue Priority  = 13;
+}
+
+message Taskrespnes {
+  string Description = 1;
+  TaskPriorityresponese TaskPriority = 2;
+}
+
+message TaskPriorityresponese {
+  string Description = 1;
+}
+
+
+
+message MailResDtoMessage {
+  int32 status = 1;
+  MailResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message MailPageResDto { 
+  repeated MailResponse items = 1; 
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2; 
+}
+
+message MailPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  MailPageResDto data = 4;
+}
+
+message MailListResDto { repeated MailResponse items = 1; }
+
+message MailListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  MailListResDto data = 4;
+}

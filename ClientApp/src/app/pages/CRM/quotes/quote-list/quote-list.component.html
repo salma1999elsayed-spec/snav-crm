@@ -1,0 +1,254 @@
+<p-toast></p-toast>
+<p-confirmDialog [style]="{width: '460px'}" [breakpoints]="{'520px': '95vw'}"></p-confirmDialog>
+
+<div class="pb-page">
+
+  <div class="pb-card mb-3">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 p-3 pb-2">
+      <div>
+        <div class="text-muted extra-small">Quotes</div>
+        <h4 class="fw-bold mb-0">All Quotes</h4>
+        <span class="text-muted extra-small">
+          {{ paging.total }} item{{ paging.total === 1 ? '' : 's' }}
+        </span>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button *ngIf="canAdd" pButton label="New Quote" icon="pi pi-plus" class="p-button-primary"
+          (click)="openNew()"></button>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 pb-3">
+      <span class="p-input-icon-left search-box">
+        <i class="pi pi-search"></i>
+        <input pInputText placeholder="Search number, name or account..." [(ngModel)]="searchTerm"
+          (input)="applyFilters()" aria-label="Search quotes">
+      </span>
+      <div class="btn-group" role="group" aria-label="Whose quotes" data-test="list-scope">
+        <button type="button" class="pb-filter" [class.active]="scope === 'all'" [attr.aria-pressed]="scope === 'all'"
+          (click)="setScope('all')">All quotes</button>
+        <button type="button" class="pb-filter" [class.active]="scope === 'mine'" [attr.aria-pressed]="scope === 'mine'"
+          (click)="setScope('mine')">My quotes</button>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <select class="pb-select pb-select-inline" [(ngModel)]="statusFilter" (change)="applyStatusFilter()"
+          aria-label="Filter by status">
+          <option value="all">All statuses</option>
+          <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+        </select>
+        <div class="btn-group" role="group" aria-label="Filter by sync state">
+          <button type="button" class="pb-filter" [class.active]="syncFilter === 'all'"
+            (click)="setSyncFilter('all')">All</button>
+          <button type="button" class="pb-filter" [class.active]="syncFilter === 'synced'"
+            (click)="setSyncFilter('synced')">Synced</button>
+          <button type="button" class="pb-filter" [class.active]="syncFilter === 'unsynced'"
+            (click)="setSyncFilter('unsynced')">Not Synced</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pb-table-wrap">
+      <table class="table mb-0 pb-table">
+        <thead>
+          <tr>
+            <th>Quote Number</th>
+            <th crmSort="Name" [sortPaging]="paging">Quote Name</th>
+            <th>Opportunity</th>
+            <th>Account Name</th>
+            <th crmSort="Status" [sortPaging]="paging">Status</th>
+            <th crmSort="IsSynced" [sortPaging]="paging">Synced</th>
+            <th class="text-end">Grand Total</th>
+            <th crmSort="ExpirationDate" [sortPaging]="paging">Expiration Date</th>
+            <th crmSort="CreatedAt" [sortPaging]="paging">Created</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let q of paging.items; trackBy: trackById">
+            <td class="text-nowrap">
+              <a class="pb-link" (click)="open(q)">{{ q.quoteNumber }}</a>
+            </td>
+            <td>{{ q.name }}</td>
+            <td>
+              <a *ngIf="q.opportunityId; else noOpportunity" class="pb-link"
+                [routerLink]="['/crm/leads/opportunity-detail', q.opportunityId]">
+                {{ q.opportunityName || 'Opportunity' }}
+              </a>
+              <ng-template #noOpportunity><span class="qt-muted-dash">—</span></ng-template>
+            </td>
+            <td>
+              <a *ngIf="isBackendAccount(q.accountId); else accountText" class="pb-link"
+                [routerLink]="['/crm/leads/account-detail', q.accountId]">{{ q.accountName || 'Account' }}</a>
+              <ng-template #accountText>
+                <span class="text-muted">{{ q.accountName || '—' }}</span>
+              </ng-template>
+            </td>
+            <td><span class="pb-badge" [ngStyle]="statusStyle(q.status)">{{ q.status }}</span></td>
+            <td>
+              <span *ngIf="q.isSyncing" class="qt-sync" title="Syncing with the opportunity">
+                <i class="pi pi-check-circle"></i> Synced
+              </span>
+              <span *ngIf="!q.isSyncing" class="qt-muted-dash">—</span>
+            </td>
+            <td class="text-end fw-semibold text-nowrap">
+              {{ q.grandTotal | currency:q.currency:'code':'1.2-2' }}
+            </td>
+            <td class="text-nowrap" [class.qt-expired]="isExpired(q)">
+              {{ q.expirationDate ? (q.expirationDate | crmDate:'mediumDate') : '—' }}
+              <span *ngIf="isExpired(q)" class="extra-small d-block">Expired</span>
+            </td>
+            <td class="text-nowrap" data-test="quote-created">
+              {{ q.createdAt ? (q.createdAt | crmDate:'mediumDate') : '—' }}
+            </td>
+            <td class="text-end text-nowrap">
+              <button pButton icon="pi pi-pencil" class="p-button-text p-button-sm"
+                title="Edit" aria-label="Edit quote" (click)="openEdit(q)"></button>
+              <button pButton icon="pi pi-trash" class="p-button-text p-button-sm p-button-danger"
+                title="Delete" aria-label="Delete quote" (click)="confirmDelete(q)"></button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <crm-list-paginator [paging]="paging"></crm-list-paginator>
+
+      <div *ngIf="paging.loading && !paging.items.length" class="text-center text-muted py-5" data-test="list-loading">
+        <i class="pi pi-spin pi-spinner me-1"></i>Loading quotes...
+      </div>
+      <div *ngIf="paging.error && !paging.loading" class="text-center py-4" role="alert" data-test="list-error">
+        <p class="mb-1" style="color:var(--brand-danger);"><i class="pi pi-times-circle me-1"></i>The quotes could not be read from the server.</p>
+        <p class="text-muted small mb-2">{{ paging.error }}</p>
+        <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="paging.load()"></button>
+      </div>
+      <div *ngIf="paging.total === 0 && !paging.loading && !paging.error" class="text-center py-5">
+        <i class="pi pi-file d-block mb-2" style="font-size:2.5rem;opacity:.3;"></i>
+        <ng-container *ngIf="!isFiltered; else noMatch">
+          <p class="fw-bold mb-1">No quotes yet</p>
+          <p class="text-muted small mb-3">
+            {{ 'Create a quote from an opportunity to price its products for the customer.' }}
+          </p>
+          <button *ngIf="canAdd" pButton label="New Quote" icon="pi pi-plus" class="p-button-outlined p-button-sm"
+            (click)="openNew()"></button>
+        </ng-container>
+        <ng-template #noMatch>
+          <p class="text-muted mb-0">No quotes match your search and filters.</p>
+        </ng-template>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- New Quote -->
+<p-dialog [(visible)]="displayNew" [modal]="true" [style]="{width: '560px'}"
+  [breakpoints]="{'640px': '95vw'}" appendTo="body" header="New Quote" (onHide)="closeNew()">
+  <div class="p-fluid px-2">
+    <div class="mb-3">
+      <label class="pb-label required" for="nq-opp">Opportunity</label>
+      <input type="text" class="pb-select mb-1" [(ngModel)]="opportunitySearch" (ngModelChange)="onOpportunitySearch()"
+        placeholder="Search opportunities..." aria-label="Search opportunities" />
+      <select id="nq-opp" class="pb-select" [(ngModel)]="draft.opportunityId" (change)="onOpportunityChange()"
+        [class.field-error]="newSubmitted && !draft.opportunityId">
+        <option value="">-- Select Opportunity --</option>
+        <option *ngFor="let o of opportunityOptions" [value]="o.id" [disabled]="!!o.closedReason" [title]="o.closedReason">
+          {{ o.name }}{{ o.accountName ? ' — ' + o.accountName : '' }}{{ o.closedReason ? ' (closed)' : '' }}
+        </option>
+      </select>
+      <small class="text-muted d-block mt-1" *ngIf="optionsLoading" data-test="options-loading">
+        <i class="pi pi-spin pi-spinner me-1"></i>Loading opportunities...
+      </small>
+      <small class="d-block mt-1" style="color:var(--brand-danger);" role="alert" *ngIf="optionsError && !optionsLoading" data-test="options-error">
+        <i class="pi pi-times-circle me-1"></i>The opportunities could not be read from the server: {{ optionsError }}
+        <a href="javascript:void(0)" class="ms-1" (click)="loadOpportunityOptions()">Try again</a>
+      </small>
+      <small class="field-error-msg" *ngIf="newSubmitted && !draft.opportunityId">Choose an opportunity.</small>
+      <small class="text-muted d-block mt-1" *ngIf="selectedOpportunity && !needsPriceBook">
+        The quote is priced from {{ inheritedPriceBookName }} and starts with the opportunity's current products.
+      </small>
+    </div>
+
+    <!-- Price Book Guard -->
+    <div class="mb-3" *ngIf="needsPriceBook">
+      <div class="pb-alert pb-alert-warn mb-2">
+        <i class="pi pi-exclamation-triangle me-2"></i>
+        <span>
+          This opportunity has no price book. Choose one to price the quote — it will be assigned
+          to the opportunity too, so both price from the same book.
+        </span>
+      </div>
+      <label class="pb-label required" for="nq-pb">Price Book</label>
+      <select id="nq-pb" class="pb-select" [(ngModel)]="draft.priceBookId"
+        [class.field-error]="newSubmitted && !draft.priceBookId">
+        <option value="">-- Select Price Book --</option>
+        <option *ngFor="let b of activePriceBooks" [value]="b.id">
+          {{ b.name }}{{ b.isStandard ? ' (Standard)' : '' }}
+        </option>
+      </select>
+      <small class="field-error-msg" *ngIf="newSubmitted && !draft.priceBookId">Choose a price book.</small>
+    </div>
+
+    <div class="mb-3">
+      <label class="pb-label required" for="nq-name">Quote Name</label>
+      <input id="nq-name" pInputText [(ngModel)]="draft.name" maxlength="80" placeholder="Quote Name"
+        [class.field-error]="newSubmitted && !draft.name.trim()">
+      <small class="field-error-msg" *ngIf="newSubmitted && !draft.name.trim()">Quote name is required.</small>
+    </div>
+
+    <div class="mb-2">
+      <label class="pb-label" for="nq-exp">Expiration Date</label>
+      <input id="nq-exp" pInputText type="date" [(ngModel)]="draft.expirationDate">
+    </div>
+
+    <div class="pb-alert pb-alert-danger mt-3" *ngIf="newError">
+      <i class="pi pi-times-circle me-2"></i><span>{{ newError }}</span>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="closeNew()"></button>
+    <button pButton label="Create" class="p-button-primary" [loading]="creating" (click)="createQuote()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Edit -->
+<p-dialog [(visible)]="displayEdit" [modal]="true" [style]="{width: '560px'}"
+  [breakpoints]="{'640px': '95vw'}" appendTo="body"
+  [header]="'Edit ' + (editing?.quoteNumber || 'Quote')">
+  <div class="p-fluid px-2" *ngIf="editing">
+    <div class="mb-3">
+      <label class="pb-label required" for="eq-name">Quote Name</label>
+      <input id="eq-name" pInputText [(ngModel)]="editDraft.name" maxlength="80"
+        [class.field-error]="editSubmitted && !editDraft.name.trim()">
+      <small class="field-error-msg" *ngIf="editSubmitted && !editDraft.name.trim()">Quote name is required.</small>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-sm-6">
+        <label class="pb-label" for="eq-status">Status</label>
+        <select id="eq-status" class="pb-select" [(ngModel)]="editDraft.status">
+          <option *ngFor="let s of editStatusOptions" [value]="s">{{ s }}</option>
+        </select>
+        <small class="text-muted d-block mt-1" *ngIf="editStatusOptions.length === 1">
+          {{ editing.status }} is final.
+        </small>
+      </div>
+      <div class="col-sm-6">
+        <label class="pb-label" for="eq-exp">Expiration Date</label>
+        <input id="eq-exp" pInputText type="date" [(ngModel)]="editDraft.expirationDate">
+      </div>
+    </div>
+
+    <div class="mb-2">
+      <label class="pb-label" for="eq-desc">Description</label>
+      <textarea id="eq-desc" pInputText class="pb-textarea" rows="3" [(ngModel)]="editDraft.description"></textarea>
+    </div>
+
+    <div class="pb-alert pb-alert-danger mt-3" *ngIf="editError">
+      <i class="pi pi-times-circle me-2"></i><span>{{ editError }}</span>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="displayEdit = false"></button>
+    <button pButton label="Save" class="p-button-primary" [loading]="savingEdit" (click)="saveEdit()"></button>
+  </ng-template>
+</p-dialog>

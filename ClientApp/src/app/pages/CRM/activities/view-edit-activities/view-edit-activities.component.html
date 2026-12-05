@@ -1,0 +1,292 @@
+<div class="avd-page">
+
+  <div *ngIf="loading" class="avd-loading">
+    <i class="pi pi-spin pi-spinner"></i> Loading activity…
+  </div>
+
+  <ng-container *ngIf="!loading">
+
+    <!-- ══ Record Header Banner ══ -->
+    <div class="avd-header">
+      <div class="avd-header-top">
+        <button pButton icon="pi pi-arrow-left" class="p-button-text p-button-secondary p-button-sm"
+          (click)="goBack()"></button>
+        <div class="avd-icon"><i class="pi pi-calendar"></i></div>
+        <div class="avd-title-block">
+          <div class="avd-eyebrow">
+            Activity <span class="avd-type-badge">{{ typeLabel }}</span>
+          </div>
+          <h4 class="avd-subject">{{ isNew ? 'New Activity' : subjectDisplay }}</h4>
+        </div>
+      </div>
+
+      <div class="avd-toolbar" *ngIf="!isNew && !missingReason">
+        <button pButton label="Mark as Complete" icon="pi pi-check" class="p-button-outlined"
+          *ngIf="mode==='view' && !isCompleted" (click)="markAsComplete()"></button>
+        <button pButton label="Edit" icon="pi pi-pencil" class="p-button-outlined"
+          *ngIf="mode==='view'" (click)="startEdit()"></button>
+        <button pButton label="Save" icon="pi pi-check" class="p-button-primary"
+          *ngIf="mode==='edit'" [loading]="saving" [disabled]="!form.valid" (click)="onSave()"></button>
+        <button pButton label="Cancel" class="p-button-text p-button-secondary"
+          *ngIf="mode==='edit'" (click)="cancelEdit()"></button>
+        <button pButton label="Delete" icon="pi pi-trash" class="p-button-outlined p-button-danger"
+          *ngIf="mode==='view'" (click)="confirmDelete()"></button>
+        <button pButton label="Create Follow-up Task" icon="pi pi-check-square" class="p-button-outlined"
+          *ngIf="mode==='view'" (click)="openFollowUpTask()"></button>
+        <button pButton label="Create Follow-up Event" icon="pi pi-calendar-plus" class="p-button-outlined"
+          *ngIf="mode==='view'" (click)="openFollowUpEvent()"></button>
+      </div>
+    </div>
+
+    <!-- No record to show: say why, and offer nothing that would be refused. -->
+    <div class="avd-missing" *ngIf="missingReason" role="alert">
+      <i class="pi pi-info-circle"></i>
+      <div>
+        <div class="avd-missing-title">No full record for this activity</div>
+        <div>{{ missingReason }}</div>
+        <button pButton label="Back to Activities" icon="pi pi-arrow-left" class="p-button-text p-button-sm px-0 mt-1"
+          (click)="goBack()"></button>
+      </div>
+    </div>
+
+    <ng-container *ngIf="!missingReason">
+    <!-- Key highlights strip -->
+    <div class="avd-highlights" *ngIf="!isNew">
+      <div class="avd-metric">
+        <div class="avd-metric-label">Status</div>
+        <div class="avd-metric-value">
+          <span class="avd-status-badge" [class.avd-status-done]="isCompleted">{{ stateLabel }}</span>
+        </div>
+      </div>
+      <div class="avd-metric">
+        <div class="avd-metric-label">Start Date</div>
+        <div class="avd-metric-value">{{ record?.startDateTime ? (record.startDateTime | crmDate:'M/d/yyyy, h:mm a') : '—' }}</div>
+      </div>
+      <div class="avd-metric">
+        <div class="avd-metric-label">Assigned Owner</div>
+        <div class="avd-metric-value">{{ assignedToLabel }}</div>
+      </div>
+      <div class="avd-metric" style="border-right:none;">
+        <div class="avd-metric-label">Related Record</div>
+        <div class="avd-metric-value">
+          <a *ngIf="accountId; else relatedPlain" class="avd-link" [routerLink]="['/crm/leads/account-detail', accountId]">{{ accountLabel }}</a>
+          <ng-template #relatedPlain><span>{{ accountLabel }}</span></ng-template>
+        </div>
+      </div>
+    </div>
+
+    <form [formGroup]="form">
+
+      <!-- ══ Section 1: General & Related Info ══ -->
+      <p-card styleClass="avd-section-card">
+        <ng-template pTemplate="header"><div class="avd-section-hdr">General &amp; Related Info</div></ng-template>
+        <div class="avd-field-grid">
+
+          <div class="avd-field">
+            <label>Subject <span class="avd-req" *ngIf="mode==='edit'">*</span></label>
+            <div *ngIf="mode==='view'" class="avd-field-val">{{ subjectDisplay }}</div>
+            <ng-container *ngIf="mode==='edit'">
+              <input class="p-inputtext w-100" pInputText formControlName="subject">
+              <small class="text-danger" *ngIf="form.get('subject')?.touched && form.get('subject')?.errors?.['required']">Subject is required.</small>
+            </ng-container>
+          </div>
+
+          <div class="avd-field">
+            <label>Priority <span class="avd-req" *ngIf="mode==='edit'">*</span></label>
+            <div *ngIf="mode==='view'" class="avd-field-val">{{ priorityLabel }}</div>
+            <app-lookup-select *ngIf="mode==='edit'" entity="ActivityPrioritys" module="CRM" version="v1"
+              formControlName="activityPriority" placeholder="Select Priority" styleClass="w-100"></app-lookup-select>
+          </div>
+
+          <div class="avd-field">
+            <label>Type <span class="avd-req" *ngIf="mode==='edit'">*</span></label>
+            <div *ngIf="mode==='view'" class="avd-field-val">{{ typeLabel }}</div>
+            <app-lookup-select *ngIf="mode==='edit'" entity="ActivityTypes" module="CRM" version="v1"
+              formControlName="activityType" placeholder="Select Type" styleClass="w-100"></app-lookup-select>
+          </div>
+
+          <div class="avd-field">
+            <label>Account / Related To <span class="avd-req" *ngIf="mode==='edit'">*</span></label>
+            <div *ngIf="mode==='view'" class="avd-field-val">
+              <a *ngIf="accountId; else relatedPlain2" class="avd-link" [routerLink]="['/crm/leads/account-detail', accountId]">{{ accountLabel }}</a>
+              <ng-template #relatedPlain2><span>{{ accountLabel }}</span></ng-template>
+            </div>
+            <app-lookup-select *ngIf="mode==='edit'" entity="Accounts" module="CRM" version="v1"
+              formControlName="account" placeholder="Select account" styleClass="w-100"></app-lookup-select>
+          </div>
+
+          <div class="avd-field">
+            <label>Status <span class="avd-req" *ngIf="mode==='edit'">*</span></label>
+            <div *ngIf="mode==='view'" class="avd-field-val">
+              <span class="avd-status-badge" [class.avd-status-done]="isCompleted">{{ stateLabel }}</span>
+            </div>
+            <app-lookup-select *ngIf="mode==='edit'" entity="ActivityStates" module="CRM" version="v1"
+              formControlName="activityState" placeholder="Select State" styleClass="w-100"></app-lookup-select>
+          </div>
+
+          <div class="avd-field">
+            <label>Assigned To</label>
+            <div class="avd-field-val">{{ assignedToLabel }}</div>
+          </div>
+
+        </div>
+      </p-card>
+
+      <!-- ══ Section 2: Date & Time Details ══ -->
+      <p-card styleClass="avd-section-card">
+        <ng-template pTemplate="header"><div class="avd-section-hdr">Date &amp; Time Details</div></ng-template>
+        <div class="avd-field-grid">
+
+          <div class="avd-field">
+            <label>Start Time <span class="avd-req" *ngIf="mode==='edit'">*</span></label>
+            <div *ngIf="mode==='view'" class="avd-field-val">{{ record?.startDateTime ? (record.startDateTime | crmDate:'M/d/yyyy, h:mm a') : '—' }}</div>
+            <p-calendar *ngIf="mode==='edit'" styleClass="w-100" formControlName="startDateTime" [showIcon]="true" [showTime]="true"></p-calendar>
+          </div>
+
+          <div class="avd-field">
+            <label>End Time <span class="avd-req" *ngIf="mode==='edit'">*</span></label>
+            <div *ngIf="mode==='view'" class="avd-field-val">{{ record?.endDateTime ? (record.endDateTime | crmDate:'M/d/yyyy, h:mm a') : '—' }}</div>
+            <p-calendar *ngIf="mode==='edit'" styleClass="w-100" formControlName="endDateTime" [showIcon]="true" [showTime]="true"></p-calendar>
+          </div>
+
+          <div class="avd-field">
+            <label>All Day</label>
+            <div *ngIf="mode==='view'" class="avd-field-val">{{ record?.allDay ? 'Yes' : 'No' }}</div>
+            <p-inputSwitch *ngIf="mode==='edit'" formControlName="allDay"></p-inputSwitch>
+          </div>
+
+          <div class="avd-field">
+            <label>Next Intermediate Date <span class="avd-req" *ngIf="mode==='edit'">*</span></label>
+            <div *ngIf="mode==='view'" class="avd-field-val">{{ record?.nextIntermediateDate ? (record.nextIntermediateDate | crmDate:'M/d/yyyy, h:mm a') : '—' }}</div>
+            <p-calendar *ngIf="mode==='edit'" styleClass="w-100" formControlName="nextIntermediateDate" [showIcon]="true"></p-calendar>
+          </div>
+
+        </div>
+      </p-card>
+
+      <!-- ══ Attendees: the leads and contacts invited (saved on the server as they change) ══ -->
+      <p-card styleClass="avd-section-card" *ngIf="editId && !isNew">
+        <ng-template pTemplate="header"><div class="avd-section-hdr">Attendees</div></ng-template>
+        <crm-activity-attendees [activityId]="editId"></crm-activity-attendees>
+      </p-card>
+
+      <!-- ══ Section 3: Notes & Outcomes ══ -->
+      <p-card styleClass="avd-section-card">
+        <ng-template pTemplate="header"><div class="avd-section-hdr">Notes &amp; Outcomes</div></ng-template>
+        <div class="avd-field-grid">
+
+          <div class="avd-field avd-field-wide">
+            <label>Description <span class="avd-req" *ngIf="mode==='edit'">*</span></label>
+            <crm-description *ngIf="mode==='view'" class="avd-field-val avd-field-text" [text]="record?.description"></crm-description>
+            <textarea *ngIf="mode==='edit'" pInputTextarea formControlName="description" rows="3" class="w-100"></textarea>
+          </div>
+
+          <div class="avd-field avd-field-wide">
+            <label>Arabic Description <span class="avd-req" *ngIf="mode==='edit'">*</span></label>
+            <crm-description *ngIf="mode==='view'" class="avd-field-val avd-field-text" dir="rtl" [text]="record?.arabicDescription"></crm-description>
+            <textarea *ngIf="mode==='edit'" pInputTextarea formControlName="arabicDescription" rows="3" class="w-100" dir="rtl"></textarea>
+          </div>
+
+          <!-- The meeting's notes: the full width, wrapped with their line breaks, and a box that grows
+               downwards while editing (a one-line input ran long notes sideways). -->
+          <div class="avd-field avd-field-wide">
+            <label>Agenda <span class="avd-req" *ngIf="mode==='edit'">*</span></label>
+            <crm-description *ngIf="mode==='view'" class="avd-field-val avd-field-text" [text]="record?.agenda" placeholder="—"></crm-description>
+            <textarea *ngIf="mode==='edit'" pInputTextarea formControlName="agenda" rows="3" [autoResize]="true"
+              class="w-100 avd-notes-input"></textarea>
+          </div>
+
+          <div class="avd-field">
+            <label>Summary</label>
+            <crm-description *ngIf="mode==='view'" class="avd-field-val avd-field-text" [text]="record?.summary"></crm-description>
+            <textarea *ngIf="mode==='edit'" pInputTextarea formControlName="summary" rows="2" [autoResize]="true" class="w-100 avd-notes-input"></textarea>
+          </div>
+
+          <div class="avd-field">
+            <label>Result</label>
+            <div *ngIf="mode==='view'" class="avd-field-val avd-field-text crm-text-wrap">{{ record?.result || '—' }}</div>
+            <input *ngIf="mode==='edit'" class="p-inputtext w-100" pInputText formControlName="result">
+          </div>
+
+          <div class="avd-field">
+            <label>Interest</label>
+            <div *ngIf="mode==='view'" class="avd-field-val avd-field-text crm-text-wrap">{{ record?.interest || '—' }}</div>
+            <input *ngIf="mode==='edit'" class="p-inputtext w-100" pInputText formControlName="interest">
+          </div>
+
+          <div class="avd-field">
+            <label>Next Steps</label>
+            <div *ngIf="mode==='view'" class="avd-field-val avd-field-text crm-text-wrap">{{ record?.nextSteps || '—' }}</div>
+            <textarea *ngIf="mode==='edit'" pInputTextarea formControlName="nextSteps" rows="2" [autoResize]="true" class="w-100 avd-notes-input"></textarea>
+          </div>
+
+          <div class="avd-field">
+            <label>Action Points</label>
+            <div *ngIf="mode==='view'" class="avd-field-val avd-field-text crm-text-wrap">{{ record?.actionPoints || '—' }}</div>
+            <textarea *ngIf="mode==='edit'" pInputTextarea formControlName="actionPoints" rows="2" [autoResize]="true" class="w-100 avd-notes-input"></textarea>
+          </div>
+
+        </div>
+      </p-card>
+
+    </form>
+
+    <!-- ══ Footer actions — only while editing ══ -->
+    <div class="avd-footer" *ngIf="mode==='edit'">
+      <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="cancelEdit()"></button>
+      <button pButton [label]="isNew ? 'Create Activity' : 'Save Changes'" class="p-button-primary px-4"
+        [loading]="saving" [disabled]="!form.valid" (click)="onSave()"></button>
+    </div>
+    </ng-container>
+
+  </ng-container>
+
+  <!-- ══ Create Follow-up Task dialog ══ -->
+  <p-dialog header="Create Follow-up Task" [(visible)]="showFollowUpTaskDialog" [modal]="true"
+    [style]="{width:'440px'}" [draggable]="false">
+    <div class="p-3">
+      <div class="avd-field mb-3">
+        <label>Subject <span class="avd-req">*</span></label>
+        <input class="p-inputtext w-100" pInputText [(ngModel)]="followUpTask.subject" [ngModelOptions]="{standalone:true}">
+      </div>
+      <div class="avd-field mb-3">
+        <label>Due Date</label>
+        <p-calendar [(ngModel)]="followUpTask.dueDate" [ngModelOptions]="{standalone:true}"
+          [showIcon]="true" styleClass="w-100" appendTo="body"></p-calendar>
+      </div>
+      <div class="avd-field">
+        <label>Priority</label>
+        <app-lookup-select entity="ActivityPrioritys" module="CRM" version="v1"
+          [(ngModel)]="followUpTask.priority" [ngModelOptions]="{standalone:true}"
+          placeholder="Select Priority" styleClass="w-100"></app-lookup-select>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="showFollowUpTaskDialog=false"></button>
+      <button pButton label="Create Task" class="p-button-primary" [loading]="savingFollowUp" (click)="saveFollowUpTask()"></button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- ══ Create Follow-up Event dialog ══ -->
+  <p-dialog header="Create Follow-up Event" [(visible)]="showFollowUpEventDialog" [modal]="true"
+    [style]="{width:'440px'}" [draggable]="false">
+    <div class="p-3">
+      <div class="avd-field mb-3">
+        <label>Subject <span class="avd-req">*</span></label>
+        <input class="p-inputtext w-100" pInputText [(ngModel)]="followUpEvent.subject" [ngModelOptions]="{standalone:true}">
+      </div>
+      <div class="avd-field">
+        <label>Start Date &amp; Time</label>
+        <p-calendar [(ngModel)]="followUpEvent.startDateTime" [ngModelOptions]="{standalone:true}"
+          [showIcon]="true" [showTime]="true" styleClass="w-100" appendTo="body"></p-calendar>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton label="Cancel" class="p-button-text p-button-secondary" (click)="showFollowUpEventDialog=false"></button>
+      <button pButton label="Create Event" class="p-button-primary" [loading]="savingFollowUp" (click)="saveFollowUpEvent()"></button>
+    </ng-template>
+  </p-dialog>
+
+  <p-toast></p-toast>
+  <p-confirmDialog></p-confirmDialog>
+</div>

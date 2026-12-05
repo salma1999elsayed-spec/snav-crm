@@ -1,0 +1,33 @@
+syntax = "proto3";
+package api.crm.moduleparameters.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\crm\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\crm\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.crm.moduleparameters.v1";
+
+import "api/crm/moduleparameters/v1/moduleparameter-v1-dto.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+service crmModuleParameter {
+
+	rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.moduleparameters.v1.dto.ModuleParameterListResDtoMessage);
+	rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+	rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.moduleparameters.v1.dto.ModuleParameterListResDtoMessage);
+	rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+	rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.moduleparameters.v1.dto.ModuleParameterResDtoMessage);
+	rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+	
+	rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.moduleparameters.v1.dto.ModuleParameterPageResDtoMessage);
+	rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+	rpc Add (api.crm.moduleparameters.v1.dto.CreateModuleParameterReqDto) returns (api.crm.moduleparameters.v1.dto.ModuleParameterResDtoMessage);
+	rpc Update (api.crm.moduleparameters.v1.dto.UpdateModuleParameterReqDto) returns (api.crm.moduleparameters.v1.dto.ModuleParameterResDtoMessage);
+	rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);	
+
+	rpc DeleteAllForDevPurposeOnly (api.common.v1.dto.CommonActionParameterlessReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);	
+
+}

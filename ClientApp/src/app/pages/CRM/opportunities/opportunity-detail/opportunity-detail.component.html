@@ -1,0 +1,1361 @@
+<!-- opportunity-detail.component.html -->
+<p-toast></p-toast>
+<p-confirmDialog key="contactRole" [style]="{width: '440px'}" appendTo="body"></p-confirmDialog>
+
+<div class="opp-workspace" style="background:var(--brand-surface-subtle); min-height:100vh;">
+
+  <!-- NOT FOUND -->
+  <div *ngIf="!opp" class="text-center py-5">
+    <i class="pi pi-exclamation-triangle" style="font-size:3rem; color:var(--brand-danger);"></i>
+    <p class="mt-3 text-muted">Opportunity not found.</p>
+    <button pButton label="Back to List" icon="pi pi-arrow-left" (click)="goBack()"></button>
+  </div>
+
+  <ng-container *ngIf="opp">
+
+    <!-- ══ HEADER ══════════════════════════════════════════════════ -->
+    <div class="opp-header d-flex align-items-center justify-content-between p-3 bg-white border-bottom">
+      <div class="d-flex align-items-center gap-3">
+        <button pButton type="button" icon="pi pi-arrow-left" [label]="backLabel" data-test="opp-back"
+                class="p-button-text p-button-secondary p-button-sm flex-shrink-0"
+                (click)="goBack()"></button>
+        <div class="opp-icon d-flex align-items-center justify-content-center"
+             style="width:40px;height:40px;border-radius:4px;background:var(--brand-warning);">
+          <svg viewBox="0 0 24 24" fill="none" style="width:22px;height:22px;">
+            <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6L12 2z" fill="#fff"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--brand-text-secondary);text-transform:uppercase;letter-spacing:.5px;">Opportunity</div>
+          <h4 class="mb-0 fw-bold" style="font-size:18px;color:var(--brand-text);">{{ opp.name }}</h4>
+          <crm-record-labels class="d-block mt-1" recordType="opportunity" [recordId]="opp.id"></crm-record-labels>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 flex-wrap justify-content-end align-items-center">
+        <!-- New Event / New Task removed — already available from the Activity Toolbar
+             (Meeting / Task) in the center column; keeping them here duplicated the actions. -->
+        <button class="opp-btn-white" [disabled]="!access.canUpdate" [title]="access.canUpdate ? 'Edit' : 'You do not have permission to edit opportunities.'" (click)="startEdit()" aria-haspopup="dialog">Edit</button>
+        <button *ngIf="!isWon() && !isLost()"
+                class="opp-btn-green" (click)="showCloseWonDialog = true">
+          <i class="pi pi-check me-1"></i> Close Won
+        </button>
+        <button *ngIf="!isWon() && !isLost()"
+                class="opp-btn-red-outline" (click)="showCloseLostDialog = true">
+          <i class="pi pi-times me-1"></i> Close Lost
+        </button>
+        <button class="opp-btn-white" aria-label="More actions" data-test="record-more" (click)="moreMenu.toggle($event)">
+          <i class="pi pi-ellipsis-h"></i>
+        </button>
+        <p-menu #moreMenu [model]="moreActions" [popup]="true" appendTo="body"></p-menu>
+        <crm-bulk-status-dialog *ngIf="opp" [(visible)]="showStageDialog" title="Change Stage" fieldLabel="New stage"
+          recordLabel="opportunity" records="opportunities" [options]="stageDialogOptions" [ids]="[opp.id]"
+          [names]="stageDialogNames" [apply]="applyStageFromDialog"
+          note="Closed Won and Closed Lost have their own buttons: they ask for the close details."></crm-bulk-status-dialog>
+        <crm-change-owner-dialog kind="opportunity" [records]="ownerTargets" [(visible)]="showOwnerDialog"
+          (changed)="onOwnerChanged($event)"></crm-change-owner-dialog>
+      </div>
+    </div>
+
+    <!-- ══ COMPACT HIGHLIGHTS BAR: quick-view fields spread across the top, before the
+         3-column layout starts — mirrors the Contact Details highlights metrics bar. ══ -->
+    <div class="opp-highlights-metrics d-flex align-items-stretch flex-wrap">
+      <div class="opp-metric-block">
+        <div class="opp-metric-label">Account Name</div>
+        <div class="opp-metric-value">
+          <a *ngIf="opp.accountId; else metricAccountPlain" class="opp-link" [routerLink]="['/crm/leads/account-detail', opp.accountId]">{{ opp.accountName }}</a>
+          <ng-template #metricAccountPlain><span>{{ opp.accountName || '—' }}</span></ng-template>
+        </div>
+      </div>
+      <div class="opp-metric-block">
+        <div class="opp-metric-label">Close Date</div>
+        <div class="opp-metric-value">
+          <span [class.text-danger]="daysToClose < 0">{{ opp.closeDate | crmDate:'M/d/yyyy' }}</span>
+        </div>
+      </div>
+      <div class="opp-metric-block">
+        <div class="opp-metric-label">Stage</div>
+        <div class="opp-metric-value">
+          <span class="stage-badge" [class]="getStageBadgeClass(opp.stage)">{{ opp.stage }}</span>
+        </div>
+      </div>
+      <div class="opp-metric-block">
+        <div class="opp-metric-label">Opportunity Owner</div>
+        <div class="opp-metric-value d-flex align-items-center gap-2" style="cursor:pointer;" title="Change Owner"
+          (click)="openOwnerDialog()">
+          <div class="opp-avatar">{{ opp.ownerAlias.charAt(0).toUpperCase() }}</div>
+          <span>{{ opp.ownerAlias }}</span>
+        </div>
+      </div>
+      <div class="opp-metric-block" style="border-right:none;">
+        <div class="opp-metric-label">Approval Status</div>
+        <div class="opp-metric-value">
+          <span class="stage-badge"
+                [class.badge-won]="approvalState === 'Approved'"
+                [class.badge-lost]="approvalState === 'Rejected'"
+                [class.badge-early]="approvalState === 'Draft'"
+                [class.badge-late]="approvalState === 'Pending'">
+            {{ approvalState }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SERVICE ALERT ═══════════════════════════════════════════ -->
+    <!-- Subtle, not blocking: a rep should notice this before reaching out, not be stopped by it. -->
+    <div *ngIf="openHighPriorityCase as svcCase" class="d-flex align-items-center gap-2 px-3 py-2"
+         style="background:var(--brand-danger-tint);border-bottom:1px solid var(--brand-danger-tint);font-size:12px;color:var(--brand-danger);cursor:pointer;"
+         (click)="viewCases()"
+         title="This account has an open, High-priority case">
+      <i class="pi pi-exclamation-triangle"></i>
+      <span>
+        Open High-Priority Case on this account: <strong>{{ svcCase.caseNumber }}</strong> — {{ svcCase.subject }}
+      </span>
+    </div>
+    <div *ngIf="casesError && !casesLoading" class="d-flex align-items-center gap-2 px-3 py-2" role="alert" data-test="cases-error"
+         style="background:var(--brand-danger-tint);border-bottom:1px solid var(--brand-danger-tint);font-size:12px;color:var(--brand-danger);">
+      <i class="pi pi-times-circle"></i>
+      <span>The account's open cases could not be checked: {{ casesError }}</span>
+      <a href="javascript:void(0)" (click)="loadCases()">Try again</a>
+    </div>
+
+    <!-- ══ STAGE BAR ═══════════════════════════════════════════════ -->
+    <div class="stage-bar-wrapper bg-white border-bottom">
+      <div class="d-flex align-items-stretch" style="min-height:44px;">
+
+        <!-- Collapse guidance toggle -->
+        <button class="stage-collapse-btn" (click)="showGuidance = !showGuidance"
+                [title]="showGuidance ? 'Hide guidance' : 'Show guidance'">
+          <i class="pi" [class.pi-chevron-up]="showGuidance"
+             [class.pi-chevron-down]="!showGuidance"></i>
+        </button>
+
+        <!-- Stage steps — arrow style -->
+        <div class="d-flex flex-grow-1 overflow-auto">
+          <div *ngFor="let s of stages; let i = index"
+               class="stage-arrow-item"
+               [class.stage-arrow-done]="getCurrentIdx() > i && !isLost()"
+               [class.stage-arrow-active]="opp.stage === s"
+               [class.stage-arrow-won]="isWon() && i === stages.length - 1"
+               [class.stage-arrow-lost]="isLost()"
+               (click)="moveToStage(s)">
+            <i class="pi pi-check-circle me-1 stage-check-ic"
+               *ngIf="getCurrentIdx() > i && !isLost()"></i>
+            <span>{{ s }}</span>
+          </div>
+        </div>
+
+        <!-- Mark Stage as Complete button -->
+        <button class="mark-stage-btn"
+                [disabled]="isWon() || isLost()"
+                (click)="markStageComplete()">
+          <i class="pi pi-check me-1" *ngIf="isWon()"></i>
+          {{ isWon() ? '✓ Stage Complete' : isLost() ? 'Closed Lost' : 'Mark Stage as Complete' }}
+        </button>
+
+        <!-- Approval actions — moved into the stage chevron container itself instead of an
+             isolated lower sub-bar; a disabled button + tooltip replaces the old floating
+             notice so nothing covers the UI below. Status itself now shows as a badge in the
+             compact highlights bar above. -->
+        <div class="d-flex align-items-center gap-2 px-2 flex-shrink-0" *ngIf="isClosedDeal()" data-test="approval-locked">
+          <span class="small text-muted" pTooltip="A closed deal keeps the approval status it closed with." tooltipPosition="bottom">
+            <i class="pi pi-lock me-1"></i>{{ opp.stage }}: approval locked
+          </span>
+        </div>
+        <div class="d-flex align-items-center gap-2 px-2 flex-shrink-0" *ngIf="!isClosedDeal()" data-test="approval-actions">
+          <button *ngIf="approvalState !== 'Approved' && approvalState !== 'Rejected'"
+                  class="opp-btn-green" style="padding:5px 10px;font-size:12px;" [disabled]="!canApprove() || approvalSaving" [attr.aria-busy]="approvalSaving"
+                  pTooltip="{{ !canChangeApprovalState ? 'You do not have permission to change approval status.' : (!hasMandatoryDealFields() ? 'Fill in Opportunity Name, Account, and Expected Close Date before approving.' : '') }}"
+                  tooltipPosition="bottom"
+                  (click)="approveOpportunity()">
+            <i class="pi me-1" [ngClass]="approvalSaving ? 'pi-spin pi-spinner' : 'pi-check'"></i> Approve
+          </button>
+          <button *ngIf="approvalState !== 'Rejected'"
+                  class="opp-btn-red-outline" style="padding:5px 10px;font-size:12px;" [disabled]="!canReject() || approvalSaving" [attr.aria-busy]="approvalSaving"
+                  pTooltip="{{ !canChangeApprovalState ? 'You do not have permission to change approval status.' : (!hasMandatoryDealFields() ? 'Fill in Opportunity Name, Account, and Expected Close Date before rejecting.' : '') }}"
+                  tooltipPosition="bottom"
+                  (click)="rejectOpportunity()">
+            <i class="pi me-1" [ngClass]="approvalSaving ? 'pi-spin pi-spinner' : 'pi-times'"></i> Reject
+          </button>
+          <button *ngIf="approvalState === 'Approved' || approvalState === 'Rejected'"
+                  class="opp-btn-white" style="padding:5px 10px;font-size:12px;" [disabled]="!canResetApprovalState() || approvalSaving"
+                  pTooltip="Reopen for edits, back to Draft."
+                  tooltipPosition="bottom"
+                  (click)="resetApprovalState()">
+            <i class="pi pi-replay me-1"></i> Reset / Reopen
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ GUIDANCE FOR SUCCESS ════════════════════════════════════ -->
+    <div class="guidance-banner" *ngIf="currentGuidance && showGuidance && !isLost()">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <p class="guidance-title">Guidance for Success</p>
+          <p class="guidance-headline">{{ currentGuidance.title }}</p>
+          <ul class="guidance-list">
+            <li *ngFor="let b of currentGuidance.bullets">{{ b }}</li>
+          </ul>
+          <p *ngIf="currentGuidance.footer" class="guidance-footer">{{ currentGuidance.footer }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Won / Lost banners -->
+    <div *ngIf="isWon()" class="alert-banner alert-won">
+      <i class="pi pi-trophy me-2"></i>
+      This opportunity is <strong>Closed Won</strong> — Congratulations! 🎉
+    </div>
+    <div *ngIf="isLost()" class="alert-banner alert-lost">
+      <i class="pi pi-times-circle me-2"></i>
+      This opportunity is <strong>Closed Lost</strong>.
+    </div>
+
+    <!-- ══ MAIN 3-COLUMN SLDS LAYOUT: Record Details (left, ~33%) + Activity Hub (center, ~42%,
+         front-and-center for UX focus) + Related Lists (right, ~25%). Columns size to their own
+         content (no forced min-height / per-column scroll) so a short column never shows a large
+         blank gap — isolation:isolate on .opp-workspace (below) is what actually keeps this page's
+         content from bleeding above the host shell's sticky breadcrumb, so nothing here depends on
+         the columns scrolling independently. ══ -->
+    <div class="row g-0">
+
+      <!-- ── LEFT: Opportunity Information (About / Status / History / Stage History) ── -->
+      <div class="col-12 col-md-4 bg-white border-end">
+        <div style="padding:16px;">
+
+        <!-- About section -->
+        <div class="opp-section">
+          <div class="opp-section-header">
+            <i class="pi pi-chevron-down me-1" style="font-size:10px;color:var(--brand-primary);"></i>
+            <span>About</span>
+          </div>
+
+          <!-- VIEW MODE: each field with hover edit pencil -->
+          <ng-container>
+            <div class="opp-field">
+              <div class="opp-field-label">Opportunity Name</div>
+              <div class="opp-field-value">
+                {{ opp.name }}
+                <i class="pi pi-pencil opp-inline-edit" (click)="startEdit()"></i>
+              </div>
+            </div>
+            <div class="opp-field">
+              <div class="opp-field-label">Account Name</div>
+              <div class="opp-field-value">
+                <a class="opp-link" *ngIf="opp.accountId; else accountNamePlain" [routerLink]="['/crm/leads/account-detail', opp.accountId]">{{ opp.accountName }}</a>
+                <ng-template #accountNamePlain><span>{{ opp.accountName }}</span></ng-template>
+                <i class="pi pi-pencil opp-inline-edit" (click)="startEdit()"></i>
+              </div>
+            </div>
+            <div class="opp-field">
+              <div class="opp-field-label">Close Date</div>
+              <div class="opp-field-value">
+                <span [class.text-danger]="daysToClose < 0">
+                  {{ opp.closeDate | crmDate:'M/d/yyyy' }}
+                </span>
+                <i class="pi pi-pencil opp-inline-edit" (click)="startEdit()"></i>
+              </div>
+            </div>
+            <div class="opp-field">
+              <div class="opp-field-label">Amount</div>
+              <div class="opp-field-value">
+                {{ opp.amount ? (opp.amount | currency:amountCurrency:'symbol') : '—' }}
+                <i class="pi pi-pencil opp-inline-edit" (click)="startEdit()"></i>
+              </div>
+            </div>
+            <div class="opp-field">
+              <div class="opp-field-label">Description</div>
+              <div class="opp-field-value text-muted small">
+                <crm-description class="flex-grow-1" [text]="opp.description"></crm-description>
+                <i class="pi pi-pencil opp-inline-edit" (click)="startEdit()"></i>
+              </div>
+            </div>
+            <div class="opp-field">
+              <div class="opp-field-label">Opportunity Owner</div>
+              <div class="opp-field-value">
+                <div class="d-flex align-items-center gap-2">
+                  <div class="opp-avatar">{{ opp.ownerAlias.charAt(0).toUpperCase() }}</div>
+                  <span>{{ opp.ownerAlias }}</span>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+
+        </div>
+
+        <!-- Status section -->
+        <div class="opp-section mt-3">
+          <div class="opp-section-header">
+            <i class="pi pi-chevron-down me-1" style="font-size:10px;color:var(--brand-primary);"></i>
+            <span>Status</span>
+          </div>
+
+          <div class="opp-field">
+            <div class="opp-field-label">Stage</div>
+            <div class="opp-field-value">
+              <span class="stage-badge" [class]="getStageBadgeClass(opp.stage)">
+                {{ opp.stage }}
+              </span>
+            </div>
+          </div>
+          <div class="opp-field">
+            <div class="opp-field-label">Probability (%)</div>
+            <div class="opp-field-value">
+              <div class="d-flex align-items-center gap-2 flex-grow-1">
+                <span>{{ opp.probability ?? 0 }}%</span>
+                <div class="prob-bar flex-grow-1">
+                  <div class="prob-fill"
+                       [ngStyle]="{'width': (opp.probability ?? 0) + '%'}"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="opp-field">
+            <div class="opp-field-label">Forecast Category</div>
+            <div class="opp-field-value">{{ forecastCategory }}</div>
+          </div>
+          <div class="opp-field">
+            <div class="opp-field-label">Expected Revenue</div>
+            <div class="opp-field-value fw-bold" style="color:var(--brand-success);" title="Amount × Probability">
+              {{ weightedValue | currency:amountCurrency:'symbol':'1.0-0' }}
+            </div>
+          </div>
+          <div class="opp-field" *ngIf="opp.stage === 'Closed Lost'">
+            <div class="opp-field-label">Lost Reason</div>
+            <div class="opp-field-value"><crm-description class="flex-grow-1" [text]="opp.lostReason"></crm-description></div>
+          </div>
+          <div class="opp-field">
+            <div class="opp-field-label">Days to Close</div>
+            <div class="opp-field-value">
+              <span [class.text-danger]="daysToClose < 0"
+                    [class.text-warning]="daysToClose >= 0 && daysToClose <= 7">
+                {{ daysToClose < 0
+                    ? 'Overdue by ' + (-daysToClose) + ' days'
+                    : daysToClose + ' days' }}
+              </span>
+            </div>
+          </div>
+          <div class="opp-field">
+            <div class="opp-field-label">Type</div>
+            <div class="opp-field-value">{{ opp.type || '—' }}</div>
+          </div>
+          <div class="opp-field">
+            <div class="opp-field-label">Lead Source</div>
+            <div class="opp-field-value">{{ opp.leadSource || '—' }}</div>
+          </div>
+          <div class="opp-field">
+            <div class="opp-field-label">Primary Campaign Source</div>
+            <div class="opp-field-value">
+              <a *ngIf="opp.primaryCampaignId; else noCampaign" class="opp-link"
+                 [routerLink]="['/crm/leads/campaigns', opp.primaryCampaignId]">{{ primaryCampaignName }}</a>
+              <ng-template #noCampaign><span>—</span></ng-template>
+            </div>
+          </div>
+        </div>
+
+        <!-- History section -->
+        <div class="opp-section mt-3">
+          <div class="opp-section-header">
+            <i class="pi pi-chevron-down me-1" style="font-size:10px;color:var(--brand-primary);"></i>
+            <span>History</span>
+          </div>
+          <div class="opp-field">
+            <div class="opp-field-label">Created Date</div>
+            <div class="opp-field-value">{{ opp.createdDate | crmDate:'M/d/yyyy, h:mm a' }}</div>
+          </div>
+          <div class="opp-field">
+            <div class="opp-field-label">Created By</div>
+            <div class="opp-field-value">
+              <span>{{ opp.createdBy || '—' }}</span>
+            </div>
+          </div>
+        </div>
+        <!-- Stage History Audit -->
+        <div class="opp-section mt-3">
+          <div class="opp-section-header">
+            <i class="pi pi-chevron-down me-1" style="font-size:10px;color:var(--brand-primary);"></i>
+            <span>Stage History</span>
+          </div>
+
+          <div *ngIf="stageHistoryLoading" style="font-size:12px;color:var(--brand-text-disabled);padding:8px 0;" data-test="stage-history-loading">
+            <i class="pi pi-spin pi-spinner me-1" style="font-size:11px;"></i>Loading stage history…
+          </div>
+          <div *ngIf="stageHistoryError && !stageHistoryLoading" role="alert" style="font-size:12px;color:var(--brand-danger);padding:8px 0;" data-test="stage-history-error">
+            The stage history could not be read from the server: {{ stageHistoryError }}
+            <a href="javascript:void(0)" (click)="loadStageHistory()">Try again</a>
+          </div>
+          <div *ngIf="!stageHistoryLoading && !stageHistoryError && stageHistory.length === 0" style="font-size:12px;color:var(--brand-text-disabled);padding:8px 0;">
+            No stage changes recorded yet.
+          </div>
+
+          <div *ngFor="let h of stageHistory; trackBy: trackById" class="opp-field" style="padding:8px 0;">
+            <div style="font-size:12px;font-weight:600;color:var(--brand-text);">
+              <span *ngIf="h.fromStage">{{ h.fromStage }} → </span>{{ h.toStage }}
+            </div>
+            <div style="font-size:11px;color:var(--brand-text-secondary);margin-top:2px;">
+              {{ h.changedBy }} • {{ h.changedDate | crmDate:'M/d/yyyy, h:mm a' }}
+            </div>
+            <div *ngIf="h.daysInPreviousStage !== null" style="font-size:11px;color:var(--brand-text-disabled);">
+              Spent {{ h.daysInPreviousStage }} day{{ h.daysInPreviousStage !== 1 ? 's' : '' }} in previous stage
+            </div>
+          </div>
+        </div>
+        </div><!-- /Opportunity Details padding wrapper -->
+      </div><!-- /col-md-4 left column -->
+
+      <!-- ── CENTER: Activity Hub — placed front-and-center for optimal UX focus ── -->
+      <div class="col-12 col-md-5 border-end" style="background:var(--brand-surface-hover);">
+
+        <!-- Activity Toolbar -->
+        <div class="activity-actions-bar p-3 border-bottom">
+          <crm-activity-toolbar [wrap]="true" [emails]="accountContactEmails" [subject]="communicationSubject"
+            (email)="openEmailDialog()" (call)="openCallDialog()" (meeting)="openEventDialog()"
+            (task)="openTaskDialog()"></crm-activity-toolbar>
+        </div>
+
+        <!-- Dual-Accordion Activity Timeline (shared across all record detail pages) -->
+        <div class="px-3 py-2">
+          <crm-activity-timeline [upcoming]="timelineUpcoming" [past]="timelinePast"
+            [loading]="activitiesLoading" [error]="activitiesError" (retry)="loadActivities()"
+            (completeTask)="completeTask($event)" (createFollowUp)="onFollowUp($event)"></crm-activity-timeline>
+        </div>
+
+      </div><!-- /col-md-5 activity center -->
+
+      <!-- ── RIGHT: Related Lists (Products / Quotes / Orders / Contact Roles) ── -->
+      <div class="col-12 col-md-3" style="background:#fff;">
+        <div style="padding:16px;">
+        <div class="opp-related-lists">
+
+        <!-- Products -->
+        <div class="key-card mb-3">
+          <div class="key-card-body">
+          <div class="opp-section-header" style="justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:4px;">
+              <i class="pi pi-chevron-down me-1" style="font-size:10px;color:var(--brand-primary);"></i>
+              <span>Products <span class="opp-count-badge">{{ productCount }}</span></span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;" *ngIf="!editingProducts">
+              <button class="opp-btn-plain" style="padding:3px 10px;font-size:11px;"
+                      *ngIf="opp.pricebookId" (click)="openChoosePricebook()">
+                <i class="pi pi-book me-1"></i> {{ currentPricebookName }}
+                <span style="margin-left:4px;padding:0 6px;border-radius:8px;font-size:10px;font-weight:700;"
+                      [style.background]="currentPricebook?.isStandard ? 'var(--brand-primary-tint)' : 'var(--brand-secondary-tint)'"
+                      [style.color]="currentPricebook?.isStandard ? 'var(--brand-primary-active)' : '#6B21A8'">{{ pricebookKind(currentPricebook) }}</span>
+              </button>
+              <button class="opp-btn-plain" style="padding:3px 10px;font-size:11px;"
+                      *ngIf="lineItems.length > 0" (click)="startEditProducts()">
+                <i class="pi pi-pencil me-1"></i> Edit Products
+              </button>
+              <button class="opp-btn-blue" style="padding:3px 10px;font-size:11px;"
+                      (click)="openAddProducts()">
+                <i class="pi pi-plus me-1"></i> Add
+              </button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;" *ngIf="editingProducts">
+              <button class="opp-btn-plain" style="padding:3px 10px;font-size:11px;"
+                      (click)="cancelEditProducts()">Cancel</button>
+              <button class="opp-btn-blue" style="padding:3px 10px;font-size:11px;"
+                      [disabled]="!canSaveProducts || savingProducts" (click)="saveEditProducts()">
+                <i class="pi me-1" [ngClass]="savingProducts ? 'pi-spin pi-spinner' : 'pi-check'"></i> Save
+              </button>
+            </div>
+          </div>
+
+          <!-- لو مفيش Price Book مختار -->
+          <div *ngIf="!opp.pricebookId" style="padding:12px 0;text-align:center;">
+            <i class="pi pi-book" style="font-size:1.5rem;display:block;margin-bottom:6px;color:var(--brand-text-disabled);"></i>
+            <div style="font-size:12px;color:var(--brand-text-secondary);margin-bottom:8px;">
+              Products are priced by a Price Book. Choose one to start adding them.
+            </div>
+            <button class="opp-btn-blue" style="padding:4px 12px;font-size:11px;"
+                    (click)="openChoosePricebook()">
+              <i class="pi pi-book me-1"></i> Choose Price Book
+            </button>
+          </div>
+
+          <!-- Line Items -->
+          <div *ngIf="opp.pricebookId">
+            <div *ngIf="syncedQuote"
+                 style="font-size:11px;color:var(--brand-text);background:#F3F9FF;border:1px solid var(--brand-primary-tint-strong);border-radius:4px;padding:6px 8px;margin:6px 0;">
+              <i class="pi pi-sync me-1" style="color:var(--brand-primary);font-size:10px;"></i>
+              Synced with <a [routerLink]="['/crm/quotes', syncedQuote.id]" style="color:var(--brand-primary);">{{ syncedQuote.quoteNumber }}</a>.
+              Changes to the products here reach the quote too.
+            </div>
+
+            <div *ngIf="productsLoading && !lineItems.length" data-test="products-loading"
+                 style="font-size:12px;color:var(--brand-text-secondary);padding:8px 0;text-align:center;">
+              <i class="pi pi-spin pi-spinner me-1"></i>Loading products...
+            </div>
+            <div *ngIf="productsError && !productsLoading" role="alert" data-test="products-error"
+                 style="font-size:12px;color:var(--brand-danger);padding:8px 0;text-align:center;">
+              <i class="pi pi-times-circle me-1"></i>The products could not be read from the server: {{ productsError }}
+              <a href="javascript:void(0)" class="ms-1" (click)="loadLineItems()">Try again</a>
+            </div>
+
+            <div *ngIf="lineItems.length === 0 && !productsLoading && !productsError"
+                 style="font-size:12px;color:var(--brand-text-disabled);padding:8px 0;text-align:center;">
+              <i class="pi pi-box" style="font-size:1.5rem;display:block;margin-bottom:4px;"></i>
+              No products added yet.
+            </div>
+
+            <div *ngFor="let item of lineItems; trackBy: trackById" class="opp-field"
+                 style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:12px;font-weight:600;color:var(--brand-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                  {{ item.productName }}
+                </div>
+                <div style="font-size:11px;color:var(--brand-text-secondary);" *ngIf="!editingProducts">
+                  {{ item.quantity }} × {{ getCurrencySymbol() }}{{ item.unitPrice | number:'1.2-2' }}
+                  <span *ngIf="item.discount > 0" style="color:var(--brand-danger);"> − {{ item.discount }}%</span>
+                  <span *ngIf="needsDiscountApproval(item)" class="opp-approval-pill pending"
+                        [pTooltip]="'A discount above ' + discountThreshold + '% needs a manager\'s approval'">Needs approval</span>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;margin-top:4px;" *ngIf="editingProducts">
+                  <input type="number" min="1" class="opp-input opp-inline-num"
+                         [(ngModel)]="productDrafts[item.id].quantity"
+                         [class.field-error]="!isDraftRowValid(item.id)" title="Quantity">
+                  <span style="font-size:11px;color:var(--brand-text-secondary);">×</span>
+                  <input type="number" min="0" class="opp-input opp-inline-num"
+                         [(ngModel)]="productDrafts[item.id].unitPrice"
+                         [class.field-error]="!isDraftRowValid(item.id)" title="Sales price">
+                  <span style="font-size:11px;color:var(--brand-text-secondary);">−</span>
+                  <input type="number" min="0" max="100" class="opp-input opp-inline-num"
+                         [(ngModel)]="productDrafts[item.id].discount"
+                         [class.field-error]="!isDraftRowValid(item.id)" title="Discount (%)">
+                  <span style="font-size:11px;color:var(--brand-text-secondary);">%</span>
+                  <small class="field-error-msg" *ngIf="draftRowError(item.id) as rowError">{{ rowError }}</small>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                <span style="font-size:12px;font-weight:700;color:var(--brand-primary);">
+                  <ng-container *ngIf="!editingProducts || draftLineTotal(item) !== null; else invalidDraftTotal">
+                    {{ getCurrencySymbol() }}{{ (editingProducts ? draftLineTotal(item) : item.totalPrice) | number:'1.0-2' }}
+                  </ng-container>
+                  <ng-template #invalidDraftTotal>—</ng-template>
+                </span>
+                <button (click)="deleteLineItem(item)" *ngIf="!editingProducts" [disabled]="!!removingLineId"
+                        [attr.aria-label]="'Remove ' + item.productName"
+                        style="background:none;border:none;cursor:pointer;color:var(--brand-danger);font-size:11px;">
+                  <i class="pi" [ngClass]="removingLineId === item.id ? 'pi-spin pi-spinner' : 'pi-trash'"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Total -->
+            <div *ngIf="lineItems.length > 0"
+                 style="display:flex;justify-content:space-between;padding:8px 0;border-top:2px solid var(--brand-border);margin-top:4px;">
+              <span style="font-size:12px;font-weight:700;color:var(--brand-text-secondary);">Total</span>
+              <span style="font-size:13px;font-weight:700;color:var(--brand-primary);">
+                {{ getCurrencySymbol() }}{{ (editingProducts ? draftTotal : getTotalLineItems()) | number:'1.0-2' }}
+              </span>
+            </div>
+          </div>
+
+          </div>
+        </div>
+
+        <!-- Quotes -->
+        <div class="key-card mb-3">
+          <div class="key-card-body">
+          <div class="opp-section-header" style="justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:4px;">
+              <i class="pi pi-chevron-down me-1" style="font-size:10px;color:var(--brand-primary);"></i>
+              <span>Quotes <span class="opp-count-badge">{{ quotes.length }}</span></span>
+            </div>
+            <!-- Shown always; disabled with the reason (a disabled button gets no hover, so the tooltip is on its wrapper). -->
+            <span [pTooltip]="quoteGate.reason" tooltipPosition="left" [tooltipDisabled]="quoteGate.allowed">
+              <button class="opp-btn-blue" style="padding:3px 10px;font-size:11px;" data-test="create-quote"
+                      [disabled]="!quoteGate.allowed" [attr.aria-disabled]="!quoteGate.allowed"
+                      [attr.aria-label]="quoteGate.allowed ? 'Create Quote' : 'Create Quote: ' + quoteGate.reason"
+                      (click)="openCreateQuote()">
+                <i class="pi pi-plus me-1"></i> Create Quote
+              </button>
+            </span>
+          </div>
+          <!-- With quotes listed the empty section's checklist is not shown: the reason goes here. -->
+          <div *ngIf="quotes.length && !quoteGate.allowed" class="opp-gate-note" data-test="quote-gate-note">
+            <i class="pi pi-info-circle me-1"></i>{{ quoteGate.reason }}
+          </div>
+
+          <div *ngIf="quotesLoading && !quotes.length" data-test="quotes-loading"
+               style="font-size:12px;color:var(--brand-text-secondary);padding:8px 0;text-align:center;">
+            <i class="pi pi-spin pi-spinner me-1"></i>Loading quotes...
+          </div>
+          <div *ngIf="quotesError && !quotesLoading" role="alert" data-test="quotes-error"
+               style="font-size:12px;color:var(--brand-danger);padding:8px 0;text-align:center;">
+            <i class="pi pi-times-circle me-1"></i>The quotes could not be read from the server: {{ quotesError }}
+            <a href="javascript:void(0)" class="ms-1" (click)="loadQuotes()">Try again</a>
+          </div>
+
+          <div *ngIf="quotes.length === 0 && !quotesLoading && !quotesError"
+               style="font-size:12px;color:var(--brand-text-disabled);padding:8px 0;text-align:center;">
+            <i class="pi pi-file" style="font-size:1.5rem;display:block;margin-bottom:4px;"></i>
+            No quotes yet.
+            <ng-container *ngIf="quoteGate.allowed; else quoteBlocked"> A new quote starts from this opportunity's products.</ng-container>
+            <ng-template #quoteBlocked>
+              <span *ngIf="!quoteGate.checklist" class="d-block mt-1" style="color:var(--brand-text-secondary);" data-test="quote-guidance">
+                <i class="pi pi-info-circle me-1"></i>{{ quoteGate.reason }}
+              </span>
+              <!-- What the deal still needs before a quote, ticked off as each is done. -->
+              <ul *ngIf="quoteGate.checklist" class="list-unstyled mt-2 mb-0 d-inline-block text-start"
+                  data-test="quote-checklist" aria-label="Before a quote can be created">
+                <li *ngFor="let step of quoteGate.checklist" class="mb-1" [style.color]="step.done ? 'var(--brand-success)' : 'var(--brand-text-secondary)'">
+                  <i class="pi me-1" [ngClass]="step.done ? 'pi-check-circle' : 'pi-circle'"></i>{{ step.label }}
+                  <span class="visually-hidden">{{ step.done ? '(done)' : '(missing)' }}</span>
+                </li>
+              </ul>
+            </ng-template>
+          </div>
+
+          <div *ngFor="let q of quotes; trackBy: trackById" class="opp-field"
+               style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12px;font-weight:600;color:var(--brand-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                <a [routerLink]="['/crm/quotes', q.id]" style="color:var(--brand-primary);text-decoration:none;">{{ q.quoteNumber }}</a>
+                <ng-container *ngIf="q.name"> · {{ q.name }}</ng-container>
+              </div>
+              <div style="font-size:11px;color:var(--brand-text-secondary);display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                <span [ngStyle]="quoteStatusStyle(q.status)"
+                      style="padding:0 8px;border-radius:10px;font-size:10px;font-weight:700;">{{ q.status }}</span>
+                <span data-test="quote-total">{{ q.grandTotal | currency:q.currency:'code':'1.0-2' }}</span>
+                <span *ngIf="q.isSyncing" style="color:var(--brand-success);font-weight:600;"
+                      title="The primary quote: its products and total sync with this opportunity, both ways">
+                  <i class="pi pi-check-circle" style="font-size:10px;"></i> Primary · Synced
+                </span>
+              </div>
+            </div>
+            <!-- The server has no call that stops a sync: another quote starting one does. -->
+            <button *ngIf="!q.isSyncing" class="opp-btn-plain" style="padding:3px 8px;font-size:11px;flex-shrink:0;"
+                    [disabled]="syncPreviewLoading || startingSync"
+                    (click)="confirmStartSync(q)" title="Make this the primary quote: the opportunity takes its products and total, and they stay in sync">
+              <i class="pi pi-sync me-1"></i> Start Sync
+            </button>
+          </div>
+          </div>
+        </div>
+
+        <!-- Orders -->
+        <div class="key-card mb-3">
+          <div class="key-card-body">
+          <div class="opp-section-header" style="justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:4px;">
+              <i class="pi pi-chevron-down me-1" style="font-size:10px;color:var(--brand-primary);"></i>
+              <span>Orders <span class="opp-count-badge">{{ shownOrders.length }}</span></span>
+            </div>
+            <span [pTooltip]="orderGate.reason" tooltipPosition="left" [tooltipDisabled]="orderGate.allowed">
+              <button class="opp-btn-blue" style="padding:3px 10px;font-size:11px;" data-test="create-order"
+                      [disabled]="creatingOrder || ordersLoading || !orderGate.allowed" [attr.aria-disabled]="!orderGate.allowed"
+                      [attr.aria-label]="orderGate.allowed ? 'Create Order' : 'Create Order: ' + orderGate.reason"
+                      (click)="createOrder()">
+                <i class="pi me-1" [ngClass]="creatingOrder ? 'pi-spin pi-spinner' : 'pi-shopping-cart'"></i> Create Order
+              </button>
+            </span>
+          </div>
+          <!-- With orders listed the empty section's guidance is not shown: the reason goes here. -->
+          <div *ngIf="shownOrders.length && !orderGate.allowed" class="opp-gate-note" data-test="order-gate-note">
+            <i class="pi pi-info-circle me-1"></i>{{ orderGate.reason }}
+          </div>
+
+          <div *ngIf="ordersLoading && !shownOrders.length" data-test="orders-loading"
+               style="font-size:12px;color:var(--brand-text-secondary);padding:8px 0;text-align:center;">
+            <i class="pi pi-spin pi-spinner me-1"></i>Loading orders...
+          </div>
+          <div *ngIf="ordersError && !ordersLoading" role="alert" data-test="orders-error"
+               style="font-size:12px;color:var(--brand-danger);padding:8px 0;text-align:center;">
+            <i class="pi pi-times-circle me-1"></i>The orders could not be read from the server: {{ ordersError }}
+            <a href="javascript:void(0)" class="ms-1" (click)="loadOrders()">Try again</a>
+          </div>
+
+          <div *ngIf="shownOrders.length === 0 && !ordersLoading && !ordersError"
+               data-test="orders-empty" style="font-size:12px;color:var(--brand-text-disabled);padding:8px 0;text-align:center;">
+            <i class="pi pi-shopping-cart" style="font-size:1.5rem;display:block;margin-bottom:4px;"></i>
+            No orders yet.
+              <ng-container *ngIf="orderGate.allowed; else orderBlocked"> Create one to start fulfilment.</ng-container>
+            <ng-template #orderBlocked>
+              <span class="d-block mt-1" style="color:var(--brand-text-secondary);" data-test="order-guidance">
+                <i class="pi pi-info-circle me-1"></i>{{ orderGate.reason }}
+              </span>
+            </ng-template>
+          </div>
+
+          <div *ngFor="let o of shownOrders; trackBy: trackById" class="opp-field" data-test="order-row"
+               style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12px;font-weight:600;color:var(--brand-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                <a [routerLink]="['/crm/orders', o.id]" style="color:var(--brand-primary);text-decoration:none;">{{ o.orderNumber }}</a>
+                <span *ngIf="o.quoteNumber" style="font-weight:400;color:var(--brand-text-secondary);"> · from {{ o.quoteNumber }}</span>
+              </div>
+              <div style="font-size:11px;color:var(--brand-text-secondary);display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                <span [ngStyle]="orderStatusStyle(o.status)"
+                      style="padding:0 8px;border-radius:10px;font-size:10px;font-weight:700;">{{ o.status }}</span>
+                <span>{{ o.totalAmount | currency:o.currency:'code':'1.0-2' }}</span>
+                <span *ngIf="o.createdDate">{{ o.createdDate | crmDate:'mediumDate' }}</span>
+              </div>
+            </div>
+          </div>
+          </div>
+        </div>
+
+        <!-- Discount Approvals: raised by the server for a product discount above the threshold -->
+        <div class="key-card mb-3" *ngIf="discountApprovals !== null">
+          <div class="key-card-body">
+          <div class="opp-section-header" style="justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:4px;">
+              <i class="pi pi-chevron-down me-1" style="font-size:10px;color:var(--brand-primary);"></i>
+              <span>Discount Approvals <span class="opp-count-badge">{{ discountApprovals.length }}</span></span>
+              <span *ngIf="pendingDiscountApprovals" class="opp-approval-pill pending">{{ pendingDiscountApprovals }} pending</span>
+            </div>
+            <button class="opp-btn-white" style="padding:3px 10px;font-size:11px;" (click)="loadDiscountApprovals()"
+                    pTooltip="Refresh">
+              <i class="pi pi-refresh"></i>
+            </button>
+          </div>
+
+          <div *ngIf="discountApprovals.length === 0"
+               style="font-size:12px;color:var(--brand-text-disabled);padding:8px 0;text-align:center;">
+            <i class="pi pi-percentage" style="font-size:1.5rem;display:block;margin-bottom:4px;"></i>
+            No discount needs approval. A product discount above {{ discountThreshold }}% is sent for approval when it is saved.
+          </div>
+
+          <div *ngFor="let a of discountApprovals; trackBy: trackById" class="opp-field"
+               style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12px;font-weight:600;color:var(--brand-text);">
+                {{ a.discountPercent | number:'1.0-2' }}% discount<ng-container *ngIf="approvalProductName(a) as product"> on <span data-test="approval-product">{{ product }}</span></ng-container>
+                <span class="opp-approval-pill" [ngClass]="a.status | lowercase">{{ a.status }}</span>
+              </div>
+              <div style="font-size:11px;color:var(--brand-text-secondary);">
+                <ng-container *ngIf="a.requestedBy">Requested by {{ a.requestedBy }}</ng-container>
+                <ng-container *ngIf="a.decisionDate"> · Decided {{ a.decisionDate | crmDate:'mediumDate' }}<ng-container *ngIf="a.approver"> by {{ a.approver }}</ng-container></ng-container>
+              </div>
+              <crm-description *ngIf="a.comments" rich [lines]="2" style="font-size:11px;color:var(--brand-text);font-style:italic;">“{{ a.comments }}”</crm-description>
+            </div>
+            <span *ngIf="a.status === 'Pending' && a.canDecide === false"
+                  style="font-size:11px;color:var(--brand-text-secondary);flex-shrink:0;">Waiting for the requester's manager</span>
+            <div *ngIf="a.status === 'Pending' && a.canDecide !== false" style="display:flex;gap:6px;flex-shrink:0;">
+              <button class="opp-btn-blue" style="padding:3px 10px;font-size:11px;" (click)="openDecision(a, true)">Approve</button>
+              <button class="opp-btn-white" style="padding:3px 10px;font-size:11px;color:var(--brand-danger);" (click)="openDecision(a, false)">Reject</button>
+            </div>
+          </div>
+          </div>
+        </div>
+
+        <!-- Contact Roles -->
+        <div class="key-card mb-3">
+          <div class="key-card-body">
+          <div class="opp-section-header" style="justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:4px;">
+              <i class="pi pi-chevron-down me-1" style="font-size:10px;color:var(--brand-primary);"></i>
+              <span>Contact Roles <span class="opp-count-badge">{{ contactRoles.length }}</span></span>
+            </div>
+            <button class="opp-btn-blue" style="padding:3px 10px;font-size:11px;"
+                    (click)="openAddContactRoleModal()">
+              <i class="pi pi-plus me-1"></i> Add
+            </button>
+          </div>
+
+          <div *ngIf="contactRoles.length === 0"
+               style="font-size:12px;color:var(--brand-text-disabled);padding:8px 0;text-align:center;">
+            <i class="pi pi-users" style="font-size:1.5rem;display:block;margin-bottom:4px;"></i>
+            No contact roles added yet.
+          </div>
+
+          <div *ngFor="let r of contactRoles; trackBy: trackById" class="opp-field"
+               style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12px;font-weight:600;color:var(--brand-text);">
+                {{ r.contactName }}
+                <span *ngIf="r.isPrimary" style="color:var(--brand-warning);" title="Primary Contact">★</span>
+              </div>
+              <div style="font-size:11px;color:var(--brand-text-secondary);">{{ r.role }}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <button *ngIf="!r.isPrimary" (click)="setPrimaryContactRole(r)"
+                      pTooltip="Set as Primary"
+                      style="background:none;border:none;cursor:pointer;color:var(--brand-text-disabled);font-size:11px;">
+                <i class="pi pi-star"></i>
+              </button>
+              <button type="button" (click)="deleteContactRole(r)" [disabled]="removingContactRoleId === r.id"
+                      pTooltip="Remove contact role" [attr.aria-label]="'Remove contact role ' + r.contactName"
+                      style="background:none;border:none;cursor:pointer;color:var(--brand-danger);font-size:11px;">
+                <i class="pi" [ngClass]="removingContactRoleId === r.id ? 'pi-spin pi-spinner' : 'pi-trash'"></i>
+              </button>
+            </div>
+          </div>
+          </div>
+        </div>
+
+        <!-- Custom fields: hidden while the workspace has none for opportunities -->
+        <div class="key-card mb-3" [style.display]="opportunityCustomFields.isHidden ? 'none' : null" data-test="custom-fields-card">
+          <div class="key-card-body">
+            <crm-custom-fields #opportunityCustomFields entityType="Opportunity" [recordId]="oppId"></crm-custom-fields>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="key-card mb-3">
+          <div class="key-card-body">
+            <crm-record-notes recordType="opportunity" [recordId]="oppId"></crm-record-notes>
+          </div>
+        </div>
+
+        <!-- Files -->
+        <div class="key-card mb-3">
+          <div class="key-card-body">
+            <crm-record-files recordType="opportunity" [recordId]="oppId"></crm-record-files>
+          </div>
+        </div>
+
+        </div><!-- /opp-related-lists -->
+        </div><!-- padding wrapper -->
+      </div><!-- /col-md-3 right column -->
+
+    </div><!-- end row -->
+  </ng-container>
+
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- DIALOGS                                                         -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+
+  <!-- EMAIL -->
+  <!-- Send Email, Log a Call, New Task, New Event: the same dialogs on every record page. -->
+  <crm-activity-dialogs #activityDialogs [context]="activityContext" [activities]="activities"
+    [saving]="savingActivity" (save)="onActivitySave($event)"></crm-activity-dialogs>
+
+  <!-- CLOSE WON -->
+  <p-dialog header="Mark as Closed Won" [(visible)]="showCloseWonDialog"
+    [modal]="true" [style]="{width:'420px'}" [draggable]="false">
+    <div class="p-4 text-center">
+      <div style="font-size:3rem;">🏆</div>
+      <h5 class="mt-2 fw-bold">Congratulations!</h5>
+      <p class="text-muted small mt-2">
+        Mark <strong>{{ opp?.name }}</strong> as Closed Won?<br>
+        Probability will be set to 100%.
+      </p>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton label="Cancel" class="p-button-text p-button-secondary"
+        (click)="showCloseWonDialog = false"></button>
+      <button pButton label="Yes, Close Won!" icon="pi pi-check"
+        class="p-button-success px-4" (click)="confirmCloseWon()"></button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- CLOSE LOST -->
+  <p-dialog header="Mark as Closed Lost" [(visible)]="showCloseLostDialog"
+    [modal]="true" [style]="{width:'460px'}" [draggable]="false">
+    <div class="p-3">
+      <i class="pi pi-times-circle" style="font-size:2rem;color:var(--brand-danger);"></i>
+      <h6 class="mt-2">Why was this opportunity lost?</h6>
+      <textarea [(ngModel)]="lostReason" rows="4"
+        class="w-100 opp-input mt-2"
+        placeholder="e.g. Budget constraints, chose competitor..."></textarea>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton label="Cancel" class="p-button-text p-button-secondary"
+        (click)="showCloseLostDialog = false"></button>
+      <button pButton label="Mark as Lost" icon="pi pi-times"
+        class="p-button-danger px-4" (click)="confirmCloseLost()"></button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- DELETE -->
+  <p-dialog header="Delete Opportunity" [(visible)]="showDeleteDialog"
+    [modal]="true" [style]="{width:'420px'}" [draggable]="false">
+    <div class="p-3 text-center">
+      <i class="pi pi-exclamation-triangle" style="font-size:2.5rem;color:var(--brand-danger);"></i>
+      <p class="mt-2">
+        Delete <strong>{{ opp?.name }}</strong>?<br>
+        <span class="text-muted small">This action cannot be undone.</span>
+      </p>
+    </div>
+    <ng-template pTemplate="footer">
+      <button pButton label="Cancel" class="p-button-text p-button-secondary"
+        (click)="showDeleteDialog = false"></button>
+      <button pButton label="Delete" icon="pi pi-trash"
+        class="p-button-danger px-4" (click)="deleteOpp()"></button>
+    </ng-template>
+  </p-dialog>
+
+
+<!-- ══ Add Product Modal ══ -->
+<p-dialog header="Add Product" [(visible)]="showAddProductModal"
+  [modal]="true" [style]="{width:'500px'}" [draggable]="false">
+
+  <div class="p-3">
+    <div *ngIf="entriesLoading && !productSearch" class="small text-muted py-2" data-test="entries-loading">
+      <i class="pi pi-spin pi-spinner me-1"></i>Loading the price book's products...
+    </div>
+    <div *ngIf="!entriesLoading && entriesError" class="small mb-2" style="color:var(--brand-danger);" role="alert" data-test="catalog-error">
+      <i class="pi pi-times-circle me-1"></i>The price book's products could not be read from the server: {{ entriesError }}
+      <a href="javascript:void(0)" class="ms-1" (click)="refreshAvailableEntries()">Try again</a>
+    </div>
+    <div class="opp-pb-warning" *ngIf="noActiveProductsInPriceBook" data-test="empty-book">
+      <i class="pi pi-info-circle"></i>
+      <div>
+        <div><strong>{{ currentPricebook?.name || 'This price book' }}</strong> has no active products yet.</div>
+        <ng-container *ngIf="standardBookOffer?.count; else noStandardProducts">
+          <div class="mt-1">The {{ standardBookOffer!.name }} sells {{ standardBookOffer!.count }} product{{ standardBookOffer!.count === 1 ? '' : 's' }}.</div>
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            <button pButton type="button" class="p-button-sm" data-test="use-standard-book"
+              [label]="'Use ' + standardBookOffer!.name" (click)="useStandardBookFromEmpty()"></button>
+            <a class="align-self-center" *ngIf="opp?.pricebookId" [routerLink]="['/crm/leads/price-books', opp!.pricebookId]">
+              Add products to {{ currentPricebook?.name || 'this price book' }}</a>
+          </div>
+        </ng-container>
+        <ng-template #noStandardProducts>
+          <div class="mt-1">
+            No product has a standard price yet. Products are priced in the Standard Price Book.
+          </div>
+          <a class="d-inline-block mt-1" *ngIf="opp?.pricebookId" [routerLink]="['/crm/leads/price-books', opp!.pricebookId]">
+            Open {{ currentPricebook?.name || 'the price book' }}</a>
+        </ng-template>
+      </div>
+    </div>
+
+    <ng-container *ngIf="!noActiveProductsInPriceBook && !entriesError && (!entriesLoading || productSearch)">
+    <div class="dialog-field">
+      <label for="opp-product-picker">* Select Product</label>
+      <!-- One searchable picker, as elsewhere in the CRM: typing narrows the list at once and searches the server once it pauses. -->
+      <p-dropdown inputId="opp-product-picker" data-test="product-picker" styleClass="w-100" appendTo="body"
+        [options]="productOptions" [(ngModel)]="newLineItem.pricebookEntryId" optionValue="id" optionLabel="productName" dataKey="id"
+        [filter]="true" filterBy="productName,productCode" [filterValue]="productSearch" [resetFilterOnHide]="false"
+        filterPlaceholder="Search by product name or code" placeholder="Search or select a product"
+        [showClear]="true" [loading]="entriesLoading" [autoDisplayFirst]="false"
+        (onFilter)="onProductFilter($event.filter)" (onChange)="onEntrySelect()" (onClear)="clearProductSelection()">
+        <ng-template pTemplate="selectedItem" let-e>
+          <div class="opp-product-option" *ngIf="e" data-test="product-picked">
+            <span class="opp-product-code" *ngIf="e.productCode">{{ e.productCode }}</span>
+            <span class="opp-product-name">{{ e.productName || 'Unnamed product' }}</span>
+            <span class="opp-product-price">{{ getCurrencySymbol() }}{{ e.listPrice | number:'1.0-2' }}</span>
+          </div>
+        </ng-template>
+        <ng-template pTemplate="item" let-e>
+          <div class="opp-product-option" data-test="product-option">
+            <span class="opp-product-code" *ngIf="e.productCode">{{ e.productCode }}</span>
+            <span class="opp-product-name">{{ e.productName || 'Unnamed product' }}</span>
+            <span class="opp-product-on-deal" *ngIf="isOnDeal(e)">On this deal</span>
+            <span class="opp-product-price">{{ getCurrencySymbol() }}{{ e.listPrice | number:'1.0-2' }}</span>
+          </div>
+        </ng-template>
+        <ng-template pTemplate="emptyfilter">
+          <span *ngIf="entriesLoading"><i class="pi pi-spin pi-spinner me-1"></i>Searching...</span>
+          <span *ngIf="!entriesLoading" data-test="product-no-match">No active product of this price book matches "{{ productSearch }}".</span>
+        </ng-template>
+        <ng-template pTemplate="empty">
+          <span *ngIf="entriesLoading"><i class="pi pi-spin pi-spinner me-1"></i>Searching...</span>
+          <span *ngIf="!entriesLoading">No active product to show.</span>
+        </ng-template>
+        <ng-template pTemplate="footer">
+          <div class="opp-product-more" *ngIf="!entriesLoading && availableTotal > availableEntries.length && availableEntries.length" data-test="product-more">
+            The first {{ availableEntries.length }} of {{ availableTotal }}: type a name or code to find the rest.
+          </div>
+        </ng-template>
+      </p-dropdown>
+      <small class="d-block mt-1 text-muted" *ngIf="pickedEntry as picked" data-test="product-picked-summary">
+        {{ picked.productCode ? picked.productCode + ' · ' : '' }}{{ picked.productName || 'Unnamed product' }} ·
+        List price {{ getCurrencySymbol() }}{{ picked.listPrice | number:'1.0-2' }}
+        <ng-container *ngIf="isOnDeal(picked)"> · already on this deal, a second line is added</ng-container>
+      </small>
+    </div>
+    </ng-container>
+
+    <div class="dialog-2col" *ngIf="!noActiveProductsInPriceBook && !entriesLoading && !entriesError">
+      <div class="dialog-field">
+        <label>* Quantity</label>
+        <input type="number" [(ngModel)]="newLineItem['qty']"
+               min="1" placeholder="1" class="w-100 opp-input"/>
+      </div>
+      <div class="dialog-field">
+        <label>Unit Price ({{ currentCurrency }})</label>
+        <input type="number" [(ngModel)]="newLineItem.unitPrice"
+               min="0" class="w-100 opp-input"/>
+      </div>
+    </div>
+
+    <ng-container *ngIf="!noActiveProductsInPriceBook && !entriesLoading && !entriesError">
+      <div class="dialog-2col">
+        <div class="dialog-field">
+          <label>Discount (%)</label>
+          <input type="number" [(ngModel)]="newLineItem['disc']"
+                 min="0" max="100" placeholder="0" class="w-100 opp-input"/>
+        </div>
+        <div class="dialog-field">
+          <label>Total</label>
+          <div style="padding:7px 0;font-size:14px;font-weight:700;color:var(--brand-primary);">
+            {{ newLineTotal === null ? '—' : getCurrencySymbol() + (newLineTotal | number:'1.0-2') }}
+          </div>
+        </div>
+      </div>
+      <div *ngIf="newLineItemError" style="margin:-4px 0 10px;font-size:12px;color:var(--brand-danger);">
+        <i class="pi pi-times-circle me-1"></i>{{ newLineItemError }}
+      </div>
+
+      <div class="dialog-field">
+        <label>Description</label>
+        <textarea [(ngModel)]="newLineItem.description" rows="2"
+                  class="w-100 opp-input"></textarea>
+      </div>
+    </ng-container>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary"
+      (click)="showAddProductModal = false; newLineItem = {}"></button>
+    <button pButton label="Add Product" icon="pi pi-plus" class="p-button-primary" [loading]="savingProducts"
+      [disabled]="!newLineItem.pricebookEntryId || !!newLineItemError || savingProducts"
+      (click)="saveLineItem()"></button>
+  </ng-template>
+</p-dialog>
+<!-- CHANGE PRICE BOOK CONFIRM -->
+<p-dialog header="Change Price Book?" [(visible)]="showChangePricebookConfirm"
+  [modal]="true" [style]="{width:'440px'}" [draggable]="false">
+  <div class="p-3">
+    <i class="pi pi-exclamation-triangle" style="font-size:2rem;color:var(--brand-warning);"></i>
+    <p class="mt-2 mb-2">
+      This Opportunity has products priced by its current Price Book. Changing it
+      <strong>re-evaluates every line item</strong> against the new one.
+    </p>
+    <div class="small text-muted mb-2" *ngIf="planningSwitch"><i class="pi pi-spin pi-spinner me-1"></i>Reading the new price book's prices...</div>
+    <div class="small mb-2" style="color:var(--brand-danger);" role="alert" *ngIf="planError && !planningSwitch">
+      <i class="pi pi-times-circle me-1"></i>The new price book's prices could not be read: {{ planError }}
+    </div>
+    <div class="small mb-2" *ngIf="pricebookSwitchPlan as plan">
+      <div *ngFor="let line of switchPlanSummary(plan, editForm.pricebookId)" style="margin-bottom:2px;">{{ line }}</div>
+    </div>
+    <p class="text-muted small mb-0" *ngIf="syncedQuote">
+      {{ syncedQuote.quoteNumber }} syncs with this opportunity, so it takes the re-priced products too.
+    </p>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary"
+      (click)="cancelPricebookChange()"></button>
+    <button pButton label="Change Price Book" icon="pi pi-exclamation-triangle"
+      class="p-button-danger px-4" [disabled]="planningSwitch" (click)="confirmPricebookChange()"></button>
+  </ng-template>
+</p-dialog>
+<!-- ══ Add Contact Role Modal ══ -->
+<p-dialog header="Add Contact Role" [(visible)]="showAddContactRoleModal"
+  [modal]="true" [style]="{width:'460px'}" [draggable]="false">
+
+  <div class="p-3">
+    <div class="dialog-field">
+      <label>* Contact</label>
+      <div *ngIf="contactsLoading && !accountContacts.length" class="small text-muted py-2" data-test="contacts-loading">
+        <i class="pi pi-spin pi-spinner me-1"></i>Loading the account's contacts...
+      </div>
+      <select *ngIf="accountContacts.length" [(ngModel)]="newContactRole.contactId" data-test="contact-select"
+              aria-label="Contact"
+              style="width:100%;padding:7px 10px;border:1px solid var(--brand-border);border-radius:4px;font-size:13px;outline:none;">
+        <option value="">-- Select Contact --</option>
+        <option *ngFor="let c of accountContacts" [value]="c.id" [disabled]="hasContactRole(c.id)">
+          {{ c.name }}{{ c.email && c.email !== c.name ? ' (' + c.email + ')' : '' }}{{ hasContactRole(c.id) ? ' (already has a role)' : '' }}
+        </option>
+      </select>
+      <div *ngIf="contactsError" class="small mt-1" style="color:var(--brand-danger);" role="alert" data-test="contacts-error">
+        <i class="pi pi-times-circle me-1"></i>{{ contactsError }}
+        <a href="javascript:void(0)" class="ms-1" (click)="loadAccountPeople()">Try again</a>
+      </div>
+      <div *ngIf="!contactsLoading && !contactsError && !accountContacts.length" class="small py-2" style="color:var(--brand-text-secondary);"
+           data-test="contacts-empty">
+        <i class="pi pi-info-circle me-1"></i>
+        <ng-container *ngIf="opp?.accountId; else noAccount">
+          No contacts available for {{ opp?.accountName || 'this account' }}. Please add a contact to the account first.
+          <a *ngIf="accountLink" [routerLink]="accountLink" (click)="showAddContactRoleModal = false">Open the account</a>
+        </ng-container>
+        <ng-template #noAccount>This opportunity has no account, so it has no contacts to choose from. Set its account first.</ng-template>
+      </div>
+    </div>
+
+    <div class="dialog-field">
+      <label>* Role</label>
+      <select [(ngModel)]="newContactRole.role"
+              style="width:100%;padding:7px 10px;border:1px solid var(--brand-border);border-radius:4px;font-size:13px;outline:none;">
+        <option value="">-- Select Role --</option>
+        <option *ngFor="let r of crmData.contactRoleOptions" [value]="r">{{ r }}</option>
+      </select>
+    </div>
+
+    <div class="dialog-field d-flex align-items-center gap-2">
+      <input type="checkbox" [(ngModel)]="newContactRole.isPrimary" id="isPrimaryCheck"/>
+      <label for="isPrimaryCheck" style="margin:0;font-size:13px;color:var(--brand-text);">Set as Primary Contact</label>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary"
+      (click)="showAddContactRoleModal = false"></button>
+    <button pButton label="Add" icon="pi pi-plus" class="p-button-primary" [loading]="savingContactRole"
+      [disabled]="!newContactRole.contactId || !newContactRole.role || savingContactRole"
+      (click)="saveContactRole()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- ══ Create Quote Modal ══ -->
+<p-dialog header="Create Quote" [(visible)]="showCreateQuoteModal"
+  [modal]="true" [style]="{width:'480px'}" [breakpoints]="{'540px':'95vw'}" [draggable]="false">
+  <div class="p-3">
+    <!-- Price Book Guard: a quote is priced from its opportunity's book, so one must exist first. -->
+    <ng-container *ngIf="quoteNeedsPriceBook">
+      <div style="border:1px solid var(--brand-warning-tint);background:var(--brand-warning-tint);border-radius:4px;padding:10px;margin-bottom:12px;font-size:12px;color:var(--brand-warning);">
+        <i class="pi pi-exclamation-triangle me-1"></i>
+        This opportunity has no price book. Choose one to price the quote — it becomes this
+        opportunity's price book too.
+      </div>
+      <div class="dialog-field">
+        <label>* Price Book</label>
+        <select [(ngModel)]="newQuote.priceBookId"
+                [class.field-error]="createQuoteSubmitted && !newQuote.priceBookId"
+                style="width:100%;padding:7px 10px;border:1px solid var(--brand-border);border-radius:4px;font-size:13px;outline:none;">
+          <option value="">-- Select Price Book --</option>
+          <option *ngFor="let pb of activePricebooks" [value]="pb.id">
+            {{ pb.name }}{{ pb.isStandard ? ' (Standard)' : '' }}
+          </option>
+        </select>
+        <small class="field-error-msg" *ngIf="createQuoteSubmitted && !newQuote.priceBookId">Choose a price book.</small>
+      </div>
+    </ng-container>
+
+    <div class="dialog-field">
+      <label>* Quote Name</label>
+      <input pInputText [(ngModel)]="newQuote.name" maxlength="80" class="w-100 opp-input"
+             [class.field-error]="createQuoteSubmitted && !newQuote.name.trim()"/>
+      <small class="field-error-msg" *ngIf="createQuoteSubmitted && !newQuote.name.trim()">Quote name is required.</small>
+    </div>
+
+    <div class="dialog-field">
+      <label>Expiration Date</label>
+      <input type="date" [(ngModel)]="newQuote.expirationDate" class="w-100 opp-input"/>
+    </div>
+
+    <small class="text-muted d-block" style="font-size:11px;" *ngIf="!quoteNeedsPriceBook">
+      Priced from {{ currentPricebookName }}, starting with this opportunity's
+      {{ lineItems.length }} product{{ lineItems.length === 1 ? '' : 's' }}.
+    </small>
+
+    <div *ngIf="createQuoteError" style="margin-top:10px;font-size:12px;color:var(--brand-danger);">
+      <i class="pi pi-times-circle me-1"></i>{{ createQuoteError }}
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary"
+      (click)="showCreateQuoteModal = false"></button>
+    <button pButton label="Create Quote" icon="pi pi-plus" class="p-button-primary"
+      [loading]="creatingQuote" (click)="saveCreateQuote()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- ══ Start Sync Confirm ══ -->
+<p-dialog header="Start Quote Sync?" [(visible)]="showStartSyncConfirm"
+  [modal]="true" [style]="{width:'460px'}" [breakpoints]="{'520px':'95vw'}" [draggable]="false"
+  (onHide)="cancelStartSync()">
+  <div class="p-3" *ngIf="pendingSyncQuote">
+    <div style="border:1px solid var(--brand-danger-tint);background:var(--brand-danger-tint);border-radius:4px;padding:12px;">
+      <div style="font-weight:700;color:var(--brand-danger);margin-bottom:4px;font-size:13px;">
+        <i class="pi pi-exclamation-triangle me-1"></i> This opportunity's products will be replaced
+      </div>
+      <div style="font-size:12px;color:#611;">
+        The {{ lineItems.length }} product{{ lineItems.length === 1 ? '' : 's' }} worth
+        {{ getCurrencySymbol() }}{{ getTotalLineItems() | number:'1.0-2' }} on this opportunity will be replaced by the
+        {{ pendingSyncQuote.lineItems.length }} line item{{ pendingSyncQuote.lineItems.length === 1 ? '' : 's' }} on
+        {{ pendingSyncQuote.quoteNumber }}, and the amount will become
+        {{ pendingSyncQuote.grandTotal | currency:pendingSyncQuote.currency:'code':'1.0-2' }}.
+      </div>
+    </div>
+    <p class="text-muted small mt-3 mb-0" *ngIf="syncedQuote">
+      {{ syncedQuote.quoteNumber }} is syncing now and will stop.
+    </p>
+    <p class="text-muted small mt-2 mb-0">
+      While synced, changes to the quote's line items update this opportunity immediately. It stays the synced
+      quote until another quote of this opportunity starts syncing.
+    </p>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary"
+      (click)="cancelStartSync()"></button>
+    <button pButton label="Start Sync" icon="pi pi-sync" class="p-button-primary px-4" [loading]="startingSync"
+      (click)="executeStartSync()"></button>
+  </ng-template>
+</p-dialog>
+</div>
+<!-- ══ Choose Price Book ══ -->
+<p-dialog header="Choose Price Book" [(visible)]="showChoosePricebookModal"
+  [modal]="true" [style]="{width:'480px'}" [draggable]="false" (onHide)="cancelPricebookChoice()">
+
+  <div class="p-3">
+    <div class="dialog-field" *ngIf="!showSwapPricebookWarning">
+      <label>* Price Book</label>
+      <select [(ngModel)]="chosenPricebookId"
+              style="width:100%;padding:7px 10px;border:1px solid var(--brand-border);border-radius:4px;font-size:13px;outline:none;">
+        <option value="">-- Select Price Book --</option>
+        <option *ngFor="let pb of activePricebooks" [value]="pb.id">
+          {{ pb.name }} ({{ pricebookKind(pb) }})
+        </option>
+      </select>
+      <small style="display:block;margin-top:6px;font-size:11px;color:var(--brand-text-secondary);" *ngIf="pricebooksLoading">
+        <i class="pi pi-spin pi-spinner me-1"></i>Loading the price books...
+      </small>
+      <small style="display:block;margin-top:6px;font-size:11px;color:var(--brand-danger);" role="alert" *ngIf="pricebooksError && !pricebooksLoading"
+             data-test="pricebooks-error">
+        <i class="pi pi-times-circle me-1"></i>The price books could not be read from the server: {{ pricebooksError }}
+        <a href="javascript:void(0)" class="ms-1" (click)="loadPricebooks()">Try again</a>
+      </small>
+      <small style="display:block;margin-top:6px;font-size:11px;color:var(--brand-text-secondary);">
+        Only active price books are listed. Products are then priced from this book: the
+        Standard book prices every product, a Custom book the products added to it.
+      </small>
+    </div>
+
+    <!-- Severe warning: swapping discards every line item. -->
+    <div *ngIf="showSwapPricebookWarning"
+         style="border:1px solid var(--brand-danger-tint);background:var(--brand-danger-tint);border-radius:4px;padding:12px;">
+      <div style="display:flex;gap:8px;align-items:flex-start;">
+        <i class="pi pi-exclamation-triangle" style="color:var(--brand-danger);margin-top:2px;"></i>
+        <div>
+          <div style="font-weight:700;color:var(--brand-danger);margin-bottom:4px;font-size:13px;">
+            Changing the Price Book re-evaluates every Product on this opportunity
+          </div>
+          <div style="font-size:12px;color:#611;" *ngIf="planningSwitch"><i class="pi pi-spin pi-spinner me-1"></i>Reading the new price book's prices...</div>
+          <div style="font-size:12px;color:#611;" role="alert" *ngIf="planError && !planningSwitch">
+            The new price book's prices could not be read: {{ planError }}
+          </div>
+          <div style="font-size:12px;color:#611;" *ngIf="pricebookSwitchPlan as plan">
+            <div *ngFor="let line of switchPlanSummary(plan, chosenPricebookId)" style="margin-bottom:2px;">{{ line }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary"
+      (click)="cancelPricebookChoice()"></button>
+    <button pButton [label]="showSwapPricebookWarning ? 'Yes, change Price Book' : 'Save'"
+      [class]="showSwapPricebookWarning ? 'p-button-danger' : 'p-button-primary'"
+      [disabled]="!chosenPricebookId || planningSwitch || savingPricebook" (click)="confirmPricebookChoice()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- Approve / reject a discount request -->
+<p-dialog [visible]="!!pendingDecision" (visibleChange)="!$event && (pendingDecision = null)"
+  [header]="pendingDecision?.approve ? 'Approve discount' : 'Reject discount'"
+  [modal]="true" [style]="{ width: '440px' }" [draggable]="false" appendTo="body">
+  <div *ngIf="pendingDecision" style="font-size:13px;color:var(--brand-text);">
+    <p style="margin:0 0 10px;">
+      {{ pendingDecision.approve ? 'Approve' : 'Reject' }} the
+      <strong>{{ pendingDecision.request.discountPercent | number:'1.0-2' }}%</strong> discount on this opportunity?
+      The requester is notified.
+    </p>
+    <label class="sf-label" style="display:block;margin-bottom:4px;">
+      <span *ngIf="!pendingDecision.approve" class="text-danger">*</span> Comments
+    </label>
+    <textarea pInputTextarea rows="3" class="w-100" [(ngModel)]="decisionComments"
+      [placeholder]="pendingDecision.approve ? 'Optional' : 'Why the discount is rejected'"></textarea>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text" (click)="pendingDecision = null"></button>
+    <button pButton [label]="pendingDecision?.approve ? 'Approve' : 'Reject'"
+      [class]="pendingDecision?.approve ? 'p-button-primary' : 'p-button-danger'"
+      [disabled]="decidingApproval" (click)="confirmDecision()"></button>
+  </ng-template>
+</p-dialog>
+
+<!-- ══ Edit Opportunity: the deal's fields in a dialog, like Leads and Accounts; saved on the server first ══ -->
+<p-dialog header="Edit Opportunity" [visible]="isEditing" (visibleChange)="$event ? null : cancelEdit()"
+  [modal]="true" [style]="{width:'720px'}" [breakpoints]="{'768px':'95vw'}" [draggable]="false"
+  [closable]="!savingEdit" [closeOnEscape]="!savingEdit" appendTo="body" styleClass="opp-edit-dialog">
+  <div class="px-1" data-test="opp-edit-dialog">
+    <p class="small text-muted mb-3"><span class="text-danger">*</span> Required information</p>
+    <div *ngIf="editSubmitted && editMissingFields.length" class="small mb-3" style="color:var(--brand-danger);" role="alert">
+      <i class="pi pi-exclamation-circle me-1"></i>Please fill {{ editMissingFields.join(', ') }}.
+    </div>
+    <div *ngIf="editError" class="small mb-3" style="color:var(--brand-danger);" role="alert" data-test="opp-edit-error">
+      <i class="pi pi-times-circle me-1"></i>{{ editError }}
+    </div>
+    <fieldset class="opp-edit-grid" [disabled]="savingEdit">
+      <div class="mb-2">
+        <label class="opp-edit-label">Opportunity Name *</label>
+        <input pInputText [(ngModel)]="editForm.name" class="w-100 opp-input"
+               [class.field-error]="editSubmitted && !editForm.name?.trim()"/>
+        <small class="text-danger d-block" style="font-size:11px;" *ngIf="editSubmitted && !editForm.name?.trim()">Opportunity Name is required.</small>
+      </div>
+      <div class="mb-2">
+        <label class="opp-edit-label">Account Name *</label>
+        <crm-record-picker *ngIf="isServerRecord; else accountNameText" entity="Accounts" [(ngModel)]="editForm.accountId" (picked)="rememberAccount($event)" placeholder="Select an account"></crm-record-picker>
+        <ng-template #accountNameText>
+          <input pInputText [(ngModel)]="editForm.accountName" class="w-100 opp-input"/>
+        </ng-template>
+        <small class="text-danger d-block" style="font-size:11px;" *ngIf="editSubmitted && editMissingFields.includes('Account Name')">Account Name is required.</small>
+      </div>
+      <div class="mb-2">
+        <label class="opp-edit-label">Stage</label>
+        <p-dropdown [options]="stageOptions" [(ngModel)]="editForm.stage" appendTo="body"
+          styleClass="w-100" (onChange)="onEditStageChange()"></p-dropdown>
+      </div>
+      <div class="mb-2">
+        <label class="opp-edit-label">Close Date *</label>
+        <input type="date" [(ngModel)]="editForm.closeDate" class="form-control opp-input"
+               [class.field-error]="editSubmitted && !editForm.closeDate"/>
+        <small class="text-danger d-block" style="font-size:11px;" *ngIf="editSubmitted && !editForm.closeDate">Close Date is required.</small>
+      </div>
+      <div class="mb-2">
+        <label class="opp-edit-label">Amount ({{ amountCurrency }}) *</label>
+        <input type="number" [(ngModel)]="editForm.amount" class="form-control opp-input"
+               min="0" [disabled]="amountLocked"
+               [class.field-error]="editSubmitted && editMissingFields.includes('Amount')"/>
+        <small class="text-danger d-block" style="font-size:11px;" *ngIf="editSubmitted && editMissingFields.includes('Amount')">Amount is required.</small>
+        <small *ngIf="amountLocked" class="text-muted d-block mt-1" style="font-size:11px;" data-test="amount-lock">
+          <i class="pi pi-lock me-1"></i>
+                        Calculated automatically from {{ lineItems.length }} product{{ lineItems.length > 1 ? 's' : '' }}.
+              Remove products to enter a manual amount.
+        </small>
+      </div>
+      <div class="mb-2">
+        <label class="opp-edit-label">Probability (%)</label>
+        <input type="number" [(ngModel)]="editForm.probability"
+          class="form-control opp-input" min="0" max="100"/>
+      </div>
+      <div class="mb-2">
+        <label class="opp-edit-label">Lead Source</label>
+        <p-dropdown [options]="leadSourceOptions" [(ngModel)]="editForm.leadSource" appendTo="body"
+          styleClass="w-100"></p-dropdown>
+      </div>
+      <div class="mb-2">
+        <label class="opp-edit-label">Primary Campaign Source</label>
+        <crm-campaign-select inputId="opp-primary-campaign" [value]="editForm.primaryCampaignId" placeholder="--None--"
+          (valueChange)="editForm.primaryCampaignId = $event ?? undefined"></crm-campaign-select>
+      </div>
+      <div class="mb-2">
+        <label class="opp-edit-label">Type</label>
+        <p-dropdown *ngIf="isServerRecord; else typeText" [options]="serverTypeOptions"
+          [(ngModel)]="editForm.opportunityTypeId" appendTo="body" styleClass="w-100"></p-dropdown>
+        <ng-template #typeText>
+          <p-dropdown [options]="typeOptions" [(ngModel)]="editForm.type" appendTo="body" styleClass="w-100"></p-dropdown>
+        </ng-template>
+      </div>
+      <div class="mb-2 opp-edit-wide">
+        <label class="opp-edit-label">Description</label>
+        <textarea [(ngModel)]="editForm.description" rows="3"
+          class="form-control opp-input"></textarea>
+      </div>
+      <div class="mb-2">
+        <label class="opp-edit-label" for="opp-edit-pricebook">Price Book</label>
+        <select id="opp-edit-pricebook" [(ngModel)]="editForm.pricebookId" class="form-control opp-input">
+          <option value="">-- None --</option>
+          <option *ngFor="let pb of pricebooks" [value]="pb.id" [disabled]="!pb.isActive">
+            {{ pb.name }} ({{ pricebookKind(pb) }}){{ !pb.isActive ? ' — Inactive' : '' }}
+          </option>
+        </select>
+      </div>
+    </fieldset>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" class="p-button-text p-button-secondary" [disabled]="savingEdit"
+      (click)="cancelEdit()"></button>
+    <button pButton type="button" [label]="savingEdit ? 'Saving...' : 'Save'" [icon]="savingEdit ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
+      class="p-button-primary" [disabled]="savingEdit" (click)="saveEdit()" data-test="opp-edit-save"></button>
+  </ng-template>
+</p-dialog>

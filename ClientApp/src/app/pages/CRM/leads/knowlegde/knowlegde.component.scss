@@ -1,0 +1,413 @@
+// ── Variables (matches the rest of the Service module) ─────────
+$sf-blue:      var(--brand-primary);
+$sf-dark:      var(--brand-primary-active);
+$sf-border:    var(--brand-border);
+$sf-bg:        var(--brand-surface-subtle);
+$sf-text:      var(--brand-text);
+$sf-text-weak: var(--brand-text-secondary);
+$sf-white:     #ffffff;
+$sf-danger:    var(--brand-danger);
+
+:host { display: block; }
+
+.kb {
+  background: $sf-bg;
+  min-height: 100vh;
+  font-family: sans-serif;
+  font-size: 13px;
+  color: $sf-text;
+}
+
+// ── Subnav (duplicated for visual consistency) ───────────────────
+.svc-subnav {
+  display: flex;
+  align-items: stretch;
+  height: 44px;
+  background: $sf-white;
+  border-bottom: 1px solid $sf-border;
+  padding: 0 16px;
+
+  &__title {
+    display: flex;
+    align-items: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: $sf-dark;
+    padding-right: 16px;
+    margin-right: 8px;
+    border-right: 1px solid $sf-border;
+  }
+
+  &__links { display: flex; align-items: stretch; }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 14px;
+    font-size: 13px;
+    color: $sf-text;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s;
+
+    i { font-size: 10px; }
+    &:hover { color: $sf-blue; }
+    &.active { color: $sf-blue; border-bottom-color: $sf-blue; font-weight: 600; }
+  }
+}
+
+// ── Alert ────────────────────────────────────────────────────────
+.kb-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--brand-primary-tint);
+  border-left: 4px solid $sf-blue;
+  border-radius: 4px;
+  padding: 10px 14px;
+  margin: 10px 16px 0;
+  font-size: 13px;
+  color: $sf-blue;
+
+  &__icon { font-size: 16px; flex-shrink: 0; }
+  &__close { margin-left: auto; background: none; border: none; cursor: pointer; color: $sf-blue; display: flex; align-items: center; padding: 0; }
+}
+
+// ── Header ───────────────────────────────────────────────────────
+.kb-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 12px 16px 10px;
+  background: $sf-white;
+  border-bottom: 1px solid $sf-border;
+
+  &__breadcrumb { font-size: 12px; color: $sf-text-weak; display: block; margin-bottom: 4px; }
+
+  &__title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+
+  &__icon {
+    width: 32px; height: 32px;
+    background: #f4ecf9;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    i { color: #9050e9; font-size: 16px; }
+  }
+
+  &__title {
+    font-size: 20px; font-weight: 700; color: $sf-dark; margin: 0;
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+    i { font-size: 12px; color: $sf-text-weak; }
+  }
+
+  &__meta { font-size: 12px; color: $sf-text-weak; margin: 0; }
+
+  &__actions { display: flex; align-items: center; gap: 18px; flex-shrink: 0; padding-top: 22px; }
+}
+
+.kb-action-link {
+  color: $sf-blue;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  &:hover { text-decoration: underline; }
+}
+
+.kb-more {
+  position: relative;
+  &__trigger { color: $sf-text-weak; cursor: pointer; font-size: 11px; }
+  &__menu {
+    position: absolute; top: 100%; right: 0;
+    background: $sf-white; border: 1px solid $sf-border; border-radius: 4px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12); min-width: 160px; z-index: 999; padding: 6px 0; margin-top: 4px;
+    div { padding: 8px 14px; font-size: 13px; cursor: pointer; &:hover { background: var(--brand-surface-subtle); } }
+  }
+}
+
+.kb-views {
+  position: relative;
+
+  &__dropdown {
+    position: absolute; top: calc(100% + 4px); left: 0;
+    background: $sf-white; border: 1px solid $sf-border; border-radius: 4px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12); z-index: 999; min-width: 240px; padding: 8px 0;
+  }
+
+  &__search {
+    display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+    border-bottom: 1px solid $sf-border; margin-bottom: 6px;
+    i { color: $sf-text-weak; font-size: 13px; }
+    input { border: none; outline: none; font-size: 13px; flex: 1; color: $sf-text; &::placeholder { color: #aaa; } }
+  }
+
+  &__item {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13px; color: $sf-text; cursor: pointer;
+    i { font-size: 12px; color: $sf-blue; width: 14px; }
+    span { flex: 1; }
+    &:hover { background: var(--brand-surface-subtle); }
+    &.active { color: $sf-blue; font-weight: 500; }
+  }
+}
+
+// ── Table Controls ───────────────────────────────────────────────
+.kb-table-controls {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 16px; background: $sf-white; border-bottom: 1px solid $sf-border;
+  &__right { display: flex; align-items: center; gap: 2px; }
+}
+
+.kb-search {
+  display: flex; align-items: center; gap: 6px;
+  border: 1px solid $sf-border; border-radius: 4px; padding: 5px 10px; width: 260px; background: $sf-white;
+  i { color: $sf-text-weak; font-size: 13px; }
+  input { border: none; outline: none; font-size: 13px; color: $sf-text; width: 100%; background: transparent; &::placeholder { color: var(--brand-text-disabled); } }
+}
+
+.ctrl-icon-btn {
+  display: flex; align-items: center; justify-content: center; gap: 2px;
+  width: 28px; height: 28px; border: 1px solid $sf-border; border-radius: 50%; background: $sf-white;
+  cursor: pointer; color: $sf-text; font-size: 13px;
+  &:hover { background: var(--brand-surface-subtle); }
+}
+
+.kb-list-settings {
+  position: relative;
+  display: inline-block;
+
+  &__menu {
+    position: absolute; top: calc(100% + 4px); right: 0;
+    background: $sf-white; border: 1px solid $sf-border; border-radius: 4px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12); min-width: 200px; z-index: 999; padding: 6px 0;
+
+    div {
+      padding: 8px 14px; font-size: 13px; color: $sf-text; cursor: pointer;
+      &:hover { background: var(--brand-surface-subtle); }
+    }
+  }
+}
+
+.kb-fields-list {
+  display: flex; flex-direction: column; gap: 10px;
+
+  &__item {
+    display: flex; align-items: center; gap: 10px; font-size: 13px; color: $sf-text; cursor: pointer;
+    input { width: 16px; height: 16px; }
+
+    &--locked { color: $sf-text-weak; cursor: default; }
+  }
+}
+
+// ── Table ────────────────────────────────────────────────────────
+.kb-table-wrap { margin: 0; background: $sf-white; border-top: 1px solid $sf-border; }
+
+.kb-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  thead tr { background: $sf-white; border-bottom: 1px solid $sf-border; }
+
+  th {
+    padding: 8px 12px; font-size: 12px; font-weight: 700; color: $sf-text; text-align: left;
+    white-space: nowrap; border-right: 1px solid var(--brand-surface-subtle); cursor: pointer;
+    i { font-size: 10px; color: $sf-text-weak; margin-left: 3px; }
+  }
+
+  td { padding: 10px 12px; font-size: 13px; color: $sf-text; border-bottom: 1px solid var(--brand-surface-subtle); border-right: 1px solid var(--brand-surface-subtle); position: relative; }
+
+  tbody tr { transition: background 0.1s; &:hover { background: var(--brand-surface-subtle); } &--selected { background: var(--brand-primary-tint) !important; } }
+
+  .col-check { width: 40px; padding: 8px 12px; }
+  .col-action { width: 40px; text-align: center; }
+}
+
+.kb-summary-cell { max-width: 280px; color: $sf-text-weak; }
+
+.kb-link { color: $sf-blue; cursor: pointer; &:hover { text-decoration: underline; } }
+
+.kb-empty-row { text-align: center; color: $sf-text-weak; padding: 24px 0 !important; }
+
+.row-action-btn {
+  background: none; border: 1px solid $sf-border; border-radius: 4px; padding: 2px 6px;
+  cursor: pointer; color: $sf-text-weak; font-size: 11px;
+  &:hover { background: var(--brand-surface-subtle); }
+}
+
+.kb-row-menu {
+  position: absolute; top: 100%; right: 8px;
+  background: $sf-white; border: 1px solid $sf-border; border-radius: 4px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12); min-width: 160px; z-index: 999; padding: 6px 0; text-align: left;
+
+  div {
+    display: flex; align-items: center; gap: 8px; padding: 7px 14px; font-size: 13px; color: $sf-text; cursor: pointer;
+    i { width: 14px; font-size: 12px; color: $sf-text-weak; }
+    &:hover { background: var(--brand-surface-subtle); }
+  }
+
+  &__danger { color: $sf-danger; i { color: $sf-danger; } }
+}
+
+// ── Badges ───────────────────────────────────────────────────────
+.badge {
+  display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px;
+
+  &--draft     { background: var(--brand-warning-tint); color: var(--brand-warning); }
+  &--published { background: #e3f5e9; color: var(--brand-success); }
+  &--archived  { background: var(--brand-surface-subtle); color: var(--brand-text-secondary); }
+
+  &--validated      { background: #e3f5e9; color: var(--brand-success); }
+  &--not-validated  { background: var(--brand-surface-subtle); color: var(--brand-text-secondary); }
+  &--in-review      { background: var(--brand-warning-tint); color: var(--brand-warning); }
+}
+
+// ── Empty State ──────────────────────────────────────────────────
+.kb-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 80px 20px; gap: 12px;
+
+  &__illustration { margin-bottom: 8px; }
+
+  &__circle {
+    position: relative;
+    width: 120px; height: 120px;
+    background: linear-gradient(135deg, #f3def0, #e5c9f0);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  &__book {
+    font-size: 40px;
+    color: $sf-white;
+    background: #9050e9;
+    width: 70px; height: 70px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+
+  &__spark {
+    position: absolute; top: 6px; right: 6px;
+    width: 26px; height: 26px; background: $sf-white; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+    i { color: var(--brand-warning); font-size: 12px; }
+  }
+
+  &__title { font-size: 16px; font-weight: 600; color: $sf-text; margin: 0; }
+
+  &__desc {
+    font-size: 13px; color: $sf-text-weak; text-align: center; max-width: 420px; margin: 0; line-height: 1.5;
+  }
+}
+
+// ── Buttons ──────────────────────────────────────────────────────
+.sf-btn {
+  padding: 5px 12px; border-radius: 4px; font-size: 13px; cursor: pointer;
+  border: 1px solid transparent; transition: all 0.15s; line-height: 1.6;
+
+  &--primary { background: $sf-blue; color: $sf-white; border-color: $sf-blue; &:hover { background: var(--brand-primary-hover); } }
+  &--neutral { background: $sf-white; color: $sf-text; border-color: $sf-border; &:hover { background: var(--brand-surface-subtle); } }
+  &--danger  { background: $sf-danger; color: $sf-white; border-color: $sf-danger; &:hover { background: var(--brand-danger-hover); } }
+}
+
+// ── Dialog / Form (shared pattern) ──────────────────────────────
+.sf-form {
+  &__required-note { font-size: 12px; color: $sf-text-weak; text-align: right; margin-bottom: 8px; }
+  &__selected-info { font-size: 13px; color: $sf-text; margin-bottom: 4px; }
+
+  &__section {
+    font-size: 13px; font-weight: 700; color: $sf-dark;
+    padding: 10px 0 8px; border-bottom: 1px solid $sf-border; margin-bottom: 12px;
+  }
+
+  &__field {
+    display: flex; flex-direction: column; gap: 4px;
+    &--full { width: 100%; }
+    label { font-size: 12px; font-weight: 700; color: $sf-text; }
+  }
+
+  &__input, &__textarea {
+    width: 100%; border: 1px solid $sf-border; border-radius: 4px; padding: 6px 10px;
+    font-size: 13px; color: $sf-text; outline: none; transition: border-color 0.15s; font-family: inherit;
+    &:focus { border-color: $sf-blue; box-shadow: 0 0 0 3px rgba(var(--brand-primary-rgb), 0.12); }
+  }
+
+  &__textarea { resize: vertical; }
+}
+
+// ── Rich text editor (Article Body) ───────────────────────────────
+.kb-editor {
+  border: 1px solid $sf-border;
+  border-radius: 4px;
+  overflow: hidden;
+
+  &__toolbar {
+    display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    padding: 6px 8px; background: var(--brand-surface-hover); border-bottom: 1px solid $sf-border;
+  }
+
+  &__btn {
+    width: 26px; height: 26px; border: 1px solid transparent; border-radius: 4px;
+    background: transparent; cursor: pointer; font-size: 12px; color: $sf-text;
+    display: flex; align-items: center; justify-content: center;
+    &:hover { background: #ebebeb; border-color: $sf-border; }
+  }
+
+  &__format {
+    border: 1px solid $sf-border; border-radius: 4px; font-size: 12px; padding: 4px 6px;
+    background: $sf-white; color: $sf-text; margin: 0 4px;
+  }
+
+  &__body {
+    min-height: 140px; max-height: 280px; overflow-y: auto;
+    padding: 10px 12px; font-size: 13px; color: $sf-text; line-height: 1.5; outline: none;
+
+    &:empty::before { content: 'Write the article content...'; color: var(--brand-text-disabled); }
+  }
+
+  &__footer {
+    padding: 4px 10px; font-size: 11px; color: $sf-text-weak; text-align: right;
+    border-top: 1px solid $sf-border; background: var(--brand-surface-hover);
+  }
+}
+
+// ── Visibility checkboxes ────────────────────────────────────────
+.kb-visibility-row { display: flex; gap: 28px; margin-bottom: 8px; }
+
+.kb-checkbox {
+  display: flex; align-items: center; gap: 8px; font-size: 13px; color: $sf-text; cursor: pointer;
+  input { width: 16px; height: 16px; }
+}
+
+// ── Details grid (read-only, populated after save) ─────────────
+.kb-details-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; margin-bottom: 8px;
+
+  &__item {
+    display: flex; flex-direction: column; gap: 2px;
+    span { font-size: 12px; color: $sf-text-weak; }
+    strong { font-size: 13px; color: $sf-text; font-weight: 400; }
+  }
+}
+
+.sf-dialog__footer-actions { display: flex; gap: 8px; justify-content: flex-end; width: 100%; }
+
+.kb-note { font-size: 12px; color: $sf-text-weak; margin-top: 8px; line-height: 1.5; }
+
+.kb-quickview {
+  &__row {
+    display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--brand-surface-subtle); font-size: 13px;
+    span { color: $sf-text-weak; }
+  }
+  &__body {
+    font-size: 13px; color: $sf-text; line-height: 1.6; margin-top: 12px;
+    p { margin: 0 0 8px; }
+  }
+}
+
+.mt-2 { margin-top: 8px; }
+// The page being read from the server, or why it could not be.
+.kb-state { padding: 24px 16px; text-align: center; color: $sf-text-weak; }
+.kb-state--error { color: var(--brand-danger); }
+// A change is on its way to the server: the actions wait for it.
+.kb-header__actions--busy .kb-action-link { pointer-events: none; opacity: 0.5; }

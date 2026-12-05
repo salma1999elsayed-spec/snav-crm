@@ -1,0 +1,6 @@
+{
+  "accountId": "{{accountId}}",
+  "messages": [
+    { "id": "{{prefix}}-bad", "threadId": "{{prefix}}-t9", "from": { "handle": "{{handle}}" } }
+  ]
+}

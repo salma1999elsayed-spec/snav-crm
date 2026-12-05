@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package api.crm.campaignmember.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.CampaignMember.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+message CreateCampaignMemberRequest {
+  string CampaignId = 1;
+  string LeadId = 2;
+  string ContactId = 3;
+  string Status = 4;
+}
+
+// A member's status in the campaign (Sent, Responded, ...).
+message UpdateCampaignMemberRequest {
+  string id = 1;
+  string Status = 2;
+}
+
+message CampaignMemberLeadRes {
+  google.protobuf.StringValue FirstName = 1;
+  google.protobuf.StringValue LastName = 2;
+  google.protobuf.StringValue Company = 3;
+}
+
+message CampaignMemberContactRes {
+  google.protobuf.StringValue FirstName = 1;
+  google.protobuf.StringValue LastName = 2;
+}
+
+message CampaignMemberResponse {
+  google.protobuf.StringValue id = 1;
+  google.protobuf.StringValue CampaignId = 2;
+  google.protobuf.StringValue LeadId = 3;
+  google.protobuf.StringValue ContactId = 4;
+  google.protobuf.StringValue Status = 5;
+  CampaignMemberLeadRes Lead = 6;
+  CampaignMemberContactRes Contact = 7;
+  google.protobuf.StringValue CampaignName = 8;
+  // When the record joined the campaign, and who added it.
+  google.protobuf.Timestamp CreatedAt = 9;
+  google.protobuf.StringValue CreatedBy = 10;
+}
+
+message CampaignMemberResDtoMessage {
+  int32 status = 1;
+  CampaignMemberResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message CampaignMemberPageResDto {
+  repeated CampaignMemberResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message CampaignMemberPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  CampaignMemberPageResDto data = 4;
+}
+
+message CampaignMemberListResDto { repeated CampaignMemberResponse items = 1; }
+
+message CampaignMemberListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  CampaignMemberListResDto data = 4;
+}

@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package api.crm.quote.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Quote.v1.DTO";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateQuoteRequest {
+  string name = 1;
+  string opportunity_id = 2;
+  string status = 3;
+  google.protobuf.Timestamp expiration_date = 4;
+  google.protobuf.StringValue description = 5;
+  // The ERP warehouse every line is taken from when the quote is sent to the ERP.
+  google.protobuf.StringValue warehouse_erp_id = 6;
+  google.protobuf.StringValue warehouse_code = 7;
+}
+
+message UpdateQuoteRequest {
+  string id = 1;
+  string name = 2;
+  string status = 3;
+  google.protobuf.Timestamp expiration_date = 4;
+  google.protobuf.StringValue description = 5;
+  // Not sent keeps the stored warehouse; an empty string removes it.
+  google.protobuf.StringValue warehouse_erp_id = 6;
+  google.protobuf.StringValue warehouse_code = 7;
+}
+
+message GetQuotesRequest {
+  google.protobuf.StringValue opportunity_id = 1;
+}
+
+message QuoteResponse {
+  string id = 1;
+  string name = 2;
+  string opportunity_id = 3;
+  string status = 4;
+  bool is_synced = 5;
+  google.protobuf.Timestamp expiration_date = 6;
+  google.protobuf.StringValue description = 7;
+  google.protobuf.StringValue warehouse_erp_id = 8;
+  google.protobuf.StringValue warehouse_code = 9;
+  // The ERP sales quotation made from this quote by SendToErp: its id, its number, when.
+  google.protobuf.StringValue erp_id = 10;
+  google.protobuf.StringValue erp_no = 11;
+  google.protobuf.Timestamp sent_to_erp_at = 12;
+  // A sales quotation pulled from the ERP (from_erp): read-only, on its account rather than an
+  // opportunity (opportunity_id is empty), priced from price_book_id in currency_code.
+  google.protobuf.StringValue account_id = 13;
+  google.protobuf.StringValue price_book_id = 14;
+  google.protobuf.StringValue currency_code = 15;
+  // The state of the ERP sales quotation, as the ERP names it.
+  google.protobuf.StringValue erp_status = 16;
+  bool from_erp = 17;
+  // The name of account_id, for a quote with no opportunity to name it.
+  google.protobuf.StringValue account_name = 18;
+  // For the list: the sum of the line totals, and the name of opportunity_id.
+  double grand_total = 19;
+  google.protobuf.StringValue opportunity_name = 20;
+  // When the quote was created, for the list's Created column and newest-first order.
+  google.protobuf.Timestamp created_at = 21;
+}
+
+message QuoteResDtoMessage {
+  int32 status = 1;
+  QuoteResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message QuoteListResDto {
+  repeated QuoteResponse items = 1;
+}
+
+message QuoteListResDtoMessage {
+  int32 status = 1;
+  QuoteListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+// One page of Quotes (GetPage): the rows in pageInfo's page, with the totals the list shows.
+message QuotePageResDto {
+  repeated QuoteResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message QuotePageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  QuotePageResDto data = 4;
+}

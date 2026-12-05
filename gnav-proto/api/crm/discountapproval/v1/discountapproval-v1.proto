@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package api.crm.discountapproval.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.DiscountApproval.v1";
+
+import "api/crm/discountapproval/v1/discountapproval-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMDiscountApprovals {
+  rpc GetAll (api.crm.discountapproval.v1.dto.GetDiscountApprovalsRequest) returns (api.crm.discountapproval.v1.dto.DiscountApprovalListResDtoMessage);
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.discountapproval.v1.dto.DiscountApprovalPageResDtoMessage);
+  rpc DecideDiscountApproval (api.crm.discountapproval.v1.dto.DecideDiscountApprovalRequest) returns (api.crm.discountapproval.v1.dto.DiscountApprovalResDtoMessage);
+}

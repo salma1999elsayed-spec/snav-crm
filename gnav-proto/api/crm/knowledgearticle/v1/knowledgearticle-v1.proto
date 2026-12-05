@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package api.crm.knowledgearticle.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.KnowledgeArticle.v1";
+
+import "api/crm/knowledgearticle/v1/knowledgearticle-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMKnowledgeArticles {
+  rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.knowledgearticle.v1.dto.KnowledgeArticleListResDtoMessage);
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.knowledgearticle.v1.dto.KnowledgeArticlePageResDtoMessage);
+  rpc Add (api.crm.knowledgearticle.v1.dto.CreateKnowledgeArticleRequest) returns (api.crm.knowledgearticle.v1.dto.KnowledgeArticleResDtoMessage);
+  rpc Update (api.crm.knowledgearticle.v1.dto.UpdateKnowledgeArticleRequest) returns (api.crm.knowledgearticle.v1.dto.KnowledgeArticleResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+}

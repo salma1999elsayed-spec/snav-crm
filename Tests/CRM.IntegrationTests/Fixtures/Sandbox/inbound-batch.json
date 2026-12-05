@@ -1,0 +1,33 @@
+{
+  "accountId": "{{accountId}}",
+  "messages": [
+    {
+      "id": "{{prefix}}-m3",
+      "threadId": "{{prefix}}-t1",
+      "from": { "handle": "{{handle}}", "name": "Jane Customer" },
+      "text": "Also: can you invoice in SAR?",
+      "timestamp": "{{laterAt}}"
+    },
+    {
+      "id": "{{prefix}}-m2",
+      "threadId": "{{prefix}}-t1",
+      "from": { "handle": "{{handle}}" },
+      "text": "Following up on my question.",
+      "timestamp": "{{sentAt}}"
+    },
+    {
+      "id": "{{prefix}}-m2",
+      "threadId": "{{prefix}}-t1",
+      "from": { "handle": "{{handle}}" },
+      "text": "Following up on my question.",
+      "timestamp": "{{sentAt}}"
+    },
+    {
+      "id": "{{prefix}}-m4",
+      "threadId": "{{prefix}}-t2",
+      "from": { "handle": "{{otherHandle}}", "name": "Omar Buyer" },
+      "text": "Price list please",
+      "timestamp": null
+    }
+  ]
+}

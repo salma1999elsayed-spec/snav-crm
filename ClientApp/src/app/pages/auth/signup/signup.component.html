@@ -1,0 +1,55 @@
+<p-card [header]="sentTo ? 'Check your e-mail' : 'Create your workspace'" styleClass="auth-card">
+  <ng-container *ngIf="sentTo; else signupForm">
+    <p-message severity="success" data-test="sent"
+      [text]="'We sent a confirmation link to ' + sentTo + '. Open it to activate your workspace, then sign in.'"></p-message>
+    <ng-container *ngIf="devConfirmation as dev">
+      <p-message severity="info" data-test="dev-confirmation"
+        text="Development server: no e-mail is sent. Use the link below to confirm the address and activate the workspace."></p-message>
+      <p-button label="Confirm e-mail and activate workspace" styleClass="w-100" data-test="dev-confirm-link"
+        routerLink="/auth/confirm-email" [queryParams]="{ userId: dev.userId, token: dev.token }"></p-button>
+    </ng-container>
+    <p class="hint">No e-mail? Check the spam folder. If the address already has an account, its owner was told instead.</p>
+    <div class="auth-links"><a routerLink="/auth/login">Back to sign in</a></div>
+  </ng-container>
+
+  <ng-template #signupForm>
+    <p-message *ngIf="error" severity="error" [text]="error" data-test="error"></p-message>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label for="companyName">Company name</label>
+        <input pInputText id="companyName" formControlName="companyName" autocomplete="organization" />
+        <small class="p-error" *ngIf="form.controls.companyName.touched && form.controls.companyName.invalid" data-test="companyName-error">
+          {{ fieldError(form.controls.companyName, 'Company name') }}</small>
+      </div>
+      <div class="field">
+        <label for="slug">Workspace address <span class="hint">(optional)</span></label>
+        <input pInputText id="slug" formControlName="slug" placeholder="acme" autocomplete="off" />
+        <span class="hint">Lower-case letters, digits and dashes. Left empty, it is made from the company name.</span>
+        <small class="p-error" *ngIf="form.controls.slug.touched && form.controls.slug.invalid" data-test="slug-error">
+          {{ fieldError(form.controls.slug, 'The workspace address') }}</small>
+      </div>
+      <div class="field">
+        <label for="email">Your e-mail</label>
+        <input pInputText id="email" type="email" formControlName="email" autocomplete="email" />
+        <small class="p-error" *ngIf="form.controls.email.touched && form.controls.email.invalid" data-test="email-error">
+          {{ fieldError(form.controls.email, 'E-mail') }}</small>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <p-password inputId="password" formControlName="password" [feedback]="false" [toggleMask]="true"
+          autocomplete="new-password"></p-password>
+        <small class="p-error" *ngIf="form.controls.password.touched && form.controls.password.invalid" data-test="password-error">
+          {{ fieldError(form.controls.password, 'Password') }}</small>
+        <app-password-rules [value]="form.controls.password.value"></app-password-rules>
+      </div>
+      <div class="field">
+        <label for="displayName">Your name <span class="hint">(optional)</span></label>
+        <input pInputText id="displayName" formControlName="displayName" autocomplete="name" />
+        <small class="p-error" *ngIf="form.controls.displayName.touched && form.controls.displayName.invalid">
+          {{ fieldError(form.controls.displayName, 'Name') }}</small>
+      </div>
+      <p-button type="submit" label="Create workspace" styleClass="w-100" [loading]="busy" [disabled]="busy" data-test="submit"></p-button>
+    </form>
+    <div class="auth-links"><span>Already have an account?</span><a routerLink="/auth/login">Sign in</a></div>
+  </ng-template>
+</p-card>

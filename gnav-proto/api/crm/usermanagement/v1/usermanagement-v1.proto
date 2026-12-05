@@ -1,0 +1,38 @@
+
+syntax = "proto3";
+package api.crm.usermanagement.v1;
+option php_namespace = "App\\Grpc\\Protobuf\\crm\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\crm\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.crm.usermanagement.v1";
+
+import "api/crm/usermanagement/v1/usermanagement-v1-dto.proto";
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+import "google/protobuf/empty.proto";
+
+service CRMUserManagement{
+
+	rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.usermanagement.v1.dto.UserManagementListResDtoMessage);
+	rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+	rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.usermanagement.v1.dto.UserManagementListResDtoMessage);
+	rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+	rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.usermanagement.v1.dto.UserManagementResDtoMessage);
+	rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+	rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.usermanagement.v1.dto.UserManagementPageResDtoMessage);
+	rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+	rpc Add (api.crm.usermanagement.v1.dto.CreateUserManagementRequest) returns (api.crm.usermanagement.v1.dto.UserManagementResDtoMessage);
+
+	rpc Update (api.crm.usermanagement.v1.dto.UpdateUserManagementRequest) returns (api.crm.usermanagement.v1.dto.UserManagementResDtoMessage);
+	rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+
+
+	rpc SyncUserWithEmp (google.protobuf.Empty) returns (api.crm.usermanagement.v1.dto.UserManagementListResDtoMessage);
+	rpc DeleteAllUsersAndDepartmentForDevPropose (google.protobuf.Empty) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+
+
+}
+	

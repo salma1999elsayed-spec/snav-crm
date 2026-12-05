@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package api.crm.productcategory.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.ProductCategory.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+
+// GetAll accepts a "ProductId" filter (a product's categories) and/or a
+// "CategoryId" filter (a category's products).
+
+message CreateProductCategoryRequest {
+  string ProductId = 1;
+  string CategoryId = 2;
+}
+
+message ProductCategoryResponse {
+  google.protobuf.StringValue id = 1;
+  google.protobuf.StringValue ProductId = 2;
+  google.protobuf.StringValue ProductName = 3;
+  google.protobuf.StringValue CategoryId = 4;
+  google.protobuf.StringValue CategoryName = 5;
+  google.protobuf.StringValue CatalogId = 6;
+  google.protobuf.StringValue CatalogName = 7;
+}
+
+message ProductCategoryResDtoMessage {
+  int32 status = 1;
+  ProductCategoryResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message ProductCategoryListResDto { repeated ProductCategoryResponse items = 1; }
+
+message ProductCategoryListResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ProductCategoryListResDto data = 4;
+}
+
+message ProductCategoryPageResDto {
+  repeated ProductCategoryResponse items = 1;
+  api.common.v1.dto.CommonPageInfoResDto pageInfo = 2;
+}
+
+message ProductCategoryPageResDtoMessage {
+  int32 status = 1;
+  google.protobuf.StringValue title = 2;
+  map<string, string> errors = 3;
+  ProductCategoryPageResDto data = 4;
+}

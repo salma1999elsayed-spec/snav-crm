@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package api.crm.casearticle.v1;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.CaseArticle.v1";
+
+import "api/crm/casearticle/v1/casearticle-v1-dto.proto";
+import "api/common/v1/common-dtos.proto";
+
+service CRMCaseArticles {
+  rpc Add (api.crm.casearticle.v1.dto.CreateCaseArticleRequest) returns (api.crm.casearticle.v1.dto.CaseArticleResDtoMessage);
+  rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+  rpc GetAll (api.crm.casearticle.v1.dto.GetCaseArticlesRequest) returns (api.crm.casearticle.v1.dto.CaseArticleListResDtoMessage);
+  rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.casearticle.v1.dto.CaseArticlePageResDtoMessage);
+}

@@ -1,0 +1,147 @@
+<div class="p-4" style="background:var(--brand-surface-subtle);min-height:100vh;">
+
+  <!-- ══ BREADCRUMB ══ -->
+  <div class="mb-3" style="font-size:13px;color:var(--brand-text-secondary);">
+    <span class="text-primary" style="cursor:pointer;"
+          (click)="router.navigate(['/crm/leads/campaigns'])">
+      Campaign
+    </span>
+    <span class="mx-2">›</span>
+    <span class="text-primary" style="cursor:pointer;"
+          (click)="goBack()">
+      {{ campaign?.name }}
+    </span>
+  </div>
+
+  <!-- ══ HEADER ══ -->
+  <h2 class="fw-bold mb-4">Campaign Hierarchy</h2>
+
+  <div *ngIf="loading" class="bg-white border-round shadow-sm p-5 text-center text-muted" data-test="hierarchy-loading">
+    <i class="pi pi-spin pi-spinner me-2"></i>Loading campaign hierarchy…
+  </div>
+  <div *ngIf="error && !loading" class="bg-white border-round shadow-sm p-4 text-center" role="alert" data-test="hierarchy-error">
+    <p class="mb-2" style="color:var(--brand-danger);">The campaign hierarchy could not be read from the server: {{ error }}</p>
+    <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="load()"></button>
+  </div>
+
+  <!-- ══ TABLE ══ -->
+  <div class="bg-white border-round shadow-sm" *ngIf="!loading && !error">
+    <table class="w-100 sf-table">
+      <thead>
+        <tr>
+          <th>Campaign Name</th>
+          <th>Start Date</th>
+          <th>End Date</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th title="This campaign and its sub-campaigns">Members</th>
+          <th title="This campaign and its sub-campaigns">Responses</th>
+          <th title="This campaign and its sub-campaigns">Budgeted Cost</th>
+          <th title="This campaign and its sub-campaigns">Actual Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container
+          *ngTemplateOutlet="treeRow; context: { $implicit: hierarchyTree, level: 0 }">
+        </ng-container>
+      </tbody>
+    </table>
+
+    <div *ngIf="hierarchyTree.length === 0" class="text-center py-4 text-muted">
+      No hierarchy data found.
+    </div>
+  </div>
+</div>
+
+<!-- ══ RECURSIVE TREE ROW TEMPLATE ══ -->
+<ng-template #treeRow let-nodes let-level="level">
+  <ng-container *ngFor="let node of nodes">
+    <tr [style.background]="node.isCurrent ? 'var(--brand-primary-tint)' : ''"
+        style="cursor:pointer;">
+      <td [style.padding-left]="(16 + level * 24) + 'px'">
+        <div class="d-flex align-items-center gap-2">
+          <!-- Indent arrow for children -->
+          <i *ngIf="level > 0" class="pi pi-arrow-right"
+             style="font-size:10px;color:var(--brand-text-disabled);"></i>
+
+          <!-- Campaign icon -->
+          <div style="width:24px;height:24px;border-radius:50%;
+                      background:#e8f0fe;display:flex;align-items:center;
+                      justify-content:center;flex-shrink:0;">
+            <i class="pi pi-megaphone" style="font-size:11px;color:var(--brand-primary);"></i>
+          </div>
+
+          <!-- Campaign name with hover -->
+          <span class="text-primary fw-bold"
+                style="font-size:13px;"
+                (click)="goToCampaign(node)"
+                (mouseenter)="showHover($event, node)"
+                (mouseleave)="hideHover()">
+            {{ node.name }}
+          </span>
+
+          <!-- Current badge -->
+          <span *ngIf="node.isCurrent"
+                class="badge"
+                style="background:var(--brand-primary-tint);color:var(--brand-primary);
+                       font-size:10px;padding:2px 8px;border-radius:10px;">
+            current
+          </span>
+        </div>
+      </td>
+      <td style="font-size:13px;color:var(--brand-text);">
+        {{ node.startDate ? (node.startDate | crmDate:'M/d/yyyy') : '' }}
+      </td>
+      <td style="font-size:13px;color:var(--brand-text);">
+        {{ node.endDate ? (node.endDate | crmDate:'M/d/yyyy') : '' }}
+      </td>
+      <td style="font-size:13px;color:var(--brand-text);">{{ node.type || '—' }}</td>
+      <td>
+        <span class="sf-status-badge" [ngClass]="getStatusClass(node.status)">
+          {{ node.status }}
+        </span>
+      </td>
+      <td style="font-size:13px;color:var(--brand-text);">{{ totalsFor(node).totalMembers }}</td>
+      <td style="font-size:13px;color:var(--brand-text);">{{ totalsFor(node).responses }}</td>
+      <td style="font-size:13px;color:var(--brand-text);">{{ totalsFor(node).budgetedCost | currency:'USD':'symbol':'1.2-2' }}</td>
+      <td style="font-size:13px;color:var(--brand-text);">{{ totalsFor(node).actualCost | currency:'USD':'symbol':'1.2-2' }}</td>
+    </tr>
+
+    <!-- Recursive children -->
+    <ng-container *ngIf="node.children?.length > 0">
+      <ng-container
+        *ngTemplateOutlet="treeRow; context: { $implicit: node.children, level: level + 1 }">
+      </ng-container>
+    </ng-container>
+  </ng-container>
+</ng-template>
+
+<!-- ══ HOVER POPUP ══ -->
+<div *ngIf="hoveredCampaign"
+     class="shadow-lg border-round bg-white p-3"
+     style="position:fixed;z-index:9999;min-width:220px;
+            pointer-events:none;border:1px solid #e5e7eb;"
+     [style.left.px]="hoverPosition.x"
+     [style.top.px]="hoverPosition.y">
+  <div class="d-flex align-items-center gap-2 mb-2">
+    <div style="width:28px;height:28px;border-radius:50%;
+                background:#e8f0fe;display:flex;align-items:center;justify-content:center;">
+      <i class="pi pi-megaphone" style="font-size:12px;color:var(--brand-primary);"></i>
+    </div>
+    <span class="fw-bold" style="font-size:13px;">{{ hoveredCampaign.name }}</span>
+  </div>
+  <div class="row g-1" style="font-size:12px;">
+    <div class="col-6 text-muted">Type</div>
+    <div class="col-6">{{ hoveredCampaign.type || '—' }}</div>
+    <div class="col-6 text-muted">Status</div>
+    <div class="col-6">{{ hoveredCampaign.status }}</div>
+    <div class="col-6 text-muted">Start Date</div>
+    <div class="col-6">
+      {{ hoveredCampaign.startDate ? (hoveredCampaign.startDate | crmDate:'M/d/yyyy') : '—' }}
+    </div>
+    <div class="col-6 text-muted">End Date</div>
+    <div class="col-6">
+      {{ hoveredCampaign.endDate ? (hoveredCampaign.endDate | crmDate:'M/d/yyyy') : '—' }}
+    </div>
+  </div>
+</div>

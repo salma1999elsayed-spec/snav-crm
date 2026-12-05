@@ -1,0 +1,221 @@
+// Shared list header + toolbar styling, matching the Opportunities list look.
+// @use this partial from a list page's component .scss so its header/toolbar renders
+// identically. Visual only — each page keeps its own actions/handlers.
+//
+// Usage:  @use 'src/app/pages/CRM/shared/crm-list-toolbar';
+
+$blue: var(--brand-primary);
+$blue-light: var(--brand-primary-tint);
+$border: var(--brand-border);
+$text: var(--brand-text);
+$text-light: var(--brand-text-secondary);
+$bg: var(--brand-surface-subtle);
+$white: #fff;
+$danger: var(--brand-danger);
+
+/* ── Page Header ─────────────────────────────── */
+.page-header {
+  background: $white;
+  padding: 12px 20px 0;
+  border-bottom: 1px solid $border;
+}
+
+.breadcrumb {
+  font-size: 11px;
+  color: $text-light;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-bottom: 4px;
+}
+
+.page-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: $white;
+
+  svg { width: 22px; height: 22px; }
+  i.pi { font-size: 18px; color: $white; }
+
+  // Colour variants per module (matches the icon tiles).
+  &.leads-icon    { background: var(--brand-warning); }
+  &.contacts-icon { background: var(--brand-success); }
+  &.accounts-icon { background: #3B5998; }
+  &.calendar-icon  { background: var(--brand-secondary); }
+  &.campaigns-icon { background: var(--brand-secondary); }
+  &.opps-icon      { background: var(--brand-warning); }
+}
+
+.title-area {
+  position: relative;
+  flex: 1;
+}
+
+.list-view-selector {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+
+  h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: $text;
+    line-height: 1;
+    margin: 0;
+  }
+
+  .dropdown-caret {
+    font-size: 12px;
+    color: $blue;
+    margin-top: 2px;
+  }
+}
+
+.record-count {
+  font-size: 12px;
+  color: $text-light;
+  padding: 6px 0 8px;
+}
+
+/* ── Toolbar ─────────────────────────────────── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px;
+  background: $white;
+  border-bottom: 1px solid $border;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.toolbar-left, .toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+// .toolbar wraps, and space-between leaves a lone item on the second line sitting at the left —
+// which is how the Contacts icons and action buttons ended up under the search box instead of at
+// the right edge. An auto margin claims the free space before justify-content is applied, so this
+// side stays right whether or not the row wrapped. On a row that does fit, space-between already
+// put it there, so nothing moves.
+.toolbar-right {
+  margin-left: auto;
+}
+
+.search-list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid $border;
+  border-radius: 4px;
+  padding: 5px 10px;
+  background: $white;
+  transition: border-color .15s;
+
+  &:focus-within { border-color: $blue; }
+
+  svg { width: 14px; height: 14px; }
+  i.pi { font-size: 13px; color: var(--brand-text-disabled); }
+
+  input {
+    border: none;
+    outline: none;
+    font-size: 13px;
+    color: $text;
+    width: 200px;
+    background: transparent;
+    &::placeholder { color: var(--brand-text-disabled); }
+  }
+}
+
+.icon-toolbar-btn {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border: 1px solid $border;
+  background: $white;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .1s, border-color .1s;
+
+  svg { width: 16px; height: 16px; }
+  i.pi { font-size: 15px; color: $text-light; }
+
+  &:hover { background: $blue-light; border-color: $blue; }
+  &.active { background: $blue-light; border-color: $blue; }
+  &.spinning i.pi { animation: crm-toolbar-spin 1s linear infinite; }
+}
+
+@keyframes crm-toolbar-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Header action buttons */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  padding: 7px 16px;
+  background: $blue;
+  color: $white;
+  border: none;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s;
+
+  &:hover { background: var(--brand-primary-hover); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+  &.small { padding: 5px 12px; font-size: 12px; }
+}
+
+.btn-secondary {
+  padding: 7px 16px;
+  background: $white;
+  color: $text;
+  border: 1px solid $border;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s;
+
+  &:hover { background: $bg; }
+}
+
+.btn-danger {
+  padding: 7px 16px;
+  background: $white;
+  color: $danger;
+  border: 1px solid $danger;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s;
+
+  &:hover { background: var(--brand-danger-tint); }
+}

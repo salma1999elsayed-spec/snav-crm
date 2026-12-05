@@ -1,0 +1,4 @@
+<button class="p-link layout-topbar-button shadow-sm"  (click)="notificationMenu.toggle($event)">
+  <i class="pi pi-bell"></i>
+</button>
+<p-menu #notificationMenu [model]="items" [styleClass]="'bg-glass'" [popup]="true"></p-menu>

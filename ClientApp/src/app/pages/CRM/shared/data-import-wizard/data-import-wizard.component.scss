@@ -1,0 +1,214 @@
+/* Mirrors the tokens used by lead-list / contact-list: var(--brand-border) borders,
+   var(--brand-surface-subtle) section fills, var(--brand-primary) accent, var(--brand-danger) error. Component styles are scoped, so
+   field-error / field-error-msg are redefined here rather than inherited. */
+
+:host {
+  display: block;
+}
+
+.extra-small {
+  font-size: 0.7rem;
+}
+
+// ── step rail ────────────────────────────────────────────────────────────────
+.diw-steps {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.diw-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 140px;
+  min-width: 120px;
+  padding: 8px 12px;
+  border: 1px solid var(--brand-border);
+  border-radius: 4px;
+  background: #fff;
+  font-size: 0.75rem;
+  color: var(--brand-text-secondary);
+
+  &.active {
+    border-color: var(--brand-primary);
+    background: var(--brand-primary-tint);
+    color: var(--brand-primary);
+    font-weight: 700;
+  }
+
+  &.done {
+    border-color: var(--brand-success-tint);
+    background: #f4fbf4;
+    color: var(--brand-success);
+  }
+}
+
+.diw-step-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--brand-border);
+  color: var(--brand-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  flex-shrink: 0;
+
+  .diw-step.active & { background: var(--brand-primary); color: #fff; }
+  .diw-step.done & { background: var(--brand-success); color: #fff; }
+}
+
+.diw-step-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// ── dropzone ─────────────────────────────────────────────────────────────────
+.diw-dropzone {
+  border: 2px dashed var(--brand-text-disabled);
+  border-radius: 6px;
+  background: var(--brand-surface-hover);
+  padding: 28px 16px;
+  text-align: center;
+  transition: border-color .15s, background .15s;
+
+  &:hover {
+    border-color: var(--brand-primary);
+    background: var(--brand-primary-tint);
+  }
+
+  i.pi-cloud-upload {
+    font-size: 2.2rem;
+    color: var(--brand-primary);
+    opacity: .8;
+  }
+}
+
+// ── tables ───────────────────────────────────────────────────────────────────
+.diw-table-wrap {
+  border: 1px solid var(--brand-border);
+  border-radius: 4px;
+  /* Wide imports are normal; scroll the table, never the dialog body sideways. */
+  overflow-x: auto;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.diw-preview,
+.diw-mapping,
+.diw-errors {
+  font-size: 0.75rem;
+  white-space: nowrap;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--brand-surface-subtle);
+    border-bottom: 1px solid var(--brand-border);
+    font-weight: 700;
+    color: var(--brand-text);
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    font-size: 0.68rem;
+    padding: 8px 10px;
+  }
+
+  tbody td {
+    padding: 8px 10px;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--brand-surface-subtle);
+  }
+}
+
+.diw-mapping,
+.diw-errors {
+  white-space: normal;
+}
+
+// ── badges ───────────────────────────────────────────────────────────────────
+.diw-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.diw-badge-ok    { background: var(--brand-success-tint); color: var(--brand-success); border-color: var(--brand-success-tint); }
+.diw-badge-bad   { background: var(--brand-danger-tint); color: var(--brand-danger); border-color: var(--brand-danger-tint); }
+.diw-badge-info  { background: var(--brand-primary-tint); color: var(--brand-primary); border-color: var(--brand-primary-tint-strong); }
+.diw-badge-muted { background: var(--brand-surface-subtle); color: var(--brand-text-secondary); border-color: var(--brand-border); }
+
+// ── alerts ───────────────────────────────────────────────────────────────────
+.diw-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  border: 1px solid transparent;
+}
+
+.diw-alert-error { background: var(--brand-danger-tint); border-color: var(--brand-danger-tint); color: var(--brand-danger); }
+.diw-alert-warn  { background: var(--brand-warning-tint); border-color: var(--brand-warning-tint); color: var(--brand-warning); }
+
+.diw-warn-msg {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.68rem;
+  color: var(--brand-warning);
+}
+
+// ── validation classes, matching the project's convention ────────────────────
+input.field-error,
+textarea.field-error {
+  border: 1px solid var(--brand-danger) !important;
+  background-color: var(--brand-danger-tint);
+}
+
+/* p-dropdown draws its border on an inner element, so the host class has to reach in. */
+::ng-deep p-dropdown.field-error .p-dropdown {
+  border-color: var(--brand-danger) !important;
+  background-color: var(--brand-danger-tint);
+}
+
+.field-error-msg {
+  color: var(--brand-danger);
+  font-size: 11px;
+  display: block;
+  margin-top: 4px;
+}
+
+// ── responsive ───────────────────────────────────────────────────────────────
+@media (max-width: 600px) {
+  .diw-step-label { display: none; }
+  .diw-step { flex: 0 0 auto; min-width: 0; padding: 8px; }
+}
+
+.diw-alert-info {
+  background: var(--brand-primary-tint);
+  border: 1px solid #c7d7fe;
+  color: var(--brand-primary-hover);
+}
+
+.diw-match {
+  border-top: 1px solid var(--brand-border);
+  padding-top: 12px;
+}
+
+// The wizard's secondary action used this class with nothing defining it, so Back/Cancel came
+// out as default PrimeNG buttons beside the styled primary one. Copied from account-detail.
+.sf-btn-outline {
+  background: #fff;
+  border: 1px solid var(--brand-border);
+  color: var(--brand-text);
+
+  &:hover { background: var(--brand-surface-hover); }
+}

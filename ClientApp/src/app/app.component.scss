@@ -1,0 +1,14 @@
+.global-loading {
+	position: fixed;
+	inset: 0;
+	z-index: 1100;
+	pointer-events: none;
+	background: linear-gradient(90deg, transparent 0%, rgba(14, 116, 144, .18) 50%, transparent 100%);
+	background-size: 200% 100%;
+	animation: loading-sweep 1.2s linear infinite;
+}
+
+@keyframes loading-sweep {
+	from { background-position: 200% 0; }
+	to { background-position: -200% 0; }
+}

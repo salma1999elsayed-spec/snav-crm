@@ -1,0 +1,327 @@
+<div class="case-detail">
+  <p-toast></p-toast>
+
+  <div class="case-detail__header">
+    <div class="case-detail__crumb">
+      <a [routerLink]="['/crm/leads/service']">Cases</a>
+      <i class="pi pi-angle-right"></i>
+      <span>{{ record?.caseNumber || 'Case' }}</span>
+    </div>
+    <div class="case-detail__title-row" *ngIf="record">
+      <h1>{{ record.subject }}</h1>
+      <span class="badge" [ngClass]="'badge--' + statusSlug(record.status)">{{ record.status }}</span>
+    </div>
+    <div class="case-detail__actions">
+      <button pButton label="Back to Cases" icon="pi pi-arrow-left" class="p-button-text p-button-secondary"
+        [routerLink]="['/crm/leads/service']"></button>
+      <ng-container *ngIf="record && !editing">
+        <button pButton label="Edit" icon="pi pi-pencil" class="p-button-outlined p-button-secondary" [disabled]="saving"
+          (click)="startEdit()"></button>
+        <button pButton label="Close Case" icon="pi pi-check-circle" class="p-button-outlined p-button-success"
+          [disabled]="record.status === 'Closed' || saving" [loading]="saving"
+          [pTooltip]="record.status === 'Closed' ? 'This case is already closed' : ''"
+          (click)="closeCase()"></button>
+        <!-- Change Owner, Change Status, Delete and Escalate: one ▾, as on every record page. -->
+        <button pButton type="button" icon="pi pi-chevron-down" class="p-button-outlined p-button-secondary" aria-label="More actions"
+          data-test="record-more" [disabled]="saving" (click)="moreMenu.toggle($event)"></button>
+        <p-menu #moreMenu [model]="moreActions" [popup]="true" appendTo="body"></p-menu>
+        <crm-bulk-status-dialog [(visible)]="showStatusDialog" recordLabel="case" records="cases"
+          [options]="statusDialogOptions" [ids]="[record.id]" [names]="statusDialogNames" [apply]="applyStatusFromDialog"></crm-bulk-status-dialog>
+        <crm-case-delete-dialog [kase]="record" [(visible)]="showDeleteCase" (deleted)="onCaseDeleted()"></crm-case-delete-dialog>
+      </ng-container>
+      <ng-container *ngIf="record && editing">
+        <button pButton label="Cancel" class="p-button-text p-button-secondary" [disabled]="saving" (click)="cancelEdit()"></button>
+        <button pButton label="Save" icon="pi pi-check" class="p-button-primary" [loading]="saving" [disabled]="saving"
+          (click)="saveEdit()"></button>
+      </ng-container>
+    </div>
+  </div>
+
+  <div class="case-detail__empty" *ngIf="loading && !record" data-test="case-loading">
+    <i class="pi pi-spin pi-spinner"></i>
+    <p>Loading the case…</p>
+  </div>
+
+  <div class="case-detail__empty" *ngIf="loadError && !loading" role="alert" data-test="case-error">
+    <i class="pi pi-times-circle" style="color:var(--brand-danger);"></i>
+    <p>The case could not be read from the server.</p>
+    <p class="case-detail__article-meta">{{ loadError }}</p>
+    <button pButton label="Try again" icon="pi pi-refresh" class="p-button-outlined p-button-sm" (click)="load()"></button>
+  </div>
+
+  <!-- ══ STATUS PATH ══ -->
+  <div class="case-path" *ngIf="record">
+    <div class="case-path__stage" *ngFor="let s of statusPath; let i = index"
+      [class.case-path__stage--done]="i < currentStatusIndex"
+      [class.case-path__stage--current]="i === currentStatusIndex"
+      [pTooltip]="'Set status to ' + s.label" tooltipPosition="bottom"
+      (click)="selectStatus(s.value)">
+      <i class="pi pi-check" *ngIf="i < currentStatusIndex"></i>
+      <span>{{ s.label }}</span>
+    </div>
+  </div>
+
+  <div class="case-detail__empty" *ngIf="loaded && !record && !loading && !loadError">
+    <i class="pi pi-exclamation-circle"></i>
+    <p>This case could not be found. It may have been deleted.</p>
+    <button pButton label="Back to Cases" [routerLink]="['/crm/leads/service']"></button>
+  </div>
+
+  <!-- ══ 70/30 BODY ══ -->
+  <div class="case-detail__grid" *ngIf="record">
+
+    <!-- ══ MAIN (70%) ══ -->
+    <div class="case-detail__main">
+      <div class="case-detail__panel">
+        <h3>Case Information</h3>
+        <div class="case-detail__row">
+          <div class="case-detail__field">
+            <label>Case Number</label>
+            <span class="case-detail__readonly">{{ record.caseNumber }}</span>
+          </div>
+          <div class="case-detail__field">
+            <label>Case Owner</label>
+            <span class="case-detail__readonly">{{ ownerName }}</span>
+          </div>
+        </div>
+        <div class="case-detail__row">
+          <div class="case-detail__field">
+            <label>{{ editing ? '* ' : '' }}Status</label>
+            <p-dropdown *ngIf="editing" [options]="statusOptions" [(ngModel)]="form.status" styleClass="w-full"></p-dropdown>
+            <span *ngIf="!editing" class="case-detail__readonly">{{ record.status }}</span>
+          </div>
+          <div class="case-detail__field">
+            <label>Priority</label>
+            <p-dropdown *ngIf="editing" [options]="priorityOptions" [(ngModel)]="form.priority" styleClass="w-full"></p-dropdown>
+            <span *ngIf="!editing" class="case-detail__readonly">{{ record.priority || '—' }}</span>
+          </div>
+        </div>
+        <div class="case-detail__row">
+          <div class="case-detail__field">
+            <label>Case Origin</label>
+            <p-dropdown *ngIf="editing" [options]="originOptions" [(ngModel)]="form.origin" styleClass="w-full"></p-dropdown>
+            <span *ngIf="!editing" class="case-detail__readonly">{{ record.origin || '—' }}</span>
+          </div>
+          <div class="case-detail__field">
+            <label>Date/Time Opened</label>
+            <span class="case-detail__readonly">{{ record.createdDate ? (record.createdDate | crmDate:'medium') : '—' }}</span>
+          </div>
+        </div>
+        <div class="case-detail__row">
+          <div class="case-detail__field">
+            <label for="cd-queue">Queue</label>
+            <p-dropdown *ngIf="editing" inputId="cd-queue" [options]="queueOptions" [(ngModel)]="form.queueId" styleClass="w-full"
+              placeholder="None"></p-dropdown>
+            <span *ngIf="!editing" class="case-detail__readonly" data-testid="case-queue">{{ record.queueName || '—' }}</span>
+          </div>
+          <div class="case-detail__field"></div>
+        </div>
+      </div>
+
+      <div class="case-detail__panel">
+        <h3>Contact Information</h3>
+        <div class="case-detail__row">
+          <div class="case-detail__field">
+            <label>Contact Name</label>
+            <a *ngIf="contactLinkId; else contactPlain"
+              class="case-detail__link" [routerLink]="['/crm/leads/contact-detail', contactLinkId]">
+              {{ contactLabel }}
+            </a>
+            <ng-template #contactPlain>
+              <span class="case-detail__readonly">{{ record.contactName || '—' }}</span>
+            </ng-template>
+          </div>
+          <div class="case-detail__field">
+            <label>Account Name</label>
+            <a *ngIf="accountLinkId; else accountPlain"
+              class="case-detail__link" [routerLink]="['/crm/leads/account-detail', accountLinkId]">
+              {{ accountLabel }}
+            </a>
+            <ng-template #accountPlain>
+              <span class="case-detail__readonly">{{ record.accountName || '—' }}</span>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+
+      <div class="case-detail__panel">
+        <h3>Description Information</h3>
+        <div class="case-detail__field case-detail__field--full">
+          <label>{{ editing ? '* ' : '' }}Subject</label>
+          <input *ngIf="editing" type="text" pInputText class="w-full" [(ngModel)]="form.subject" />
+          <span *ngIf="!editing" class="case-detail__readonly">{{ record.subject }}</span>
+        </div>
+        <div class="case-detail__field case-detail__field--full mt-2">
+          <label>Description</label>
+          <textarea *ngIf="editing" pInputTextarea class="w-full" rows="4" [(ngModel)]="form.description"></textarea>
+          <crm-description *ngIf="!editing" [text]="record.description || ''" placeholder="—"></crm-description>
+        </div>
+      </div>
+
+      <!-- Escalation history: each time the case was raised above its owner, and why -->
+      <div class="case-detail__panel case-detail__escalations" *ngIf="escalationsLoading || escalationsError || escalations.length">
+        <h3>Escalations <span class="case-detail__count" *ngIf="!escalationsLoading && !escalationsError">{{ escalations.length }}</span></h3>
+        <div class="case-detail__feed-empty" *ngIf="escalationsLoading" data-test="escalations-loading">
+          <i class="pi pi-spin pi-spinner"></i> Loading escalations…
+        </div>
+        <div class="case-detail__feed-empty" *ngIf="escalationsError && !escalationsLoading" role="alert" data-test="escalations-error">
+          The escalations could not be read from the server: {{ escalationsError }}
+          <a href="javascript:void(0)" (click)="loadEscalations()">Try again</a>
+        </div>
+        <ng-container *ngIf="!escalationsLoading && !escalationsError">
+          <div class="case-detail__escalation" *ngFor="let e of escalations">
+            <div class="case-detail__escalation-head">
+              <i class="pi pi-arrow-up"></i>
+              <strong>{{ e.escalatedTo || 'Escalated' }}</strong>
+              <span class="case-detail__feed-date">{{ e.escalatedAt ? (e.escalatedAt | crmDate:'medium') : '' }}</span>
+            </div>
+            <div class="case-detail__article-meta" *ngIf="e.escalatedFrom">by {{ e.escalatedFrom }}</div>
+            <crm-description class="case-detail__feed-text" *ngIf="e.reason" [text]="e.reason"></crm-description>
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- Notes and files: kept on the server for every user working the case -->
+      <div class="case-detail__panel">
+        <crm-record-notes recordType="case" [recordId]="caseId" [limit]="0"></crm-record-notes>
+      </div>
+      <div class="case-detail__panel">
+        <crm-record-files recordType="case" [recordId]="caseId"></crm-record-files>
+      </div>
+
+    </div>
+
+    <!-- ══ SIDEBAR (30%) — Knowledge & Activity ══ -->
+    <div class="case-detail__side">
+      <!-- Knowledge: articles attached to the case, and published ones that match its subject -->
+      <div class="case-detail__panel">
+        <h3>Knowledge <span class="case-detail__count" *ngIf="!articlesLoading && !articlesError">{{ attachedArticles.length }}</span></h3>
+
+        <div class="case-detail__feed-empty" *ngIf="articlesLoading" data-test="articles-loading">
+          <i class="pi pi-spin pi-spinner"></i> Loading articles…
+        </div>
+        <div class="case-detail__feed-empty" *ngIf="articlesError && !articlesLoading" role="alert" data-test="articles-error">
+          The articles could not be read from the server: {{ articlesError }}
+          <a href="javascript:void(0)" (click)="loadArticles()">Try again</a>
+        </div>
+
+        <ng-container *ngIf="!articlesLoading && !articlesError">
+          <div class="case-detail__feed-empty" *ngIf="attachedArticles.length === 0">
+            No article attached yet.
+          </div>
+          <div class="case-detail__article" *ngFor="let a of attachedArticles; trackBy: trackByLink">
+            <div class="case-detail__article-head">
+              <button type="button" class="case-detail__article-title" (click)="toggleArticle(a.link.articleId)"
+                [attr.aria-expanded]="openArticleId === a.link.articleId">
+                <i class="pi" [ngClass]="openArticleId === a.link.articleId ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+                {{ a.article?.title || a.link.title || 'Article no longer available' }}
+              </button>
+              <button pButton type="button" icon="pi pi-times" class="p-button-text p-button-secondary p-button-sm"
+                pTooltip="Detach" aria-label="Detach article" [disabled]="articleBusy" (click)="detachArticle(a)"></button>
+            </div>
+            <div class="case-detail__article-meta" *ngIf="a.article?.articleNumber">{{ a.article?.articleNumber }}</div>
+            <div class="case-detail__article-body" *ngIf="openArticleId === a.link.articleId && a.article">
+              <p *ngIf="a.article.summary"><strong>{{ a.article.summary }}</strong></p>
+              <p class="case-detail__article-text crm-text-wrap">{{ a.article.body }}</p>
+            </div>
+          </div>
+
+          <ng-container *ngIf="suggestedArticles.length">
+            <label class="case-detail__composer-sublabel mt-2">Suggested articles</label>
+            <div class="case-detail__article case-detail__article--suggested" *ngFor="let article of suggestedArticles">
+              <div class="case-detail__article-head">
+                <button type="button" class="case-detail__article-title" (click)="toggleArticle(article.id)"
+                  [attr.aria-expanded]="openArticleId === article.id">
+                  <i class="pi" [ngClass]="openArticleId === article.id ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+                  {{ article.title }}
+                </button>
+                <button pButton type="button" label="Attach" icon="pi pi-paperclip"
+                  class="p-button-outlined p-button-sm" [disabled]="articleBusy" (click)="attachArticle(article)"></button>
+              </div>
+              <div class="case-detail__article-body" *ngIf="openArticleId === article.id">
+                <p *ngIf="article.summary"><strong>{{ article.summary }}</strong></p>
+                <p class="case-detail__article-text crm-text-wrap">{{ article.body }}</p>
+              </div>
+            </div>
+          </ng-container>
+        </ng-container>
+        <a class="case-detail__link" style="font-size:12px;" [routerLink]="['/crm/leads/knowledge']">Open the knowledge base</a>
+      </div>
+
+      <div class="case-detail__panel">
+        <h3>Activity</h3>
+        <div class="case-detail__quick-actions">
+          <button pButton label="Log a Call" icon="pi pi-phone" class="p-button-outlined p-button-secondary p-button-sm"
+            [disabled]="savingActivity" (click)="openComposer('Call')"></button>
+          <button pButton label="New Task" icon="pi pi-check-square" class="p-button-outlined p-button-secondary p-button-sm"
+            [disabled]="savingActivity" (click)="openComposer('Task')"></button>
+        </div>
+        <crm-activity-dialogs #activityDialogs [context]="activityContext" [saving]="savingActivity"
+          (save)="onActivitySave($event)"></crm-activity-dialogs>
+
+        <div class="case-detail__feed">
+          <div class="case-detail__feed-empty" *ngIf="activitiesLoading" data-test="activities-loading">
+            <i class="pi pi-spin pi-spinner"></i> Loading activity…
+          </div>
+          <div class="case-detail__feed-empty" *ngIf="activitiesError && !activitiesLoading" role="alert" data-test="activities-error">
+            The activity could not be read from the server: {{ activitiesError }}
+            <a href="javascript:void(0)" (click)="loadActivities()">Try again</a>
+          </div>
+          <ng-container *ngIf="!activitiesLoading && !activitiesError">
+            <div class="case-detail__feed-empty" *ngIf="feedEntries.length === 0">
+              No activity logged yet.
+            </div>
+            <div class="case-detail__feed-item" *ngFor="let entry of feedEntries">
+              <i [class]="feedIcon(entry.type)"></i>
+              <div class="case-detail__feed-body">
+                <div class="case-detail__feed-head">
+                  <span class="case-detail__feed-badge" [ngClass]="'case-detail__feed-badge--' + entry.type.toLowerCase()">
+                    {{ entry.type }}
+                  </span>
+                  <span class="case-detail__feed-author">{{ feedByLine(entry) }}</span>
+                  <span class="case-detail__feed-date">{{ entry.date ? (entry.date | crmDate:'short') : '' }}</span>
+                </div>
+                <div class="case-detail__feed-subject crm-text-break">{{ entry.subject }}</div>
+                <crm-description class="case-detail__feed-text" [text]="entry.body" [lines]="4"></crm-description>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p-dialog [(visible)]="showEscalation" header="Escalate Case" [modal]="true" [style]="{ width: '460px' }"
+  [draggable]="false" [closable]="!escalating" appendTo="body">
+  <div class="case-detail__composer" style="margin-top:0;">
+    <label class="case-detail__composer-sublabel">* Escalate to</label>
+    <p-dropdown [options]="escalationTargets" [(ngModel)]="escalateTo" optionLabel="name" optionValue="name"
+      [filter]="true" filterBy="name" [editable]="true" placeholder="Choose or type who takes it over"
+      styleClass="w-full" appendTo="body"></p-dropdown>
+    <label class="case-detail__composer-sublabel">* Reason</label>
+    <textarea pInputTextarea class="w-full" rows="3" [(ngModel)]="escalationReason"
+      placeholder="Why does this case need someone above its owner?"></textarea>
+    <small class="text-muted">The case moves to Escalated, its owner is notified and the account is emailed.</small>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary" [disabled]="escalating" (click)="showEscalation = false"></button>
+    <button pButton label="Escalate" icon="pi pi-arrow-up" class="p-button-danger" [loading]="escalating"
+      [disabled]="escalating || !escalateTo.trim() || !escalationReason.trim()" (click)="confirmEscalation()"></button>
+  </ng-template>
+</p-dialog>
+
+<p-dialog [(visible)]="showChangeOwner" header="Change Case Owner" [modal]="true" [style]="{ width: '460px' }"
+  [draggable]="false" [closable]="!saving" appendTo="body">
+  <div class="case-detail__composer" style="margin-top:0;">
+    <label class="case-detail__composer-sublabel" for="cd-owner">* New Owner</label>
+    <p-dropdown inputId="cd-owner" [options]="ownerUsers" [(ngModel)]="newOwnerId" optionLabel="name" optionValue="id"
+      [filter]="true" filterBy="name,email" [loading]="loadingOwners" placeholder="Search users..."
+      emptyMessage="No users found" styleClass="w-full" appendTo="body"></p-dropdown>
+  </div>
+  <ng-template pTemplate="footer">
+    <button pButton label="Cancel" class="p-button-text p-button-secondary" [disabled]="saving" (click)="showChangeOwner = false"></button>
+    <button pButton label="Change Owner" icon="pi pi-user-edit" [loading]="saving" [disabled]="!newOwnerId || saving"
+      (click)="confirmChangeOwner()"></button>
+  </ng-template>
+</p-dialog>

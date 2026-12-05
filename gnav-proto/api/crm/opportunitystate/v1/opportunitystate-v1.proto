@@ -1,0 +1,35 @@
+
+	syntax = "proto3";
+	package api.crm.opportunitystate.v1;
+	option php_namespace = "App\\Grpc\\Protobuf\\crm\\v1";
+	option php_metadata_namespace = "App\\Grpc\\Protobuf\\crm\\v1\\GPBMetadata";
+	option csharp_namespace = "App.Grpc.Protobuf.crm.opportunitystate.v1";
+
+	import "api/crm/opportunitystate/v1/opportunitystate-v1-dto.proto";
+	import "google/protobuf/wrappers.proto";
+	import "api/common/v1/common-dtos.proto";
+
+	service CRMOpportunityState{
+
+		rpc GetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.crm.opportunitystate.v1.dto.OpportunityStateListResDtoMessage);
+		rpc LookupGetAll (api.common.v1.dto.CommonGetAllReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+		rpc GetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.crm.opportunitystate.v1.dto.OpportunityStateListResDtoMessage);
+		rpc LookupGetAllByIds (api.common.v1.dto.CommonActionByIdsReqDto) returns (api.common.v1.dto.CommonLookupListResDtoMessage);
+
+		rpc GetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.crm.opportunitystate.v1.dto.OpportunityStateResDtoMessage);
+		rpc LookupGetById (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommonLookupResDtoMessage);
+
+		rpc GetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.crm.opportunitystate.v1.dto.OpportunityStatePageResDtoMessage);
+		rpc LookupGetPage (api.common.v1.dto.CommonGetPageReqDto) returns (api.common.v1.dto.CommonLookupPageResDtoMessage);
+
+		rpc Add (api.crm.opportunitystate.v1.dto.CreateOpportunityStateRequest) returns (api.crm.opportunitystate.v1.dto.OpportunityStateResDtoMessage);
+
+		rpc Update (api.crm.opportunitystate.v1.dto.UpdateOpportunityStateRequest) returns (api.crm.opportunitystate.v1.dto.OpportunityStateResDtoMessage);
+		rpc Delete (api.common.v1.dto.CommonActionByIdReqDto) returns (api.common.v1.dto.CommondEmptyResDtoMessage);
+
+
+
+
+	}
+	

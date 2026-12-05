@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package api.crm.label.v1.dto;
+
+option php_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\DTO";
+option php_metadata_namespace = "App\\Grpc\\Protobuf\\CRM\\v1\\GPBMetadata";
+option csharp_namespace = "App.Grpc.Protobuf.CRM.Label.v1.DTO";
+
+import "google/protobuf/wrappers.proto";
+import "api/common/v1/common-dtos.proto";
+
+message CreateLabelRequest {
+  string name = 1;
+  google.protobuf.StringValue color = 2;
+  bool is_active = 3;
+}
+
+message LabelResponse {
+  string id = 1;
+  string name = 2;
+  google.protobuf.StringValue color = 3;
+  bool is_active = 4;
+}
+
+message LabelResDtoMessage {
+  int32 status = 1;
+  LabelResponse data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}
+
+message LabelListResDto {
+  repeated LabelResponse items = 1;
+}
+
+message LabelListResDtoMessage {
+  int32 status = 1;
+  LabelListResDto data = 2;
+  map<string, string> errors = 3;
+  google.protobuf.StringValue title = 4;
+}

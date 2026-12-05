@@ -1,0 +1,46 @@
+<div class="">
+  <p-dropdown
+    [options]="countries"
+    appendTo="body"
+    [disabled]="disabled"
+    [(ngModel)]="countryCode"
+    (ngModelChange)="onCountryCodeChange($event)"
+    (focus)="markAsTouched()"
+    optionLabel="CountryCode"
+    optionValue="CountryCode"
+    [filter]="true"
+    filterBy="text"
+    [showClear]="true"
+    placeholder="code"
+    [ngClass]="{ 'ng-invalid ng-dirty': isCodeInvalid }"
+  >
+    <!-- styleClass="w-full" -->
+    <ng-template pTemplate="selectedItem">
+      <div class="d-flex" *ngIf="countryCode">
+        <span [class]="'flag-icon flag-icon-' + getSelectedCodeFlag()"></span>
+        <span>{{ countryCode }}</span>
+      </div>
+    </ng-template>
+    <ng-template let-country pTemplate="item">
+      <div class="d-flex">
+        <span
+          [class]="'flag-icon flag-icon-' + country.id.toLowerCase()"
+        ></span>
+        <span>{{ country.CountryCode }}</span>
+      </div>
+    </ng-template>
+  </p-dropdown>
+  <input
+    pInputText
+    id="phone"
+    [(ngModel)]="value"
+    (blur)="onTouched()"
+    [disabled]="disabled"
+    [value]="value"
+    (keyup)="onPhoneNumberChange($event)"
+    (focus)="markAsTouched()"
+    class="flex-fill"
+    maxlength="9"
+    [ngClass]="{ 'ng-invalid ng-dirty': isPhoneInvalid }"
+  />
+</div>
